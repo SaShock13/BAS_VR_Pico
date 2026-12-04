@@ -12,6 +12,35 @@ using UnityEngine.UI;
 
 public static class QuitGameMenuSetup
 {
+    public static void ConfigureFlightMenu(FlightMenuView menu)
+    {
+        var binding = new SerializedObject(menu);
+        var main = binding.FindProperty("_mainButtons");
+        var canvas = (RectTransform)((GameObject)main.GetArrayElementAtIndex(0).objectReferenceValue).transform.parent;
+        canvas.sizeDelta = new Vector2(900, 900);
+        var old = canvas.Find("QuitGame");
+        if (old != null) Undo.DestroyObjectImmediate(old.gameObject);
+        var view = CreateConfirmation(canvas, false);
+        Button(canvas, "QuitGame", "ВЫХОД ИЗ ИГРЫ", new Vector2(0, -275), new Vector2(800, 90), 32, view.Request);
+        var entries = new System.Collections.Generic.List<GameObject>();
+        for (int i = 0; i < main.arraySize; i++)
+        {
+            var go = main.GetArrayElementAtIndex(i).objectReferenceValue as GameObject;
+            if (go != null && go.name != "QuitGame") entries.Add(go);
+        }
+        entries.Add(canvas.Find("QuitGame").gameObject);
+        main.arraySize = entries.Count;
+        for (int i = 0; i < entries.Count; i++)
+        {
+            var rect = (RectTransform)entries[i].transform;
+            rect.anchoredPosition = new Vector2(0, 275 - i * 110);
+            rect.sizeDelta = new Vector2(800, 90);
+            main.GetArrayElementAtIndex(i).objectReferenceValue = entries[i];
+        }
+        binding.ApplyModifiedProperties();
+        view.transform.SetAsLastSibling();
+    }
+
     public static void Verify()
     {
         using (var bus = new EventBus(new VerificationLogger(), new Zenject.DiContainer()))

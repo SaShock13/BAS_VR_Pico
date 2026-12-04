@@ -23,6 +23,15 @@ public class PartDomainState
     public PartVisualProperties VisualProperties { get; private set; }
     public PartType Type { get; private set; }
     public float ArmCoverOffset { get; private set; }
+    public bool HasBodyCustomization { get; private set; }
+    public BodyCustomizationState BodyCustomization { get; private set; } = BodyCustomizationState.Default;
+
+    public void SetBodyCustomization(BodyCustomizationState state)
+    {
+        if (Type != PartType.Body || !state.IsFinite) return;
+        BodyCustomization = state.Clamped();
+        HasBodyCustomization = true;
+    }
 
     public void SetArmCoverOffset(float offset)
     {

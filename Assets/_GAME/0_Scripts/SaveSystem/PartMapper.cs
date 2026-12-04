@@ -22,7 +22,9 @@ public static class PartMapper
             AttachedZoneId = state.IsAttachedToZone ? state.AttachedMountId : null,
             VisualProperties = state.VisualProperties,
             HasArmCoverOffset = ArmCoverScaleService.IsCover(state.Type),
-            ArmCoverOffset = state.ArmCoverOffset
+            ArmCoverOffset = state.ArmCoverOffset,
+            HasBodyCustomization = state.HasBodyCustomization,
+            BodyCustomization = state.BodyCustomization
         };
 
         
@@ -46,6 +48,7 @@ public static class PartMapper
             throw new ArgumentNullException(nameof(data));
 
         var state = new PartDomainState(data.InstanceId, data.PartId, data.Type, data.VisualProperties);
+        if (data.HasBodyCustomization) state.SetBodyCustomization(data.BodyCustomization);
         // Older saves stored the fitted offset only in an installed part's local transform.
         state.SetArmCoverOffset(data.HasArmCoverOffset ? data.ArmCoverOffset :
             ArmCoverScaleService.IsCover(data.Type) && data.LifecycleState == PartLifecycleState.Installed &&
@@ -109,6 +112,11 @@ public static class PartMapper
         }
 
         ApplySavedScale(data.Transform, view.transform);
+        if (data.HasBodyCustomization && view.TryGetComponent<CustomizableBody>(out var body) && data.BodyCustomization.IsFinite)
+        {
+            body.ApplyShape(data.BodyCustomization.Clamped());
+            body.CommitGeometry();
+        }
 
         // Применяем визуал
         if (data.VisualProperties is PartVisualProperties visual)

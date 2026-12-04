@@ -44,6 +44,15 @@ public class PartPanelUI : MonoBehaviour
     private string _selectedPartInstanceId;
     private PartViewRegistry _views;
     private bool _slidersChanged;
+    private readonly HashSet<MonoBehaviour> _customEditors = new();
+
+    // Specialized editors share the existing properties area without subscription-order races.
+    public void SetCustomEditorActive(MonoBehaviour editor, bool active, GameObject[] sections)
+    {
+        if (active) _customEditors.Add(editor); else _customEditors.Remove(editor);
+        bool show = _customEditors.Count == 0;
+        if (sections != null) foreach (var section in sections) if (section != null) section.SetActive(show);
+    }
 
     [Inject]
     public void Construct(InspectorService inspector, PartTransformAdjustmentService partAdjustment,

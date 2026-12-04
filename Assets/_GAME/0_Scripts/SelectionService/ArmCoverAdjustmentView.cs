@@ -21,6 +21,7 @@ public sealed class ArmCoverAdjustmentView : MonoBehaviour
     [SerializeField, Range(0.01f, 0.25f)] private float scaleStep = 0.05f;
 
     private InspectorService _inspector;
+    private PartPanelUI _partPanel;
     private ArmCoverScaleService _scales;
     private IEventBus _bus;
     private DronePartView _target;
@@ -42,6 +43,7 @@ public sealed class ArmCoverAdjustmentView : MonoBehaviour
     public void Construct(InspectorService inspector, ArmCoverScaleService scales, IEventBus bus)
     {
         _inspector = inspector;
+        _partPanel = GetComponent<PartPanelUI>();
         _scales = scales;
         _bus = bus;
         foreach (var handle in handles) handle.Configure(this);
@@ -58,6 +60,7 @@ public sealed class ArmCoverAdjustmentView : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (_partPanel != null) _partPanel.SetCustomEditorActive(this, false, standardSections);
         if (_inspector != null) { _inspector.Updated -= OnInspected; _inspector.Cleared -= Clear; }
         _scaleSubscription?.Dispose();
         _grabSubscription?.Dispose();
@@ -86,7 +89,7 @@ public sealed class ArmCoverAdjustmentView : MonoBehaviour
         _geometry = null;
         _id = null;
         if (controls != null) controls.SetActive(false);
-        if (standardSections != null) foreach (var section in standardSections) if (section != null) section.SetActive(true);
+        if (_partPanel != null) _partPanel.SetCustomEditorActive(this, false, standardSections);
     }
 
     public void ToggleProperties()
@@ -99,7 +102,7 @@ public sealed class ArmCoverAdjustmentView : MonoBehaviour
     private void SetSections()
     {
         if (fittingContent != null) fittingContent.SetActive(_showFitting);
-        if (standardSections != null) foreach (var section in standardSections) if (section != null) section.SetActive(!_showFitting);
+        if (_partPanel != null) _partPanel.SetCustomEditorActive(this, _showFitting && _target != null, standardSections);
     }
 
     private void OnScaleChanged(ArmCoverScaleChangedEvent e)

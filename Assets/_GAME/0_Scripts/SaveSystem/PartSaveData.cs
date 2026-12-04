@@ -13,6 +13,8 @@ public class PartSaveData
     public PartVisualProperties VisualProperties;
     public bool HasArmCoverOffset;
     public float ArmCoverOffset;
+    public bool HasBodyCustomization;
+    public BodyCustomizationState BodyCustomization;
 
     public TransformSaveData Transform;
 }

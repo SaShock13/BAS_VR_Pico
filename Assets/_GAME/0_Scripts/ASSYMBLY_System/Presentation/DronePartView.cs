@@ -455,6 +455,14 @@ public class DronePartView : MonoBehaviour,IHighlightable, IXRHoverFilter, IXRSe
             _assembly?.RegisterZoneOwner(this);
 
         HasMountingBounds = false;
+        RefreshGeometryBounds();
+        if (TryGetComponent<CustomizableBody>(out var body)) body.SetOwner(this);
+    }
+
+    public void RefreshGeometryBounds()
+    {
+        HasMountingBounds = false;
+        if (_renderers == null) return;
         foreach (var renderer in _renderers)
         {
             if (!renderer.enabled || renderer.forceRenderingOff || !renderer.gameObject.activeInHierarchy)

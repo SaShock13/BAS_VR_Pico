@@ -188,6 +188,11 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
         var parentId = mount.Owner.InstanceId;
         state.AttachToMount(parentId, mount.MountId, isZone);
         part.AttachTo(mount.transform);
+        if (state.HasBodyCustomization)
+        {
+            part.transform.localPosition = state.BodyCustomization.Offset;
+            part.transform.localRotation = Quaternion.Euler(state.BodyCustomization.EulerAngles);
+        }
         if (ArmCoverScaleService.IsCover(state.Type) && !isZone && GetPartDomainState(parentId).Type == PartType.Arm)
             part.transform.localPosition = new Vector3(state.ArmCoverOffset, 0, 0);
         if (localPose.HasValue)
@@ -787,6 +792,22 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
 
 
     #region CRUD
+    public void RegisterScenePrototype(GameObject go, PartConfig config)
+    {
+        if (go == null || config == null || go.GetComponent<DronePartView>() != null) return;
+        string id = Guid.NewGuid().ToString();
+        var visual = new PartVisualProperties { MaterialId = DEFAULT_MATERIAL_ID, Smoothness = .5f, Color = Color.white };
+        var state = new PartDomainState(id, config.PartId, config.PartType, visual) { isLoaded = true };
+        _parts.Add(id, state);
+        var view = go.AddComponent<DronePartView>();
+        _container.InjectGameObject(go);
+        view.Init(id, _eventBus, config.HasConstantMaterial);
+        _viewRegistry.Register(id, go);
+        view.ApplyVisualCommitted(visual);
+        RebuildDrones();
+        _eventBus.Publish(new Clean_PartCreatedEvent { InstanceId = id, GameObject = go, Timestamp = DateTime.UtcNow });
+    }
+
     private async Task CreatePartAsync(string partId, Vector3 spawnPosition, Vector3? worldScale = null, float? menuCellHeight = null)
     {
         // 1. Генерация ID экземпляра
@@ -950,6 +971,7 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
         // 2. Создание доменного состояния
         PartDomainState domainState = new PartDomainState(dublicateInstanceId, partId, config.PartType, oldDomain.VisualProperties);
         domainState.SetArmCoverOffset(oldDomain.ArmCoverOffset);
+        if (oldDomain.HasBodyCustomization) domainState.SetBodyCustomization(oldDomain.BodyCustomization);
 
 
         _parts.Add(dublicateInstanceId, domainState);
@@ -977,6 +999,11 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
 
 
         view.Init(dublicateInstanceId, _eventBus, config.HasConstantMaterial);
+        if (domainState.HasBodyCustomization && go.TryGetComponent<CustomizableBody>(out var customBody))
+        {
+            customBody.ApplyShape(domainState.BodyCustomization);
+            customBody.CommitGeometry();
+        }
 
         _viewRegistry.Register(dublicateInstanceId, go); // Обязательно регистрировать
 

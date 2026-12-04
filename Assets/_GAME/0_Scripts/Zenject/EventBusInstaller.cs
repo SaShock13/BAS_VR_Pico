@@ -18,6 +18,7 @@ public class EventBusInstaller : MonoInstaller
         Container.BindInitializableExecutionOrder<IEventBus>(-100); 
         Container.BindInterfacesTo<QuitGameService>().AsSingle();
         Container.BindInterfacesTo<RenderDistanceSettings>().AsSingle().WithArguments(gameObject.scene);
+        Container.BindInterfacesTo<DroneCameraSettings>().AsSingle();
         Container.BindInterfacesTo<HapticFeedbackService>().AsSingle();
         Container.BindInterfacesTo<MenuHapticFeedback>().AsSingle().WithArguments(gameObject.scene);
         if (sfxLibrary != null)

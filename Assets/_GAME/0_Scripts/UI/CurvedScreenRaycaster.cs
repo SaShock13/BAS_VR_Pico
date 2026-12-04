@@ -19,11 +19,14 @@ public sealed class CurvedScreenRaycaster : GraphicRaycaster
 
     private Camera inputCamera;
     private bool projectingCanvas;
+    // Slider consumes RenderTexture pixel coordinates after raycast sorting is done.
+    // Only its synchronous pointer handler should use the offscreen canvas camera.
+    internal bool ProjectingControl { get; set; }
     private Camera CanvasCamera => GetParentRaycaster()?.CanvasCamera ?? base.eventCamera;
 
     // EventSystem compares camera depth before hit distance. The offscreen render
     // camera must not give this canvas priority over nearer world-space UI.
-    public override Camera eventCamera => projectingCanvas ? CanvasCamera : inputCamera ?? CanvasCamera;
+    public override Camera eventCamera => projectingCanvas || ProjectingControl ? CanvasCamera : inputCamera ?? CanvasCamera;
 
     private CurvedScreenRaycaster GetParentRaycaster()
     {

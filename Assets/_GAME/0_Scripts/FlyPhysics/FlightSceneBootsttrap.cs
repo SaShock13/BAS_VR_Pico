@@ -18,6 +18,8 @@ public class FlightSceneBootsttrap : MonoBehaviour
     [SerializeField] private ArcadeFlightSettings arcadeFlightSettings;
     [SerializeField] private FlightEnvironmentCatalog environmentCatalog;
     [SerializeField] private Transform playerRoot;
+    [SerializeField] private GameObject pilotPrefab;
+    private GameObject _pilotVisual;
     private LineRenderer[] _controllerRays;
     [SerializeField] private MissionController missionController;
     [SerializeField] private SceneMissionBinder missionBinder;
@@ -32,6 +34,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
     private AudioListener _playerListener;
     private AudioListener _droneListener;
     private IRenderDistanceSettings _renderDistanceSettings;
+    private IDroneCameraSettings _droneCameraSettings;
     private bool _playerCameraWasEnabled;
     private Vector3 _firstPersonOffset;
     private Vector3 _thirdPersonOffset;
@@ -59,6 +62,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
     [SerializeField] private Vector2 heldScreenSize = new Vector2(320f, 180f);
     private const int HeldControllerLayer = 31;
     private const int FeedHudLayer = 30;
+    private const int PilotVisualLayer = 29;
 
     [Header("FPV Vignette")]
     [SerializeField, Range(0.15f, 0.95f)] private float vignetteClearRadius = 0.56f;
@@ -100,11 +104,13 @@ public class FlightSceneBootsttrap : MonoBehaviour
     private void OnEnable()
     {
         _input.ViewChangeRequested += ChangeView;
+        UpdatePilotVisibility();
         _hud?.SetVisible(_view != FlightView.Player || _feedCamera != null);
     }
 
     private void OnDestroy()
     {
+        if (_pilotVisual != null) Destroy(_pilotVisual);
         _menuPauseSubscription?.Dispose();
         _renderDistanceSettings?.UnregisterCamera(_droneCamera);
         _renderDistanceSettings?.UnregisterCamera(_feedCamera);
@@ -149,6 +155,8 @@ public class FlightSceneBootsttrap : MonoBehaviour
         cameraObject.transform.SetParent(transform, false);
         _droneCamera = cameraObject.AddComponent<Camera>();
         _droneCamera.CopyFrom(_playerCamera);
+        _playerCamera.cullingMask &= ~(1 << PilotVisualLayer);
+        _droneCamera.cullingMask |= 1 << PilotVisualLayer;
         _renderDistanceSettings?.RegisterCamera(_droneCamera);
         _droneCamera.enabled = false;
         _droneListener = cameraObject.AddComponent<AudioListener>();
@@ -204,6 +212,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
             SetInterfaceCamera(_droneCamera);
         }
         _view = next;
+        UpdatePilotVisibility();
         _motorEffects?.SetFirstPerson(next == FlightView.FirstPerson);
         if (next == FlightView.ThirdPerson)
             _thirdPersonHeading = Quaternion.Euler(0f, _viewDrone.eulerAngles.y, 0f);
@@ -267,6 +276,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
         _feedCamera.allowMSAA = false;
         _feedCamera.cullingMask &= ~(1 << HeldControllerLayer);
         _feedCamera.cullingMask |= 1 << FeedHudLayer;
+        _feedCamera.cullingMask |= 1 << PilotVisualLayer;
         _playerCamera.cullingMask &= ~(1 << FeedHudLayer);
         _droneCamera.cullingMask &= ~(1 << FeedHudLayer);
         _fpvFeed.Create();
@@ -297,8 +307,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
         if (_heldController == null) return;
         _heldController.gameObject.SetActive(visible);
         _feedCamera.enabled = visible;
-        _leftHandVisual.SetActive(!visible);
-        _rightHandVisual.SetActive(!visible);
+        UpdatePilotVisibility();
     }
 
     private void UpdateHeldController()
@@ -348,7 +357,9 @@ public class FlightSceneBootsttrap : MonoBehaviour
     private void UpdateDroneCameraPose(bool snap = false)
     {
         var cameraTransform = _droneCamera.transform;
-        var headLook = Quaternion.Inverse(_neutralHeadRotation) * _playerCamera.transform.localRotation;
+        var headLook = _droneCameraSettings != null && _droneCameraSettings.Locked
+            ? Quaternion.identity
+            : Quaternion.Inverse(_neutralHeadRotation) * _playerCamera.transform.localRotation;
         if (_view == FlightView.FirstPerson)
         {
             cameraTransform.SetPositionAndRotation(
@@ -381,7 +392,11 @@ public class FlightSceneBootsttrap : MonoBehaviour
 
     private void RestorePlayerView()
     {
-        if (_view == FlightView.Player) return;
+        if (_view == FlightView.Player)
+        {
+            UpdatePilotVisibility();
+            return;
+        }
         if (_droneListener != null) _droneListener.enabled = false;
         if (_playerListener != null) _playerListener.enabled = true;
         _motorEffects?.SetFirstPerson(false);
@@ -399,6 +414,9 @@ public class FlightSceneBootsttrap : MonoBehaviour
 
     [Inject]
     public void ConstructRenderDistance(IRenderDistanceSettings settings) => _renderDistanceSettings = settings;
+
+    [Inject]
+    public void ConstructDroneCameraSettings(IDroneCameraSettings settings) => _droneCameraSettings = settings;
 
     [Inject]
     public void Construct(Clean_AssemblySystem assemblySystem, DronePhysicsStatsBuilder physicsBuilder,
@@ -445,6 +463,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
             var environment = await LoadEnvironment();
             if (this == null) return;
             playerRoot.SetPositionAndRotation(environment.playerSpawn.position, environment.playerSpawn.rotation);
+            SetupPilotVisual();
             spawnPointTransform = environment.droneSpawn;
             if (FlightSession.Drone != null) await SpawnDrone(environment);
         }
@@ -455,6 +474,28 @@ public class FlightSceneBootsttrap : MonoBehaviour
             // A failed load must not strand the player in an empty scene.
             SceneManager.LoadSceneAsync(MenuNavigationService.ConstructorSceneName, LoadSceneMode.Single);
         }
+    }
+
+    private void SetupPilotVisual()
+    {
+        if (pilotPrefab == null || _pilotVisual != null) return;
+
+        _pilotVisual = Instantiate(pilotPrefab, playerRoot, false);
+        // The prefab was saved from the constructor scene with a world-space offset.
+        _pilotVisual.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+        foreach (var child in _pilotVisual.GetComponentsInChildren<Transform>(true))
+            child.gameObject.layer = PilotVisualLayer;
+        foreach (var animator in _pilotVisual.GetComponentsInChildren<Animator>(true))
+            animator.applyRootMotion = false;
+        UpdatePilotVisibility();
+    }
+
+    private void UpdatePilotVisibility()
+    {
+        bool visible = isActiveAndEnabled &&
+            (_view != FlightView.Player || (_feedCamera != null && _feedCamera.enabled));
+        if (_pilotVisual != null && _pilotVisual.activeSelf != visible)
+            _pilotVisual.SetActive(visible);
     }
 
     private async Task<FlightEnvironmentContext> LoadEnvironment()
