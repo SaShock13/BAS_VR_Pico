@@ -27,7 +27,7 @@ public sealed class FlightEnvironmentCatalog : ScriptableObject
     public MissionEntry FindMission(string id) =>
         missions.Find(entry => entry?.mission != null && entry.mission.MissionId == id);
 
-    public string coreScenePath = "Assets/Scenes/FlightCoreScene.unity";
+    public string coreScenePath = "Assets/Scenes/FlightScenes/FlightCoreScene.unity";
     [SerializeField] private List<Entry> environments = new List<Entry>();
     public IReadOnlyList<Entry> Environments => environments;
     public Entry Find(string id) => environments.Find(e => e != null && e.id == id);

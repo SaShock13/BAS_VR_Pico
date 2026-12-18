@@ -113,7 +113,7 @@ public sealed class RenderDistanceSettings : IRenderDistanceSettings, IInitializ
     private void ApplyFog()
     {
         // BootMenu stores the preference without introducing fog over its menu background.
-        if (_owner.name != "ConstructorScene" && _owner.name != "FlightCoreScene") return;
+        if (_owner.name != MenuNavigationService.ConstructorSceneName && _owner.name != "FlightCoreScene") return;
         if (!_owner.isLoaded) return;
         RenderSettings.fog = FogEnabled;
         RenderSettings.fogMode = FogMode.Linear;

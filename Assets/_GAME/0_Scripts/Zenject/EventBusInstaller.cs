@@ -33,6 +33,7 @@ public class EventBusInstaller : MonoInstaller
         {
             if (assemblyEnvironmentCatalog != null) Container.BindInstance(assemblyEnvironmentCatalog);
             Container.BindInterfacesTo<SceneLoader>().AsSingle();
+            Container.Bind<LoadingSceneTransition>().AsSingle();
             Container.BindInterfacesTo<MenuNavigationService>().AsSingle();
             Container.BindInterfacesTo<AssemblyProjectMenuService>().AsSingle();
         }

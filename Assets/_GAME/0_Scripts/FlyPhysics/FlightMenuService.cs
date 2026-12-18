@@ -67,12 +67,12 @@ public sealed class FlightMenuService : IInitializable, IDisposable
         _paused = false;
     }
 
-    private void Return()
+    private async void Return()
     {
         if (_returning) return;
         _returning = true;
         Resume();
-        try { SceneManager.LoadScene(MenuNavigationService.ConstructorSceneName); }
+        try { await new LoadingSceneTransition().LoadAsync(MenuNavigationService.ConstructorScenePath); }
         catch (Exception exception)
         {
             _returning = false;

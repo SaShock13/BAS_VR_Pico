@@ -4,23 +4,27 @@ using Zenject;
 // Scene-scoped: the constructor owns its own services after the Single scene load.
 public sealed class MenuNavigationService : IInitializable, IDisposable
 {
-    public const string ConstructorSceneName = "ConstructorScene";
+    public const string ConstructorSceneName = "AssemblyCoreScene";
+    internal const string ConstructorScenePath = "Assets/Scenes/ConstructorScene/" + ConstructorSceneName + ".unity";
     private readonly IEventBus _eventBus;
     private readonly ISceneLoader _sceneLoader;
     private readonly IAppLogger _logger;
     private IDisposable _subscription;
     private IDisposable _environmentSubscription;
     private readonly AssemblyEnvironmentCatalog _catalog;
+    private readonly LoadingSceneTransition _transition;
     private bool _isLoading;
     private bool _disposed;
 
     public MenuNavigationService(IEventBus eventBus, ISceneLoader sceneLoader, IAppLogger logger,
-        [InjectOptional] AssemblyEnvironmentCatalog catalog = null)
+        [InjectOptional] AssemblyEnvironmentCatalog catalog = null,
+        [InjectOptional] LoadingSceneTransition transition = null)
     {
         _eventBus = eventBus;
         _sceneLoader = sceneLoader;
         _logger = logger;
         _catalog = catalog;
+        _transition = transition;
     }
 
     public void Initialize()
@@ -43,7 +47,7 @@ public sealed class MenuNavigationService : IInitializable, IDisposable
         if (entry == null || string.IsNullOrWhiteSpace(entry.id)
             || string.IsNullOrWhiteSpace(entry.scenePath)
             || !UnityEngine.Application.CanStreamedLevelBeLoaded(entry.scenePath)
-            || entry.scenePath == "Assets/Scenes/ConstructorScene.unity")
+            || entry.scenePath == ConstructorScenePath)
         {
             _eventBus.Publish(new MenuNavigationStatusEvent { Error = "Локация сборки отсутствует в Build Profiles или настроена неверно" });
             return;
@@ -59,9 +63,16 @@ public sealed class MenuNavigationService : IInitializable, IDisposable
         _eventBus.Publish(new MenuNavigationStatusEvent { IsLoading = true });
         try
         {
-            await _sceneLoader.PreloadSceneAsync(ConstructorSceneName, null);
-            if (!_disposed)
-                await _sceneLoader.ActivatePreloadedScene();
+            if (_transition != null)
+            {
+                await _transition.LoadAsync(ConstructorScenePath);
+            }
+            else
+            {
+                await _sceneLoader.PreloadSceneAsync(ConstructorSceneName, null);
+                if (!_disposed)
+                    await _sceneLoader.ActivatePreloadedScene();
+            }
         }
         catch (Exception exception)
         {

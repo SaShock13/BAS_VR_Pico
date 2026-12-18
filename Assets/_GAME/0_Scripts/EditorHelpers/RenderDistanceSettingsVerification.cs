@@ -30,7 +30,7 @@ public static class RenderDistanceSettingsVerification
         bool hadFog = PlayerPrefs.HasKey(RenderDistancePolicy.FogPreferenceKey);
         int savedFog = PlayerPrefs.GetInt(RenderDistancePolicy.FogPreferenceKey);
         var scratch = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-        scratch.name = "ConstructorScene";
+        scratch.name = MenuNavigationService.ConstructorSceneName;
         SceneManager.SetActiveScene(scratch);
         RenderTexture texture = null;
         try
@@ -104,11 +104,13 @@ public static class RenderDistanceSettingsVerification
 
     private static void VerifyMenus()
     {
-        foreach (var name in new[] { "BootMenu", "ConstructorScene", "FlightCoreScene" })
+        foreach (var path in new[] { "Assets/Scenes/BootMenu.unity", MenuNavigationService.ConstructorScenePath,
+            FlightEnvironmentSetup.CorePath })
         {
-            var scene = SceneManager.GetSceneByPath("Assets/Scenes/" + name + ".unity");
+            var scene = SceneManager.GetSceneByPath(path);
             bool opened = !scene.isLoaded;
-            if (opened) scene = EditorSceneManager.OpenScene("Assets/Scenes/" + name + ".unity", OpenSceneMode.Additive);
+            if (opened) scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+            var name = scene.name;
             try
             {
                 var views = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<RenderDistanceSettingsView>(true)).ToArray();

@@ -3,16 +3,28 @@ using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// Lives in ConstructorScene. Environments contain scenery only, using the Core's coordinates.
+// Lives in AssemblyCoreScene. Each environment supplies the XR rig's starting pose.
 public sealed class AssemblyEnvironmentBootstrap : MonoBehaviour
 {
     [SerializeField] private AssemblyEnvironmentCatalog catalog;
+    [SerializeField] private Transform playerRoot;
+
+    private TaskCompletionSource<bool> _preparation;
+
+    private void Awake()
+    {
+        if (isActiveAndEnabled)
+            _preparation = LoadingSceneTransition.RegisterPreparation(gameObject.scene);
+    }
+
+    private void OnDestroy() => _preparation?.TrySetResult(false);
 
     private async void Start()
     {
         try
         {
-            if (catalog == null) throw new InvalidOperationException("Assembly environment catalog is missing.");
+            if (catalog == null || playerRoot == null)
+                throw new InvalidOperationException("Assembly environment catalog or player root is missing.");
             var entry = catalog.Find(AssemblyEnvironmentSession.EnvironmentId);
             if (entry == null && catalog.Environments.Count > 0) entry = catalog.Environments[0];
             if (entry == null || string.IsNullOrWhiteSpace(entry.id)
@@ -25,7 +37,11 @@ public sealed class AssemblyEnvironmentBootstrap : MonoBehaviour
             {
                 var operation = SceneManager.LoadSceneAsync(entry.scenePath, LoadSceneMode.Additive);
                 if (operation == null) throw new InvalidOperationException("Cannot load " + entry.scenePath);
-                while (!operation.isDone) await Task.Yield();
+                while (!operation.isDone)
+                {
+                    LoadingSceneTransition.ReportPreparation(_preparation, operation.progress / 0.9f);
+                    await Awaitable.NextFrameAsync();
+                }
                 scene = SceneManager.GetSceneByPath(entry.scenePath);
                 if (this == null)
                 {
@@ -33,19 +49,36 @@ public sealed class AssemblyEnvironmentBootstrap : MonoBehaviour
                     return;
                 }
             }
+            LoadingSceneTransition.ReportPreparation(_preparation, 1f);
             if (!scene.IsValid() || !scene.isLoaded || !SceneManager.SetActiveScene(scene))
                 throw new InvalidOperationException("Cannot activate assembly environment: " + entry.scenePath);
+            var spawn = GetPlayerSpawn(scene);
+            playerRoot.SetPositionAndRotation(spawn.position, spawn.rotation);
             AssemblyEnvironmentSession.EnvironmentId = entry.id;
             if (LightmapSettings.lightProbes != null && LightmapSettings.lightProbes.count > 0)
                 LightProbes.Tetrahedralize();
+            _preparation?.TrySetResult(true);
         }
         catch (Exception exception)
         {
             if (this == null) return;
             Debug.LogException(exception, this);
+            _preparation?.TrySetResult(false);
             // Do not strand the user in a Core scene without a floor or environment.
             if (Application.CanStreamedLevelBeLoaded("BootMenu"))
                 SceneManager.LoadSceneAsync("BootMenu", LoadSceneMode.Single);
         }
+    }
+
+    internal static Transform GetPlayerSpawn(Scene scene)
+    {
+        Transform spawn = null;
+        foreach (var root in scene.GetRootGameObjects())
+        {
+            if (root.name != "PlayerSpawn") continue;
+            if (spawn != null) throw new InvalidOperationException("Multiple PlayerSpawn objects in " + scene.path);
+            spawn = root.transform;
+        }
+        return spawn != null ? spawn : throw new InvalidOperationException("PlayerSpawn is missing in " + scene.path);
     }
 }

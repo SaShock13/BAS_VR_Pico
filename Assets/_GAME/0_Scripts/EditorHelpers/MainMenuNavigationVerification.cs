@@ -50,7 +50,7 @@ public static class MainMenuNavigationVerification
                     navigation.Initialize();
                     bus.Publish(new RequestStartConstructorEvent());
                     bus.Publish(new RequestStartConstructorEvent());
-                    if(loader.Scene != "ConstructorScene" || loader.Loads != 1 || loader.Activations != 1)
+                    if(loader.Scene != MenuNavigationService.ConstructorSceneName || loader.Loads != 1 || loader.Activations != 1)
                         throw new Exception("Successful transition or repeated-click guard failed");
                 }
                 int previous = loader.Loads;

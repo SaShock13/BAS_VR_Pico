@@ -41,17 +41,22 @@ public static class AssemblyEnvironmentVerification
         Check(catalog.Environments.Select(e => e.id).Distinct().Count() == catalog.Environments.Count, "Duplicate IDs");
         try
         {
-            var core = EditorSceneManager.OpenScene("Assets/Scenes/ConstructorScene.unity", OpenSceneMode.Single);
-            Check(Components<SceneContext>(core).Length == 1 && Components<Camera>(core).Length == 1
-                && Components<EventSystem>(core).Length == 1, "Core XR/DI duplicated or missing");
+            var core = EditorSceneManager.OpenScene(MenuNavigationService.ConstructorScenePath, OpenSceneMode.Single);
             var bootstrap = Components<AssemblyEnvironmentBootstrap>(core).Single();
-            Check(new SerializedObject(bootstrap).FindProperty("catalog").objectReferenceValue == catalog, "Bootstrap catalog missing");
+            var bootstrapData = new SerializedObject(bootstrap);
+            Check(bootstrapData.FindProperty("catalog").objectReferenceValue == catalog, "Bootstrap catalog missing");
+            var playerRoot = (Transform)bootstrapData.FindProperty("playerRoot").objectReferenceValue;
+            Check(playerRoot != null && playerRoot.gameObject.scene == core, "Player root missing");
+            Check(Components<SceneContext>(core).Length == 1 && Components<EventSystem>(core).Length == 1
+                && playerRoot.GetComponentsInChildren<Camera>(true).Count(c => c.CompareTag("MainCamera")) == 1,
+                "Core XR/DI duplicated or missing");
             Check(core.GetRootGameObjects().Any(r => r.name == "Assembly Workspace" && r.transform.childCount == 6), "Workspace missing");
             foreach (var entry in catalog.Environments)
             {
                 Check(EditorBuildSettings.scenes.Any(s => s.enabled && s.path == entry.scenePath), "Scene not enabled in build: " + entry.scenePath);
                 var env = EditorSceneManager.OpenScene(entry.scenePath, OpenSceneMode.Additive);
-                Check(Components<Camera>(env).Length == 0 && Components<SceneContext>(env).Length == 0
+                Check(AssemblyEnvironmentBootstrap.GetPlayerSpawn(env).gameObject.activeSelf, "PlayerSpawn is inactive");
+                Check(!Components<Camera>(env).Any(c => c.CompareTag("MainCamera")) && Components<SceneContext>(env).Length == 0
                     && Components<EventSystem>(env).Length == 0, "Environment contains core objects");
                 foreach (var t in Components<Transform>(env))
                     Check(GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(t.gameObject) == 0, "Missing environment script");

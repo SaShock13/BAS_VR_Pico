@@ -53,7 +53,20 @@ public class GarageSceneBootstrap : MonoBehaviour
 
     private void OnDestroy() => _portalSubscription?.Dispose();
 
-    public void ReturnToAssembly() => Leave(MenuNavigationService.ConstructorSceneName);
+    public async void ReturnToAssembly()
+    {
+        if (_loadingGarage || _leaving) return;
+        _leaving = true;
+        try
+        {
+            await new LoadingSceneTransition().LoadAsync(MenuNavigationService.ConstructorScenePath);
+        }
+        catch (System.Exception exception)
+        {
+            _leaving = false;
+            Debug.LogException(exception);
+        }
+    }
     public void ReturnToMainMenu() => Leave("BootMenu");
 
     public void ReturnSelectedDroneToAssembly()

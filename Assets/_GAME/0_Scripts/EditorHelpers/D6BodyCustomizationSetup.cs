@@ -79,6 +79,7 @@ public static class D6BodyCustomizationSetup
         }
         var shell = root.transform.Find("CustomizableShell");
         if (shell == null) { shell = new GameObject("CustomizableShell").transform; shell.SetParent(root.transform, false); }
+        shell.gameObject.SetActive(true);
         shell.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity); shell.localScale = Vector3.one; shell.gameObject.layer = root.layer;
         var filter = shell.GetComponent<MeshFilter>(); if (filter == null) filter = shell.gameObject.AddComponent<MeshFilter>();
         filter.sharedMesh = mesh;

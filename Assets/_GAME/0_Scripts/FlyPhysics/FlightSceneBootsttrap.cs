@@ -10,7 +10,6 @@ public class FlightSceneBootsttrap : MonoBehaviour
 {
     private enum FlightView { Player, FirstPerson, ThirdPerson }
 
-    [SerializeField] private Transform spawnPointTransform;
     [SerializeField] private FlightController _flightController;
     [SerializeField] private DroneDebugInput _input;
     [SerializeField] private AudioClip droneEngineSound;
@@ -464,8 +463,8 @@ public class FlightSceneBootsttrap : MonoBehaviour
             if (this == null) return;
             playerRoot.SetPositionAndRotation(environment.playerSpawn.position, environment.playerSpawn.rotation);
             SetupPilotVisual();
-            spawnPointTransform = environment.droneSpawn;
-            if (FlightSession.Drone != null) await SpawnDrone(environment);
+            if (FlightSession.Drone != null)
+                await SpawnDrone(environment, environment.GetDroneGroundPose());
         }
         catch (Exception exception)
         {
@@ -519,19 +518,19 @@ public class FlightSceneBootsttrap : MonoBehaviour
             if (context != null) throw new InvalidOperationException("Multiple environment contexts in " + entry.scenePath);
             context = candidate;
         }
-        if (context == null || context.playerSpawn == null || context.droneSpawn == null)
-            throw new InvalidOperationException("Environment needs player and drone spawn points: " + entry.scenePath);
+        if (context == null || context.playerSpawn == null || context.playerSpawn.gameObject.scene != scene)
+            throw new InvalidOperationException("Environment needs a local PlayerSpawn: " + entry.scenePath);
         SceneManager.SetActiveScene(scene);
         if (LightmapSettings.lightProbes != null && LightmapSettings.lightProbes.count > 0)
             LightProbes.Tetrahedralize();
         return context;
     }
 
-    private async Task SpawnDrone(FlightEnvironmentContext environment)
+    private async Task SpawnDrone(FlightEnvironmentContext environment, Pose groundPose)
     {
-        var root = await _assemblySystem.SpawnAssembly(FlightSession.Drone, spawnPointTransform.position, true);
+        var root = await _assemblySystem.SpawnAssembly(FlightSession.Drone, groundPose.position, true);
         if (this == null || root == null) return;
-        root.transform.rotation = spawnPointTransform.rotation;
+        root.rotation = groundPose.rotation;
         SceneManager.MoveGameObjectToScene(root.gameObject, gameObject.scene);
         var body = root.GetComponent<Rigidbody>();
         if (body != null) body.interpolation = RigidbodyInterpolation.Interpolate;
@@ -542,6 +541,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
         { grab.enabled = false; Destroy(grab); }
         foreach (var rb in root.GetComponentsInChildren<Rigidbody>(true))
             if (rb != body) Destroy(rb);
+        float spawnHeight = PlaceDroneOnGround(root, body, groundPose.position.y);
         // Let removed child bodies leave the physics world before starting the root body.
         await System.Threading.Tasks.Task.Yield();
         if (this == null || root == null) return;
@@ -565,7 +565,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
         if (FlightSession.Mode == FlightMode.Arcade)
         {
             root.gameObject.AddComponent<ArcadeFlightController>().Initialize(body, _input, arcadeFlightSettings);
-            SetupHud(body, null);
+            SetupHud(body, null, spawnHeight);
             return;
         }
         var states = new List<PartDomainState>();
@@ -583,13 +583,32 @@ public class FlightSceneBootsttrap : MonoBehaviour
         simulation.enabled = true;
         _flightController.Initialize(_input, simulation, body);
         _flightController.enabled = true;
-        SetupHud(body, data.Battery);
+        SetupHud(body, data.Battery, spawnHeight);
     }
 
-    private void SetupHud(Rigidbody body, BatteryPhysicsData battery)
+    private static float PlaceDroneOnGround(Transform root, Rigidbody body, float groundHeight)
+    {
+        // Bounds must reflect the assembled parts, final heading and restored flight collider.
+        Physics.SyncTransforms();
+        float lowest = float.PositiveInfinity;
+        foreach (var collider in root.GetComponentsInChildren<Collider>())
+        {
+            if (collider.enabled && !collider.isTrigger)
+                lowest = Mathf.Min(lowest, collider.bounds.min.y);
+        }
+
+        var position = root.position;
+        if (!float.IsPositiveInfinity(lowest))
+            position.y += groundHeight - lowest + 0.005f;
+        root.position = position;
+        if (body != null) body.position = position;
+        return position.y;
+    }
+
+    private void SetupHud(Rigidbody body, BatteryPhysicsData battery, float spawnHeight)
     {
         if (_playerCamera == null || body == null) return;
-        _hud = new FlightHud(body, battery, spawnPointTransform.position.y, _input);
+        _hud = new FlightHud(body, battery, spawnHeight, _input);
         vignetteClearRadius = Mathf.Clamp(PlayerPrefs.GetFloat(VignetteRadiusKey, vignetteClearRadius), 0.15f, 0.95f);
         _previewedVignetteRadius = 0.56f;
         vignetteOpacity = Mathf.Clamp01(PlayerPrefs.GetFloat("Flight.FpvVignetteOpacity", vignetteOpacity));

@@ -20,7 +20,7 @@ public static class D6BodyCustomizationVerification
     [MenuItem("Tools/BAS VR/Verify D6 Body Customization")]
     public static void Run() => VerifyPrefab(D6BodyCustomizationSetup.BodyPath);
 
-    public static void VerifyPrefab(string prefabPath)
+    public static void VerifyPrefab(string prefabPath, string plateName = "R2_FrameBottomPlate")
     {
         Require(!EditorApplication.isPlayingOrWillChangePlaymode,"Edit Mode verification only.");
         VerifyMath();
@@ -33,7 +33,7 @@ public static class D6BodyCustomizationVerification
         {
             var mountConfig = AssetDatabase.FindAssets("t:Prefab",new[]{NewPartsMigration.Root})
                 .Select(g=>AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(g)))
-                .Where(g=>g.name == "R2_FrameBottomPlate" && g.GetComponent<PartViewConfigLink>()?.Config?.PartType == PartType.BottomPlate)
+                .Where(g=>g.name == plateName && g.GetComponent<PartViewConfigLink>()?.Config?.PartType == PartType.BottomPlate)
                 .First(g=>g.GetComponentsInChildren<SocketView>(true).Any(s=>s.AllowedTypes.Contains(PartType.Body)))
                 .GetComponent<PartViewConfigLink>().Config;
             var configs = new PartConfigRepository(new[]{config,mountConfig});
@@ -46,6 +46,15 @@ public static class D6BodyCustomizationVerification
             var mount = ArmCoverPrototypeVerification.Create(mountConfig,"mount",scene,bus,assembly,views,states);
             var custom = body.GetComponent<CustomizableBody>(); var other = copy.GetComponent<CustomizableBody>();
             var sourceVertices = custom.SourceMesh.vertices;
+            Require(custom.Shell.gameObject.activeInHierarchy && custom.Shell.GetComponent<Renderer>().enabled,
+                "Spawned body shell is invisible/disabled.");
+            var acquisition = mount.GetSocketByType(PartType.Body);
+            body.transform.SetPositionAndRotation(acquisition.transform.position, acquisition.transform.rotation);
+            var trigger = acquisition.GetComponent<SphereCollider>();
+            Require(acquisition.GetComponent<HoverOnlySocketInteractor>().IsMountCandidate(body.transform), "Body pivot is outside acquisition region at snap pose.");
+            Require(custom.Shell.GetComponentsInChildren<BoxCollider>().Where(c=>c.enabled).Any(c=>Physics.ComputePenetration(
+                trigger,trigger.transform.position,trigger.transform.rotation,c,c.transform.position,c.transform.rotation,out _,out _)),
+                "Socket cannot physically hover this body's colliders at snap pose.");
             body.transform.position = new Vector3(3,2,1);
             service = new BodyCustomizationService(assembly,views,bus); service.Initialize();
             int snapshots=0,geometry=0;

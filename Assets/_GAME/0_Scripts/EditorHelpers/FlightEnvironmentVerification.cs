@@ -36,14 +36,19 @@ public static class FlightEnvironmentVerification
                 var scene = EditorSceneManager.OpenScene(entry.scenePath, OpenSceneMode.Additive);
                 Check(Components<SceneContext>(scene).Length == 0 && Components<Camera>(scene).Length == 0, "Environment contains core objects.");
                 var context = Components<FlightEnvironmentContext>(scene).Single();
-                Check(context.playerSpawn != null && context.droneSpawn != null, "Spawn points missing.");
-                Check(context.playerSpawn.gameObject.scene == scene && context.droneSpawn.gameObject.scene == scene, "Cross-scene spawn reference.");
+                Check(context.playerSpawn != null && context.playerSpawn.name == "PlayerSpawn", "PlayerSpawn missing.");
+                Check(context.playerSpawn.gameObject.scene == scene, "Cross-scene spawn reference.");
+                Physics.SyncTransforms();
+                var droneSpawn = context.GetDroneGroundPose().position;
+                var offset = Vector3.ProjectOnPlane(droneSpawn - context.playerSpawn.position, Vector3.up);
+                var expected = Quaternion.Euler(0f, context.playerSpawn.eulerAngles.y, 0f) * Vector3.forward * 2f;
+                Check(Vector3.Distance(offset, expected) < 0.001f, "Drone must spawn two meters in front of PlayerSpawn.");
                 Check(Components<Transform>(scene).All(t => GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(t.gameObject) == 0), "Missing environment script.");
                 foreach (var mission in catalog.Missions.Where(m => m.environmentId == entry.id))
-                    VerifyMission(mission.mission, context);
+                    VerifyMission(mission.mission, context, droneSpawn);
                 EditorSceneManager.CloseScene(scene, true);
             }
-            var constructor = EditorSceneManager.OpenScene("Assets/Scenes/ConstructorScene.unity", OpenSceneMode.Single);
+            var constructor = EditorSceneManager.OpenScene(MenuNavigationService.ConstructorScenePath, OpenSceneMode.Single);
             var source = Components<FlightEnvironmentSelectionView>(constructor).Single(view =>
                 string.IsNullOrEmpty(new SerializedObject(view).FindProperty("panelId").stringValue));
             var clone = UnityEngine.Object.Instantiate(source.gameObject);
@@ -87,7 +92,7 @@ public static class FlightEnvironmentVerification
         }
     }
 
-    private static void VerifyMission(MissionDefinition mission, FlightEnvironmentContext environment)
+    private static void VerifyMission(MissionDefinition mission, FlightEnvironmentContext environment, Vector3 droneSpawn)
     {
         Check(environment.missionStart != null && environment.missionPoints != null,
             "Missing mission points or start zone.");
@@ -101,7 +106,7 @@ public static class FlightEnvironmentVerification
             var controller = drone.AddComponent<MissionController>();
             var runtime = MissionFactory.CreateRuntime(mission, binder);
             var tick = typeof(MissionController).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic);
-            drone.transform.position = environment.droneSpawn.position;
+            drone.transform.position = droneSpawn;
             controller.ArmFlightMission(runtime, drone.transform, environment.missionStart, environment.missionStartRadius);
             tick.Invoke(controller, null);
             Check(controller.State == MissionState.Inactive, "Mission started at spawn.");

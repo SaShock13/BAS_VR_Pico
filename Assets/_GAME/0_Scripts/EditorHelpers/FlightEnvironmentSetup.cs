@@ -13,9 +13,9 @@ using UnityEngine.XR.Interaction.Toolkit.Interactables;
 public static class FlightEnvironmentSetup
 {
     public const string CatalogPath = "Assets/_GAME/Configs/FlightEnvironmentCatalog.asset";
-    public const string CorePath = "Assets/Scenes/FlightCoreScene.unity";
-    public const string EnvironmentPath = "Assets/Scenes/FlightScene.unity";
-    public const string SecondPath = "Assets/Scenes/FlightScene_Obstacles.unity";
+    public const string CorePath = "Assets/Scenes/FlightScenes/FlightCoreScene.unity";
+    public const string EnvironmentPath = "Assets/Scenes/FlightScenes/FlightScene.unity";
+    public const string SecondPath = "Assets/Scenes/FlightScenes/FlightScene_Obstacles.unity";
 
     [MenuItem("Tools/BAS VR/Flight/Create Common Flight And Environments")]
     public static void Build()
@@ -51,7 +51,6 @@ public static class FlightEnvironmentSetup
             var binding = new SerializedObject(bootstrap);
             binding.FindProperty("environmentCatalog").objectReferenceValue = catalog;
             binding.FindProperty("playerRoot").objectReferenceValue = rig.transform;
-            binding.FindProperty("spawnPointTransform").objectReferenceValue = null;
             binding.ApplyModifiedPropertiesWithoutUndo();
             AssignCatalog(core, catalog);
             foreach (var tester in Components<PhysicsBuilderTester>(core)) tester.enabled = false;
@@ -69,7 +68,8 @@ public static class FlightEnvironmentSetup
             var player = new GameObject("PlayerSpawn").transform;
             player.SetParent(context.transform); player.SetPositionAndRotation(playerPosition, playerRotation);
             context.playerSpawn = player;
-            context.droneSpawn = env.GetRootGameObjects().Single(r => r.name == "SpawnPoint").transform;
+            foreach (var root in env.GetRootGameObjects())
+                if (root.name == "SpawnPoint") UnityEngine.Object.DestroyImmediate(root);
             EditorSceneManager.SaveScene(env);
             EditorSceneManager.CloseScene(env, true);
             if (!AssetDatabase.CopyAsset(EnvironmentPath, SecondPath)) throw new InvalidOperationException("Could not copy environment.");
@@ -87,9 +87,9 @@ public static class FlightEnvironmentSetup
             }
             EditorSceneManager.SaveScene(second); EditorSceneManager.CloseScene(second, true);
 
-            var constructor = SceneManager.GetSceneByPath("Assets/Scenes/ConstructorScene.unity");
+            var constructor = SceneManager.GetSceneByPath(MenuNavigationService.ConstructorScenePath);
             bool closeConstructor = !constructor.isLoaded;
-            if (closeConstructor) constructor = EditorSceneManager.OpenScene("Assets/Scenes/ConstructorScene.unity", OpenSceneMode.Additive);
+            if (closeConstructor) constructor = EditorSceneManager.OpenScene(MenuNavigationService.ConstructorScenePath, OpenSceneMode.Additive);
             AssignCatalog(constructor, catalog);
             CreateSelection(Components<FlightModeView>(constructor).Single());
             EditorSceneManager.SaveScene(constructor);
