@@ -68,5 +68,13 @@ public class MissionController : MonoBehaviour  /// todo UI сделать ил�
         _runtime = null;
     }
 
+    public void FailFlightMission(string reason)
+    {
+        _runtime ??= _armedMission;
+        _armedMission = null;
+        _startZone = null;
+        _runtime?.FailFlight(reason);
+    }
+
     private void OnDisable() => StopMission();
 }

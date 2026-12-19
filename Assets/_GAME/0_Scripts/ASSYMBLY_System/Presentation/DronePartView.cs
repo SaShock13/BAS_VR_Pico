@@ -59,6 +59,7 @@ public class DronePartView : MonoBehaviour,IHighlightable, IXRHoverFilter, IXRSe
 
     private MaterialPropertyBlock _mpb;
     private Rigidbody _rigidBody;
+    private GameObject _plateStandoffs;
     private Color _color;
     private Color highlightedColor;
     private bool highlighted = false;
@@ -380,7 +381,23 @@ public class DronePartView : MonoBehaviour,IHighlightable, IXRHoverFilter, IXRSe
 
     public void Detach()
     {
+        ClearPlateStandoffs();
         transform.SetParent(null);
+    }
+
+    internal void RefreshPlateStandoffs()
+    {
+        ClearPlateStandoffs();
+        if (transform.parent != null && transform.parent.TryGetComponent<PlateStandoffMount>(out var mount))
+            _plateStandoffs = mount.CreateFor(this);
+    }
+
+    private void ClearPlateStandoffs()
+    {
+        if (_plateStandoffs == null) return;
+        _plateStandoffs.SetActive(false);
+        Destroy(_plateStandoffs);
+        _plateStandoffs = null;
     }
 
 

@@ -13,6 +13,7 @@ public class AssemblyInstaller : MonoInstaller
 
     [SerializeField] private PartSpawnAnimator spawnAnimator;
     [SerializeField] private VFXLibrary vfxLibrary;
+    [SerializeField] private AudioClip droneTransferEngineClip;
 
     public override void InstallBindings()
     {
@@ -28,6 +29,8 @@ public class AssemblyInstaller : MonoInstaller
         Container.BindInterfacesAndSelfTo<JsonSaveService>().AsSingle();
         Container.Bind<IGarageService>().To<GarageService>().AsSingle();
         Container.Bind<IGarageSaveService>().To<JsonGarageSaveService>().AsSingle();
+        if (droneTransferEngineClip != null)
+            Container.Bind<AudioClip>().WithId(DroneTransferFlight.EngineClipId).FromInstance(droneTransferEngineClip);
 
         Container.BindInterfacesAndSelfTo<PartViewRegistry>().AsSingle();
         Container.Bind<ISelectionService>().To<SelectionService>().AsSingle();

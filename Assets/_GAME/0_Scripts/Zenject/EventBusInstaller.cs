@@ -16,6 +16,8 @@ public class EventBusInstaller : MonoInstaller
             .NonLazy();
 
         Container.BindInitializableExecutionOrder<IEventBus>(-100); 
+        Container.Bind<INotificationService>().To<NotificationService>().AsSingle();
+        Container.BindInterfacesAndSelfTo<HandTrackingWarning>().AsSingle();
         Container.BindInterfacesTo<QuitGameService>().AsSingle();
         Container.BindInterfacesTo<RenderDistanceSettings>().AsSingle().WithArguments(gameObject.scene);
         Container.BindInterfacesTo<DroneCameraSettings>().AsSingle();

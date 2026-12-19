@@ -23,6 +23,7 @@ public static class PartMapper
             VisualProperties = state.VisualProperties,
             HasArmCoverOffset = ArmCoverScaleService.IsCover(state.Type),
             ArmCoverOffset = state.ArmCoverOffset,
+            PropellerCoverYaw = state.PropellerCoverYaw,
             HasBodyCustomization = state.HasBodyCustomization,
             BodyCustomization = state.BodyCustomization
         };
@@ -48,6 +49,7 @@ public static class PartMapper
             throw new ArgumentNullException(nameof(data));
 
         var state = new PartDomainState(data.InstanceId, data.PartId, data.Type, data.VisualProperties);
+        state.SetPropellerCoverYaw(data.PropellerCoverYaw);
         if (data.HasBodyCustomization) state.SetBodyCustomization(data.BodyCustomization);
         // Older saves stored the fitted offset only in an installed part's local transform.
         state.SetArmCoverOffset(data.HasArmCoverOffset ? data.ArmCoverOffset :

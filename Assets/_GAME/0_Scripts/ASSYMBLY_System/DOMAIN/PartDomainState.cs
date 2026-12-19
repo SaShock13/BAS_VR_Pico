@@ -23,6 +23,13 @@ public class PartDomainState
     public PartVisualProperties VisualProperties { get; private set; }
     public PartType Type { get; private set; }
     public float ArmCoverOffset { get; private set; }
+    public float PropellerCoverYaw { get; private set; }
+
+    public void SetPropellerCoverYaw(float degrees)
+    {
+        if (Type == PartType.PropellerCover && !float.IsNaN(degrees) && !float.IsInfinity(degrees))
+            PropellerCoverYaw = Mathf.DeltaAngle(0f, degrees);
+    }
     public bool HasBodyCustomization { get; private set; }
     public BodyCustomizationState BodyCustomization { get; private set; } = BodyCustomizationState.Default;
 

@@ -20,5 +20,8 @@
     FrameStandoff,
     GpsModule,
     ArmCover,
-    MotorCover
+    MotorCover,
+    SingleFoot,
+    DoubleFoot,
+    PropellerCover
 }

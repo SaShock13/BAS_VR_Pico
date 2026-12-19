@@ -6,6 +6,7 @@ using Zenject;
 
 public sealed class ArmCoverAdjustmentView : MonoBehaviour
 {
+    private static readonly Vector3 PlanarDirection = new Vector3(1, 0, 1).normalized;
     [SerializeField] private GameObject controls;
     [SerializeField] private GameObject fittingContent;
     [SerializeField] private GameObject[] standardSections;
@@ -37,6 +38,8 @@ public sealed class ArmCoverAdjustmentView : MonoBehaviour
     private IDisposable _offsetSubscription;
     private IDisposable _rebuildSubscription;
     private float _dragStartOffset;
+    private float _dragStartYaw;
+    public Vector3 RotationPivot => _target.transform.position;
     private float _nextLabelTime;
 
     [Inject]
@@ -140,13 +143,17 @@ public sealed class ArmCoverAdjustmentView : MonoBehaviour
     private void UniformStep(float factor)
     {
         if (_target == null || _dragging != null) return;
-        RequestScale(ArmCoverScaleService.UniformScale(PartSpawnAnimator.GetStableLocalScale(_target.transform), factor));
+        RequestScale(ScaleTogether(PartSpawnAnimator.GetStableLocalScale(_target.transform), factor));
     }
+
+    public Vector3 ScaleTogether(Vector3 start, float factor) =>
+        ArmCoverScaleService.UniformScale(start, factor, _scales.UsesPlanarScale(_id));
 
     private void Step(int axis, int sign)
     {
         if (_target == null || _dragging != null) return;
-        if (_scales.UsesUniformScaleOnly(_id) && (axis != 1 || !_scales.CanScaleHeight(_id))) return;
+        if ((_scales.UsesUniformScaleOnly(_id) || _scales.UsesPlanarScale(_id)) &&
+            (axis != 1 || !_scales.CanScaleHeight(_id))) return;
         var scale = PartSpawnAnimator.GetStableLocalScale(_target.transform);
         scale[axis] += scaleStep * sign;
         RequestScale(scale);
@@ -160,7 +167,7 @@ public sealed class ArmCoverAdjustmentView : MonoBehaviour
 
     public void ToggleGizmo()
     {
-        if (_scales != null && _scales.UsesUniformScaleOnly(_id)) { ToggleUniformGizmo(); return; }
+        if (_scales != null && (_scales.UsesUniformScaleOnly(_id) || _scales.UsesPlanarScale(_id))) { ToggleUniformGizmo(); return; }
         if (_target == null || _target.IsGrabbed || PartSpawnAnimator.IsAnimating(_target.transform)) return;
         _showGizmo = !_showGizmo || _uniformOnly;
         _uniformOnly = false;
@@ -188,20 +195,25 @@ public sealed class ArmCoverAdjustmentView : MonoBehaviour
     private void Refresh()
     {
         bool motorCover = _scales != null && _scales.UsesUniformScaleOnly(_id);
-        bool uniform = _uniformOnly || motorCover;
+        bool planar = _scales != null && _scales.UsesPlanarScale(_id);
+        bool restricted = motorCover || planar;
+        bool uniform = _uniformOnly || restricted;
         bool canHeight = _scales != null && _scales.CanScaleHeight(_id);
         if (heightButtons != null) foreach (var button in heightButtons)
             if (button != null) { button.gameObject.SetActive(true); button.interactable = canHeight; }
-        if (axisControls != null) foreach (var control in axisControls) if (control != null) control.SetActive(!motorCover);
-        if (motorScaleControls != null) foreach (var control in motorScaleControls) if (control != null) control.SetActive(motorCover);
-        if (fittingHint != null) fittingHint.text = motorCover
+        if (axisControls != null) foreach (var control in axisControls) if (control != null) control.SetActive(!restricted);
+        if (motorScaleControls != null) foreach (var control in motorScaleControls) if (control != null) control.SetActive(restricted);
+        if (fittingHint != null) fittingHint.text = planar
+            ? "Зелёная — высота. Фиолетовая — ширина и длина. Ведите круговую стрелку вокруг детали для поворота."
+            : motorCover
             ? "Общий масштаб — до и после установки. Высота — только после установки; зелёная ручка или кнопки."
             : "Красная — длина; зелёная — высота; синяя — ширина; жёлтая — вдоль луча. XYZ — все оси пропорционально.";
         bool canMove = _scales != null && _scales.CanMoveAlong(_id);
-        if (alongButtons != null) foreach (var button in alongButtons) if (button != null) button.interactable = canMove;
+        if (alongButtons != null) foreach (var button in alongButtons)
+            if (button != null) { button.gameObject.SetActive(!planar); button.interactable = canMove; }
         if (handles != null) foreach (var handle in handles)
-            handle.gameObject.SetActive(((handle.Axis == 4 ? uniform : !uniform) ||
-                (motorCover && handle.Axis == 1 && canHeight)) &&
+            handle.gameObject.SetActive(handle.Axis == 5 ? planar : ((handle.Axis == 4 ? uniform : !uniform) ||
+                (restricted && handle.Axis == 1 && canHeight)) &&
                 (handle.Axis != 3 || canMove));
         if (_target == null || _geometry == null) { HideGizmo(); return; }
         var t = _target.transform;
@@ -209,8 +221,9 @@ public sealed class ArmCoverAdjustmentView : MonoBehaviour
         var size = Vector3.Scale(_geometry.LocalBounds.size, scale) * 1000f;
         if (_dragging == null || Time.unscaledTime >= _nextLabelTime)
         {
-            dimensions.SetText("Д {0:1} / В {1:1} / Ш {2:1} мм • Сдвиг {3:1} мм",
-                size.x, size.y, size.z, _scales.GetOffset(_id) * 1000f);
+            if (planar) dimensions.SetText("Д {0:1} / В {1:1} / Ш {2:1} мм", size.x, size.y, size.z);
+            else dimensions.SetText("Д {0:1} / В {1:1} / Ш {2:1} мм • Сдвиг {3:1} мм",
+                    size.x, size.y, size.z, _scales.GetOffset(_id) * 1000f);
             _nextLabelTime = Time.unscaledTime + 0.1f;
         }
         gizmo.gameObject.SetActive(_showGizmo);
@@ -222,10 +235,21 @@ public sealed class ArmCoverAdjustmentView : MonoBehaviour
             var h = handles[i];
             int a = h.Axis;
             var point = _geometry.LocalBounds.center;
+            if (a == 5)
+            {
+                if (planar)
+                {
+                    point.x = _geometry.LocalBounds.min.x;
+                    point.y = _geometry.LocalBounds.max.y;
+                    h.transform.SetPositionAndRotation(t.TransformPoint(point) - t.right * .045f + t.up * .01f, t.rotation);
+                }
+                continue;
+            }
             if (a == 4) point = _geometry.LocalBounds.max;
             else if (a == 3) point.z -= _geometry.LocalBounds.extents.z;
             else point[a] += _geometry.LocalBounds.extents[a];
-            var dir = t.TransformDirection(a == 4 ? Vector3.one.normalized : a == 3 ? Vector3.back : Axis(a));
+            if (a == 4 && planar) point.y = _geometry.LocalBounds.center.y;
+            var dir = t.TransformDirection(a == 4 ? (planar ? PlanarDirection : Vector3.one.normalized) : a == 3 ? Vector3.back : Axis(a));
             h.transform.position = t.TransformPoint(point) + dir * 0.035f;
             h.transform.rotation = a == 3 && t.parent != null ? t.parent.rotation : t.rotation;
         }
@@ -238,13 +262,22 @@ public sealed class ArmCoverAdjustmentView : MonoBehaviour
         if (!_showGizmo || _dragging != null || _target == null || _geometry == null ||
             _target.IsGrabbed || PartSpawnAnimator.IsAnimating(_target.transform)) return false;
         if (axis == 3 && !_scales.CanMoveAlong(_id)) return false;
-        if (axis >= 0 && axis <= 2 && _scales.UsesUniformScaleOnly(_id) &&
+        bool planar = _scales.UsesPlanarScale(_id);
+        if (axis == 5)
+        {
+            if (!planar) return false;
+            _dragging = handle;
+            _dragStartYaw = _scales.GetYaw(_id);
+            direction = _target.transform.up;
+            return true;
+        }
+        if (axis >= 0 && axis <= 2 && (planar || _scales.UsesUniformScaleOnly(_id)) &&
             (axis != 1 || !_scales.CanScaleHeight(_id))) return false;
         _dragging = handle;
         int scaleAxis = axis == 3 || axis == 4 ? 0 : axis;
         direction = axis == 3 && _target.transform.parent != null
             ? _target.transform.parent.TransformDirection(Vector3.right).normalized
-            : _target.transform.TransformDirection(axis == 4 ? Vector3.one.normalized : Axis(scaleAxis)).normalized;
+            : _target.transform.TransformDirection(axis == 4 ? (planar ? PlanarDirection : Vector3.one.normalized) : Axis(scaleAxis)).normalized;
         startScale = _target.transform.localScale;
         _dragStartOffset = _target.transform.localPosition.x;
         // Position of the positive side relative to the root pivot determines handle travel.
@@ -252,13 +285,23 @@ public sealed class ArmCoverAdjustmentView : MonoBehaviour
         var parent = _target.transform.parent;
         extent = Mathf.Max(0.005f, Mathf.Abs(edge) *
             (parent != null ? parent.TransformVector(_target.transform.localRotation * Axis(scaleAxis)).magnitude : 1f));
-        if (axis == 4) extent = Mathf.Max(0.015f, _target.transform.TransformVector(_geometry.LocalBounds.max).magnitude);
+        if (axis == 4)
+        {
+            var corner = _geometry.LocalBounds.max;
+            if (planar) corner.y = 0;
+            extent = Mathf.Max(0.015f, _target.transform.TransformVector(corner).magnitude);
+        }
         return true;
     }
 
     public void Drag(ArmCoverScaleHandle handle, Vector3 scale)
     {
         if (_dragging == handle && _scales.PreviewScale(_id, scale)) Refresh();
+    }
+
+    public void DragRotation(ArmCoverScaleHandle handle, float degrees)
+    {
+        if (_dragging == handle && _scales.PreviewYaw(_id, _dragStartYaw + degrees)) Refresh();
     }
 
     public void DragAlong(ArmCoverScaleHandle handle, float worldDistance)

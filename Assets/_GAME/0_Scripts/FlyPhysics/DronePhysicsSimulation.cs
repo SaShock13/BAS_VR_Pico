@@ -101,45 +101,7 @@ public class DronePhysicsSimulation : MonoBehaviour
     {
         _totalCurrent =
             CalculateCurrentDraw();
-
-        _battery.CurrentDraw =
-            _totalCurrent;
-
-        float consumedMah =
-            _totalCurrent *
-            Time.fixedDeltaTime /
-            3600f *
-            1000f;
-
-        _battery.CurrentChargeMah -=
-            consumedMah;
-
-        _battery.CurrentChargeMah =
-            Mathf.Max(
-                0,
-                _battery.CurrentChargeMah);
-
-        float chargePercent =
-            _battery.CurrentChargeMah /
-            _battery.CapacityMah;
-
-        float batteryVoltage =
-            Mathf.Lerp(
-                _battery.EmptyVoltage,
-                _battery.FullVoltage,
-                chargePercent);
-
-        float sag =
-            _totalCurrent *
-            _battery.InternalResistance;
-
-        _battery.ActualVoltage =
-            Mathf.Max(
-                0,
-                batteryVoltage - sag);
-
-
-        //Debug.Log($"bbbbbbb   CurrentDraw {_battery.CurrentDraw} _battery.CurrentChargeMa {_battery.CurrentChargeMah} chargePercent {chargePercent} batteryVoltage {batteryVoltage} sag {sag} _battery.ActualVoltage {_battery.ActualVoltage}  ");
+        BatteryDischarge.Step(_battery, _totalCurrent, Time.fixedDeltaTime);
     }
 
     private float CalculateCurrentDraw()
@@ -186,10 +148,7 @@ public class DronePhysicsSimulation : MonoBehaviour
 
 
         motor.CurrentDraw =          // todo Сделать зависимость от CurrentThrust
-        Mathf.Lerp(
-            motor.Data.IdleCurrent,
-            motor.Data.MaxCurrent,
-            motor.CurrentThrottle);
+        BatteryDischarge.MotorCurrent(motor.Data, motor.CurrentThrottle);
 
 
         //Debug.Log( $"bbbbbbbbThrottle={motor.CurrentThrottle} Current={motor.CurrentDraw}");

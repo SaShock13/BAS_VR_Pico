@@ -18,6 +18,7 @@ public class GarageSceneBootstrap : MonoBehaviour
 
     [Inject]
     private IGarageService _garage;
+    [InjectOptional(Id = DroneTransferFlight.EngineClipId)] private AudioClip _transferEngineClip;
 
     [Inject]
     private Clean_AssemblySystem _assembly;
@@ -87,7 +88,8 @@ public class GarageSceneBootstrap : MonoBehaviour
             return;
         }
         Selection.Clear();
-        _assembly.RemoveDrone(drone.InstanceId);
+        bool animated = DroneTransferFlight.Play(_assembly, drone.InstanceId, _transferEngineClip);
+        _assembly.RemoveDrone(drone.InstanceId, animated);
         _notificationService.Info("Дрон возвращён в сборку");
     }
 

@@ -17,6 +17,7 @@ public class MenuPartCreationView : MonoBehaviour
     [SerializeField] private Entry[] entries;
     [SerializeField] private Transform spawnPoint;
     [SerializeField, Min(0f)] private float buttonSpawnHeight;
+    public bool SpawnAboveButtonForHands { get; set; }
     private IEventBus _eventBus;
 
     [Inject]
@@ -49,10 +50,12 @@ public class MenuPartCreationView : MonoBehaviour
         _eventBus.Publish(new Clean_CreatePartRequestEvent
         {
             PartId = entry.config.PartId,
-            WorldPosition = spawnPoint != null
+            WorldPosition = SpawnAboveButtonForHands
+                ? entry.button.transform.position + Vector3.up * 0.1f
+                : spawnPoint != null
                 ? spawnPoint.position
                 : entry.button.transform.position + Vector3.up * buttonSpawnHeight,
-            MenuCellHeight = entry.button.transform is RectTransform cell
+            MenuCellHeight = SpawnAboveButtonForHands ? 0f : entry.button.transform is RectTransform cell
                 ? cell.TransformVector(Vector3.up * cell.rect.height).magnitude : (float?)null,
             Timestamp = DateTime.UtcNow
         });

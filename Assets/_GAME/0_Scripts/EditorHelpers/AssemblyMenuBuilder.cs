@@ -51,19 +51,32 @@ public static class AssemblyMenuBuilder
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode)
             throw new InvalidOperationException("Configure menu rows outside Play Mode.");
-        var sources = AssetDatabase.FindAssets("t:Prefab", new[] { NewPartsMigration.Root })
-            .Select(guid => AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(guid)))
-            .OrderBy(source => source.name, StringComparer.OrdinalIgnoreCase).ToArray();
-        PartType[] categoryTypes = { PartType.Rays, PartType.Body, PartType.Propeller, PartType.Legs, PartType.Motor };
+        var sourcePaths = AssetDatabase.FindAssets("t:Prefab", new[] { NewPartsMigration.Root })
+            .Select(AssetDatabase.GUIDToAssetPath)
+            .Where(path => !path.StartsWith(NewPartsMigration.Root + "/Legacy/", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(path => path.StartsWith(NewPartsMigration.Root + "/Bodies/OLD/", StringComparison.OrdinalIgnoreCase))
+            .ThenByDescending(path => System.IO.Path.GetFileName(path).StartsWith("PROP_", StringComparison.OrdinalIgnoreCase))
+            .ThenBy(path => System.IO.Path.GetFileName(path), StringComparer.OrdinalIgnoreCase);
         var categorized = new List<GameObject>[7];
         for (int i = 0; i < categorized.Length; i++) categorized[i] = new List<GameObject>();
-        foreach (var source in sources)
+        foreach (var path in sourcePaths)
         {
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             var link = source.GetComponent<PartViewConfigLink>();
             if (link == null || link.Config == null)
                 throw new InvalidOperationException("Migrate the part before adding it to the menu: " + source.name);
-            int category = Array.IndexOf(categoryTypes, link.Config.PartType);
-            categorized[ArmCoverScaleService.IsCover(link.Config.PartType) ? 6 : category < 0 ? 5 : category].Add(source);
+            int category = link.Config.PartType switch
+            {
+                PartType.Arm or PartType.BottomPlate or PartType.TopPlate or PartType.UnderPlate => 0,
+                PartType.Body => 1,
+                PartType.Propeller => 2,
+                PartType.Legs or PartType.SingleFoot or PartType.DoubleFoot => 3,
+                PartType.Motor => 4,
+                PartType.Esc or PartType.FlyController or PartType.Battery => 5,
+                PartType.ArmCover or PartType.MotorCover or PartType.PropellerCover => 6,
+                _ => -1
+            };
+            if (category >= 0) categorized[category].Add(source);
         }
         var contents = PrefabUtility.LoadPrefabContents(PrefabPath);
         try
@@ -149,7 +162,7 @@ public static class AssemblyMenuBuilder
         foreach (var menu in root.GetComponentsInChildren<AssemblyMenuView>(true))
             menu.SelectCategory(0);
         EditorSceneManager.MarkSceneDirty(scene);
-        Debug.Log("Menu populated with " + sources.Length + " unique parts: " +
+        Debug.Log("Menu populated with " + categorized.Sum(parts => parts.Count) + " unique parts: " +
             string.Join(", ", categorized.Select((parts, i) => i + "=" + parts.Count)));
     }
 
@@ -252,7 +265,7 @@ public static class AssemblyMenuBuilder
         samples.SetParent(canvasRect, false);
         var buttons = new Button[7];
         var groups = new GameObject[7];
-        string[] labels = { "РАМА", "КОРПУС", "ВИНТ", "ШАССИ", "ДВИЖКИ", "ЭЛЕКТРОНИКА", "Корпусные детали" };
+        string[] labels = { "Рама", "Корпусы", "Пропеллеры", "Шасси", "Моторы", "Электроника", "Защитные элементы" };
         string[] names = { "Frame", "Body", "Propeller", "Chassis", "Motors", "Other", "Bodywork" };
         Button previous = MakeButton(canvasRect, "Previous", "<", -630, 125);
         for (int i = 0; i < labels.Length; i++)
@@ -309,6 +322,12 @@ public static class AssemblyMenuBuilder
         text.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset");
         text.text = label;
         text.fontSize = label.Length == 1 ? 52 : 29;
+        if (label.Length > 1)
+        {
+            text.enableAutoSizing = true;
+            text.fontSizeMin = 18;
+            text.fontSizeMax = 29;
+        }
         text.fontStyle = FontStyles.Bold;
         text.alignment = TextAlignmentOptions.Center;
         text.color = Color.white;

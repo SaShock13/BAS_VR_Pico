@@ -28,7 +28,7 @@ public sealed class SFXService : ISFXService, IInitializable, IDisposable
         _subscriptions.Add(_eventBus.Subscribe<PartSocketAttachedEvent>(e => Play(SFXId.PartAttached, e.Position)));
         _subscriptions.Add(_eventBus.Subscribe<PartFreeAttachedEvent>(e => Play(SFXId.PartAttached, e.Position)));
         _subscriptions.Add(_eventBus.Subscribe<PartSocketDetachedEvent>(e => Play(SFXId.PartDetached, e.Position)));
-        _subscriptions.Add(_eventBus.Subscribe<Clean_PartDeletedEvent>(e => Play(SFXId.PartDeleted, e.Position)));
+        _subscriptions.Add(_eventBus.Subscribe<Clean_PartDeletedEvent>(e => Play(SFXId.PartDeleted, e.Position), filter: e => !e.AnimatedTransfer));
         _subscriptions.Add(_eventBus.Subscribe<PartDublicatedEvent>(e => Play(SFXId.PartDublicated, e.Position)));
     }
 

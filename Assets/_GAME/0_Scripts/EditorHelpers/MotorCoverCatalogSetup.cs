@@ -257,7 +257,7 @@ public static class MotorCoverCatalogSetup
             ((RectTransform)button.transform).anchoredPosition = new Vector2(15.9f, -4.3f);
             while (button.onClick.GetPersistentEventCount() > 0) UnityEventTools.RemovePersistentListener(button.onClick, 0);
             UnityEventTools.AddPersistentListener(button.onClick, owner.ToggleUniformGizmo);
-            button.GetComponentInChildren<TMP_Text>(true).text = "Масштаб XYZ";
+            button.GetComponentInChildren<TMP_Text>(true).text = "Ручки масштаба";
         }
         foreach (var label in fitting.GetComponentsInChildren<TMP_Text>(true))
         {

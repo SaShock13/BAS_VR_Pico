@@ -19,7 +19,7 @@ public class DroneDebugInput : MonoBehaviour
 
     private void Awake()
     {
-        ControlMode = FlightSession.Mode == FlightMode.Arcade ? FlightControlMode.AcroTrainer : FlightControlMode.Acro;
+        ControlMode = FlightControlMode.Angle;
         _modeSwitch = InputSystem.actions?.FindAction("Flight/ModeSwitch");
         _motorToggle = InputSystem.actions?.FindAction("Flight/MotorToggle");
         if (_motorToggle == null) Debug.LogError("Missing Flight/MotorToggle in project-wide Input Actions.", this);

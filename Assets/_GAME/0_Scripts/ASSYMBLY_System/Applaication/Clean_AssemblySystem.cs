@@ -188,6 +188,8 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
         var parentId = mount.Owner.InstanceId;
         state.AttachToMount(parentId, mount.MountId, isZone);
         part.AttachTo(mount.transform);
+        if (state.Type == PartType.PropellerCover && !isZone)
+            part.transform.localRotation = Quaternion.AngleAxis(state.PropellerCoverYaw, Vector3.up);
         if (state.HasBodyCustomization)
         {
             part.transform.localPosition = state.BodyCustomization.Offset;
@@ -200,6 +202,8 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
             part.transform.localPosition = localPose.Value.position;
             part.transform.localRotation = localPose.Value.rotation;
         }
+        if (state.Type == PartType.TopPlate)
+            part.RefreshPlateStandoffs();
 
         RebuildDrones();
         var now = DateTime.Now;
@@ -479,11 +483,11 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
     }
 
 
-    internal void RemoveDrone(string instanceId)
+    internal void RemoveDrone(string instanceId, bool animatedTransfer = false)
     {
         _drones.Remove(instanceId);
 
-        DeletePart(instanceId);
+        DeletePart(instanceId, animatedTransfer);
         _userActivity.NotifyActivity(); // регистрация активности пользователя (для системы подсказок)
         RebuildDrones();
     }
@@ -885,7 +889,7 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
     }
 
     // todo оптимизировать евенты для сохранений
-    private void DeletePart(string instanceId)  // !!!!!!!todo Удаление делать также всех дочерних !!!! И  домены и вью. Желательно Ао доменным связям а не по вью-родительским.
+    private void DeletePart(string instanceId, bool animatedTransfer = false)  // !!!!!!!todo Удаление делать также всех дочерних !!!! И  домены и вью. Желательно Ао доменным связям а не по вью-родительским.
     {
 
         _viewRegistry.TryGetAllChildrenIds(instanceId, out List<string> allChildIds);
@@ -930,7 +934,7 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
 
                 Debug.Log($"message {this}");
                 // todo Обработка ошибок
-                _eventBus.Publish(new Clean_PartDeletedEvent { InstanceId = childId, Position = deletedPosition, Scale = deletedScale, Timestamp = DateTime.Now });
+                _eventBus.Publish(new Clean_PartDeletedEvent { InstanceId = childId, Position = deletedPosition, Scale = deletedScale, AnimatedTransfer = animatedTransfer, Timestamp = DateTime.Now });
             }
             else
             {
@@ -954,7 +958,9 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
         if (!_viewRegistry.TryGet(instanceId, out var sourceView))
             return;
 
-        Vector3 spawnPos = sourceView.transform.position + Vector3.up * 0.2f;
+        const float duplicateLiftHeight = 0.2f;
+        Vector3 effectOrigin = sourceView.transform.position;
+        Vector3 spawnPos = effectOrigin + Vector3.up * duplicateLiftHeight;
         Quaternion spawnRot = sourceView.transform.rotation;
         Vector3 spawnScale = PartSpawnAnimator.GetStableWorldScale(sourceView.transform);
 
@@ -971,6 +977,7 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
         // 2. Создание доменного состояния
         PartDomainState domainState = new PartDomainState(dublicateInstanceId, partId, config.PartType, oldDomain.VisualProperties);
         domainState.SetArmCoverOffset(oldDomain.ArmCoverOffset);
+        domainState.SetPropellerCoverYaw(oldDomain.PropellerCoverYaw);
         if (oldDomain.HasBodyCustomization) domainState.SetBodyCustomization(oldDomain.BodyCustomization);
 
 
@@ -1017,7 +1024,7 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
 
         // 6. Уведомление
         _eventBus.Publish(new Clean_PartCreatedEvent { InstanceId = dublicateInstanceId, GameObject = go, Timestamp = DateTime.Now });
-        _eventBus.Publish(new PartDublicatedEvent { Position = go.transform.position, Timestamp = DateTime.Now });
+        _eventBus.Publish(new PartDublicatedEvent { Position = go.transform.position, LiftHeight = duplicateLiftHeight, Timestamp = DateTime.Now });
         _userActivity.NotifyActivity(); // регистрация активности пользователя (для системы подсказок)
     }
 
@@ -1235,6 +1242,11 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
 
         ApplyState(saveData, views);
         RerootLegacyAssemblies(domains, views);
+        foreach (var domain in domains.Values)
+        {
+            if (domain.Type == PartType.TopPlate)
+                views[domain.InstanceId].RefreshPlateStandoffs();
+        }
 
         if (postInitialize)
         {

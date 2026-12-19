@@ -22,6 +22,8 @@ public sealed class FlightMenuView : MonoBehaviour
 
     private IEventBus _bus;
     private IDisposable _pauseSubscription;
+    private IDisposable _crashSubscription;
+    private bool _crashed;
     private Camera _playerCamera;
     private string _flightScenePath;
 
@@ -31,13 +33,23 @@ public sealed class FlightMenuView : MonoBehaviour
         _bus = bus;
         _pauseSubscription = bus.Subscribe<PauseStateChangedEvent>(e =>
         {
-            if (e.PausedState != AppState.Flight) return;
+            if (e.PausedState != AppState.Flight || _crashed) return;
             if (e.IsPaused)
             {
                 pauseLabel.text = resumeText;
                 PlaceInFrontOfCamera();
             }
             gameObject.SetActive(e.IsPaused);
+        });
+        _crashSubscription = bus.Subscribe<FlightCrashedEvent>(e =>
+        {
+            _crashed = true;
+            pauseLabel.text = e.Reason;
+            var statusButton = pauseLabel.GetComponentInParent<Button>(true);
+            if (statusButton != null) statusButton.interactable = false;
+            ShowPage(null);
+            PlaceInFrontOfCamera();
+            gameObject.SetActive(true);
         });
     }
 
@@ -106,12 +118,26 @@ public sealed class FlightMenuView : MonoBehaviour
     private void ShowPage(RectTransform page)
     {
         foreach (var button in _mainButtons)
-            button.SetActive(page == null);
+            button.SetActive(page == null && (!_crashed || IsCrashAction(button)));
 
         _settingsPage.gameObject.SetActive(page == _settingsPage);
         _hudPage.gameObject.SetActive(page == _hudPage);
         _modePage.gameObject.SetActive(page == _modePage);
     }
 
-    private void OnDestroy() => _pauseSubscription?.Dispose();
+    private bool IsCrashAction(GameObject action)
+    {
+        if (action == restartButton.gameObject) return true;
+        if (pauseLabel.transform.IsChildOf(action.transform)) return true;
+        if (!action.TryGetComponent<Button>(out var button)) return false;
+        for (int i = 0; i < button.onClick.GetPersistentEventCount(); i++)
+            if (button.onClick.GetPersistentMethodName(i) == nameof(ReturnToAssembly)) return true;
+        return false;
+    }
+
+    private void OnDestroy()
+    {
+        _pauseSubscription?.Dispose();
+        _crashSubscription?.Dispose();
+    }
 }

@@ -6,8 +6,11 @@ public sealed class ArcadeFlightController : MonoBehaviour
     [SerializeField] private ArcadeFlightSettings settings;
     private Rigidbody _body;
     private DroneDebugInput _input;
+    private DronePhysicsData _physics;
+    private float[] _motorThrottles;
+    private bool _motorsWereRunning;
 
-    public void Initialize(Rigidbody body, DroneDebugInput input, ArcadeFlightSettings flightSettings)
+    public void Initialize(Rigidbody body, DroneDebugInput input, ArcadeFlightSettings flightSettings, DronePhysicsData physics)
     {
         if (flightSettings == null)
         {
@@ -18,6 +21,8 @@ public sealed class ArcadeFlightController : MonoBehaviour
         settings = flightSettings;
         _body = body;
         _input = input;
+        _physics = physics;
+        _motorThrottles = new float[physics.Motors.Count];
         body.isKinematic = false;
         body.useGravity = true;
         body.centerOfMass = Vector3.zero;
@@ -34,7 +39,17 @@ public sealed class ArcadeFlightController : MonoBehaviour
         float tiltSpeed = settings.TiltSpeed;
         float drag = settings.Drag;
         if (_body.linearDamping != drag) _body.linearDamping = drag;
-        if (!_input.MotorsRunning) return;
+        if (!_input.isActiveAndEnabled || !_input.MotorsRunning)
+        {
+            if (_motorsWereRunning)
+            {
+                if (_physics?.Battery != null) _physics.Battery.CurrentDraw = 0f;
+                System.Array.Clear(_motorThrottles, 0, _motorThrottles.Length);
+                _motorsWereRunning = false;
+            }
+            return;
+        }
+        _motorsWereRunning = true;
         var input = _input.CurrentInput;
         float dt = Time.fixedDeltaTime;
         var rates = FlightControlRates.Calculate(_input.ControlMode, input, _body.rotation,
@@ -45,6 +60,21 @@ public sealed class ArcadeFlightController : MonoBehaviour
         float hoverThrust = Physics.gravity.magnitude;
         float stick = _input.Vertical;
         float thrust = hoverThrust + stick * (stick < 0f ? hoverThrust : settings.VerticalAcceleration);
+        UpdateBattery(thrust, hoverThrust, dt);
         _body.AddForce(attitude * Vector3.up * thrust, ForceMode.Acceleration);
+    }
+
+    private void UpdateBattery(float thrust, float gravity, float deltaTime)
+    {
+        if (_physics?.Battery == null || gravity <= 0f) return;
+        float target = Mathf.Clamp01(_physics.HoverThrottle * thrust / gravity);
+        float current = 0f;
+        for (int i = 0; i < _motorThrottles.Length; i++)
+        {
+            var motor = _physics.Motors[i];
+            _motorThrottles[i] = Mathf.Lerp(_motorThrottles[i], target, motor.ResponseSpeed * deltaTime);
+            current += BatteryDischarge.MotorCurrent(motor, _motorThrottles[i]);
+        }
+        BatteryDischarge.Step(_physics.Battery, current, deltaTime);
     }
 }

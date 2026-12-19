@@ -15,6 +15,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
     [SerializeField] private AudioClip droneEngineSound;
     private FlightMotorEffects _motorEffects;
     [SerializeField] private ArcadeFlightSettings arcadeFlightSettings;
+    [SerializeField] private FlightDamageRules damageRules = new();
     [SerializeField] private FlightEnvironmentCatalog environmentCatalog;
     [SerializeField] private Transform playerRoot;
     [SerializeField] private GameObject pilotPrefab;
@@ -26,6 +27,8 @@ public class FlightSceneBootsttrap : MonoBehaviour
     private Clean_AssemblySystem _assemblySystem;
     private DronePhysicsStatsBuilder _physicsBuilder;
     private INotificationService _notifications;
+    private IEventBus _events;
+    private bool _flightCrashed;
     private FlightView _view;
     private Transform _viewDrone;
     private Camera _playerCamera;
@@ -176,7 +179,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
 
     private void ChangeView()
     {
-        if (_menuPaused) return;
+        if (_menuPaused || _flightCrashed) return;
         AdvanceView();
     }
 
@@ -242,7 +245,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
         }
 
         _hud?.Refresh();
-        if (_view == FlightView.Player && _heldController != null && _viewDrone != null && !_menuPaused)
+        if (_view == FlightView.Player && _heldController != null && _viewDrone != null && !_menuPaused && !_flightCrashed)
             UpdateHeldController();
     }
 
@@ -424,6 +427,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
         _assemblySystem = assemblySystem;
         _physicsBuilder = physicsBuilder;
         _notifications = notifications;
+        _events = events;
         _menuPauseSubscription = events.Subscribe<PauseStateChangedEvent>(OnFlightPauseChanged);
     }
 
@@ -541,13 +545,20 @@ public class FlightSceneBootsttrap : MonoBehaviour
         { grab.enabled = false; Destroy(grab); }
         foreach (var rb in root.GetComponentsInChildren<Rigidbody>(true))
             if (rb != body) Destroy(rb);
-        float spawnHeight = PlaceDroneOnGround(root, body, groundPose.position.y);
         // Let removed child bodies leave the physics world before starting the root body.
         await System.Threading.Tasks.Task.Yield();
         if (this == null || root == null) return;
+        var views = root.GetComponentsInChildren<DronePartView>(true);
+        if (body != null)
+        {
+            var damage = root.gameObject.AddComponent<FlightDamage>();
+            damage.Initialize(body, damageRules, reason => CrashDrone(root, body, simulation, reason),
+                views, _assemblySystem);
+        }
+        float spawnHeight = PlaceDroneOnGround(root, body, groundPose.position.y);
         SetupFlightViews(root.transform);
         var propellers = new List<DronePartView>();
-        foreach (var view in root.GetComponentsInChildren<DronePartView>(true))
+        foreach (var view in views)
             if (_assemblySystem.GetPartDomainState(view.InstanceId)?.Type == PartType.Propeller)
                 propellers.Add(view);
         _motorEffects = new FlightMotorEffects(root.transform, _input, droneEngineSound, propellers);
@@ -562,15 +573,9 @@ public class FlightSceneBootsttrap : MonoBehaviour
                 environment.missionStartRadius);
             _notifications.Info("Подлетите к маркеру старта, чтобы начать миссию.", 5f);
         }
-        if (FlightSession.Mode == FlightMode.Arcade)
-        {
-            root.gameObject.AddComponent<ArcadeFlightController>().Initialize(body, _input, arcadeFlightSettings);
-            SetupHud(body, null, spawnHeight);
-            return;
-        }
         var states = new List<PartDomainState>();
         var motors = new List<DronePartView>();
-        foreach (var view in root.GetComponentsInChildren<DronePartView>(true))
+        foreach (var view in views)
         {
             var domain = _assemblySystem.GetPartDomainState(view.InstanceId);
             if (domain == null) continue;
@@ -579,11 +584,38 @@ public class FlightSceneBootsttrap : MonoBehaviour
         }
         var data = _physicsBuilder.Build(states, root);
         FlightSession.Physics = data;
+        if (FlightSession.Mode == FlightMode.Arcade)
+        {
+            root.gameObject.AddComponent<ArcadeFlightController>().Initialize(body, _input, arcadeFlightSettings, data);
+            SetupHud(body, data.Battery, spawnHeight);
+            return;
+        }
         simulation.Initialize(data, motors, _input);
         simulation.enabled = true;
         _flightController.Initialize(_input, simulation, body);
         _flightController.enabled = true;
         SetupHud(body, data.Battery, spawnHeight);
+    }
+
+    private void CrashDrone(Transform drone, Rigidbody body, DronePhysicsSimulation simulation, string reason)
+    {
+        _flightCrashed = true;
+        _flightController.enabled = false;
+        if (simulation != null)
+        {
+            simulation.SetMotorsRunning(false);
+            simulation.enabled = false;
+        }
+        if (drone.TryGetComponent<ArcadeFlightController>(out var arcade)) arcade.enabled = false;
+        body.constraints = RigidbodyConstraints.None;
+        body.useGravity = true;
+        _input.enabled = false;
+        _motorEffects?.Stop();
+        RestorePlayerView();
+        SetHeldControllerVisible(false);
+        SetControllerRaysVisible(true);
+        missionController.FailFlightMission(reason);
+        _events.Publish(new FlightCrashedEvent(reason));
     }
 
     private static float PlaceDroneOnGround(Transform root, Rigidbody body, float groundHeight)

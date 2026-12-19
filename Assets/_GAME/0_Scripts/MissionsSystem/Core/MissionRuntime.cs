@@ -187,6 +187,19 @@ public class MissionRuntime
         MissionEvents.MissionFailed?.Invoke(_definition.MissionName,reason);
     }
 
+    public void FailFlight(string reason)
+    {
+        if (State == MissionState.Running || State == MissionState.Paused)
+        {
+            Fail(reason);
+            return;
+        }
+        if (State != MissionState.Inactive) return;
+        State = MissionState.Failed;
+        MissionEvents.TargetChanged?.Invoke(null);
+        MissionEvents.MissionFailed?.Invoke(_definition.MissionName, reason);
+    }
+
     private void CancelPendingTransition()
     {
         _context?.CompletionNotificationCancelled?.Invoke();

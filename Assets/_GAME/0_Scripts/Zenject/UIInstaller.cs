@@ -9,7 +9,6 @@ public class UIInstaller : MonoInstaller
 
     public override void InstallBindings()
     {
-        Container.Bind<INotificationService>().To<NotificationService>().AsSingle();
         Container.Bind<ITabletService>().To<TabletService>().AsSingle();
         Container.BindInterfacesTo<MissionFeedbackService>().AsSingle();
         Container.Bind<IHintService>().To<HintService>().AsSingle();

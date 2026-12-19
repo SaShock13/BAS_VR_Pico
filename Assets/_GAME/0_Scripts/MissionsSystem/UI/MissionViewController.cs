@@ -32,7 +32,7 @@ public class MissionViewController : MonoBehaviour
 
     private void OnMissionFailed(string name, string reason)
     {
-        Debug.LogError($"++++++++++++Миссия {name} Провалена : {reason}");
+        _tablet.ClearMission();
     }
 
     private void OnObjectiveChanged(MissionObjectiveInfo info)

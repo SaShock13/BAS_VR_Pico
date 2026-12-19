@@ -29,6 +29,7 @@ public class Clean_AssemblyTest : MonoBehaviour
     public ISelectionService Selection;   
     private PartHighlightService _highlightService;
     private IGarageService _garage;
+    [InjectOptional(Id = DroneTransferFlight.EngineClipId)] private AudioClip _transferEngineClip;
     private INotificationService _notifications;
     private DroneReadinessService _readinessService ;
     private IPartConfigRepository _configs;
@@ -503,7 +504,8 @@ public class Clean_AssemblyTest : MonoBehaviour
             var droneName = _assemblySystem.GetDroneName(drone.InstanceId);
             _garage.SaveDrone(drone.InstanceId);
             Selection.Clear();
-            _assemblySystem.RemoveDrone(drone.InstanceId);
+            bool animated = DroneTransferFlight.Play(_assemblySystem, drone.InstanceId, _transferEngineClip);
+            _assemblySystem.RemoveDrone(drone.InstanceId, animated);
 
             _notifications.Info($"Дрон {droneName} помещен в гараж");
         }

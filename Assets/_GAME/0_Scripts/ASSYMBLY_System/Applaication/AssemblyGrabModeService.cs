@@ -25,6 +25,7 @@ public sealed class AssemblyGrabModeService : IInitializable, IDisposable
     private readonly Dictionary<DronePartView, Routing> _routing = new Dictionary<DronePartView, Routing>();
     private readonly List<DronePartView> _removed = new List<DronePartView>();
     private bool _detailMode, _refreshing;
+    private bool _controllerDetailHeld, _handDetailHeld;
     public event Action RoutesChanged;
 
     public AssemblyGrabModeService(IEventBus events, Clean_AssemblySystem assembly, PartViewRegistry views)
@@ -36,12 +37,27 @@ public sealed class AssemblyGrabModeService : IInitializable, IDisposable
 
     public void Initialize()
     {
-        _subscriptions.Add(_events.Subscribe<SetAssemblyDetailModeRequest>(e => { _detailMode = e.IsHeld; Refresh(); }));
+        _subscriptions.Add(_events.Subscribe<SetAssemblyDetailModeRequest>(OnDetailModeChanged));
         _subscriptions.Add(_events.Subscribe<DronesRebuiltEvent>(e => Refresh()));
         _subscriptions.Add(_events.Subscribe<Clean_PartCreatedEvent>(e => Refresh()));
         _subscriptions.Add(_events.Subscribe<AssemblyGeometryChangedEvent>(e => Refresh()));
         _subscriptions.Add(_events.Subscribe<PartTransformChangedEvent>(e => Refresh()));
         _subscriptions.Add(_events.Subscribe<PartGrabStartedEvent>(OnGrabStarted));
+        Refresh();
+    }
+
+    private void OnDetailModeChanged(SetAssemblyDetailModeRequest request)
+    {
+        if (request.FromHandTracking)
+            _handDetailHeld = request.IsHeld;
+        else
+            _controllerDetailHeld = request.IsHeld;
+
+        bool detailMode = _handDetailHeld || _controllerDetailHeld;
+        if (_detailMode == detailMode)
+            return;
+
+        _detailMode = detailMode;
         Refresh();
     }
 

@@ -65,7 +65,7 @@ public sealed class ArmCoverScaleService : IInitializable, IDisposable
     {
         view = null;
         return !string.IsNullOrEmpty(id) && _assembly.TryGetPartDomainState(id, out var part) &&
-            IsCover(part.Type) && _views.TryGet(id, out view);
+            (IsCover(part.Type) || part.Type == PartType.PropellerCover) && _views.TryGet(id, out view);
     }
 
     public bool CanMoveAlong(string id)
@@ -84,17 +84,42 @@ public sealed class ArmCoverScaleService : IInitializable, IDisposable
     public bool UsesUniformScaleOnly(string id) => !string.IsNullOrEmpty(id) &&
         _assembly.TryGetPartDomainState(id, out var part) && part.Type == PartType.MotorCover;
 
+    public bool UsesPlanarScale(string id) => !string.IsNullOrEmpty(id) &&
+        _assembly.TryGetPartDomainState(id, out var part) && part.Type == PartType.PropellerCover;
+
+    public float GetYaw(string id) => !string.IsNullOrEmpty(id) && _assembly.TryGetPartDomainState(id, out var part)
+        ? part.PropellerCoverYaw : 0f;
+
+    public bool PreviewYaw(string id, float degrees)
+    {
+        if (!IsFinite(degrees) || string.IsNullOrEmpty(id) ||
+            !_assembly.TryGetPartDomainState(id, out var part) || part.Type != PartType.PropellerCover ||
+            !_views.TryGet(id, out var view) || view.IsGrabbed || PartSpawnAnimator.IsAnimating(view.transform)) return false;
+        float delta = Mathf.DeltaAngle(part.PropellerCoverYaw, degrees);
+        if (Mathf.Abs(delta) < .001f) return false;
+        view.transform.localRotation *= Quaternion.AngleAxis(delta, Vector3.up);
+        part.SetPropellerCoverYaw(degrees);
+        _pendingChanges.Add(id);
+        return true;
+    }
+
     public bool CanScaleHeight(string id) => !string.IsNullOrEmpty(id) &&
-        _assembly.TryGetPartDomainState(id, out var part) && IsCover(part.Type) &&
+        _assembly.TryGetPartDomainState(id, out var part) && (IsCover(part.Type) || part.Type == PartType.PropellerCover) &&
         (part.Type != PartType.MotorCover || part.LifecycleState == PartLifecycleState.Installed);
 
     // Limit the common factor, rather than each axis, so proportional scaling keeps the fit.
-    public static Vector3 UniformScale(Vector3 start, float factor)
+    public static Vector3 UniformScale(Vector3 start, float factor, bool planar = false)
     {
         if (!IsFinite(start) || !IsFinite(factor) || start.x <= 0 || start.y <= 0 || start.z <= 0) return start;
-        float minimum = Mathf.Max(MinScale / start.x, Mathf.Max(MinScale / start.y, MinScale / start.z));
-        float maximum = Mathf.Min(MaxScale / start.x, Mathf.Min(MaxScale / start.y, MaxScale / start.z));
-        return start * Mathf.Clamp(factor, minimum, maximum);
+        float minimum = Mathf.Max(MinScale / start.x, MinScale / start.z);
+        float maximum = Mathf.Min(MaxScale / start.x, MaxScale / start.z);
+        if (!planar)
+        {
+            minimum = Mathf.Max(minimum, MinScale / start.y);
+            maximum = Mathf.Min(maximum, MaxScale / start.y);
+        }
+        float multiplier = Mathf.Clamp(factor, minimum, maximum);
+        return new Vector3(start.x * multiplier, planar ? start.y : start.y * multiplier, start.z * multiplier);
     }
 
     private void OnRequest(SetArmCoverScaleRequest request)
@@ -115,16 +140,18 @@ public sealed class ArmCoverScaleService : IInitializable, IDisposable
     {
         if (!TryGetCover(id, out var view) || view.IsGrabbed ||
             PartSpawnAnimator.IsAnimating(view.transform) || !IsFinite(requested)) return false;
-        if (UsesUniformScaleOnly(id) && !reset)
+        bool planar = UsesPlanarScale(id);
+        if (!reset && (planar || UsesUniformScaleOnly(id)))
         {
             var current = view.transform.localScale;
             if (current.x <= 0 || current.y <= 0 || current.z <= 0) return false;
             var factor = new Vector3(requested.x / current.x, requested.y / current.y, requested.z / current.z);
-            bool uniform = Mathf.Approximately(factor.x, factor.y) && Mathf.Approximately(factor.x, factor.z);
+            bool uniform = Mathf.Approximately(factor.x, factor.z) &&
+                (planar ? Mathf.Approximately(requested.y, current.y) : Mathf.Approximately(factor.x, factor.y));
             bool heightOnly = CanScaleHeight(id) && Mathf.Approximately(requested.x, current.x) &&
                 Mathf.Approximately(requested.z, current.z);
             if (!uniform && !heightOnly) return false;
-            if (uniform) requested = UniformScale(current, factor.x);
+            if (uniform) requested = UniformScale(current, factor.x, planar);
         }
         var scale = new Vector3(Mathf.Clamp(requested.x, MinScale, MaxScale),
             Mathf.Clamp(requested.y, MinScale, MaxScale), Mathf.Clamp(requested.z, MinScale, MaxScale));

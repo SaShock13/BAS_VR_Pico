@@ -24,12 +24,16 @@ public class LeftHandMenu : MonoBehaviour
     private InputAction _pressedAction;
     private double _pressedAt;
     private bool _longTriggered;
+    private bool _shownFromHand;
+    private MenuPartCreationView _partsPublisher;
     private static readonly Vector3 HiddenScale = Vector3.one * .02f;
 #if UNITY_EDITOR
     private InputAction _editorMenuAction;
 #endif
     public bool MenuEnabled { get => _visibleMenu != null; set { if (!value) HideMenu(); else if (!MenuEnabled) ToggleMenu(); } }
     public bool PartsMenuEnabled => menuObj != null && _visibleMenu == menuObj;
+    public bool SystemMenuEnabled => systemMenu != null && _visibleMenu == systemMenu;
+    public bool PartsFollowHand => _shownFromHand && PartsMenuEnabled;
 
     [Inject]
     public void Construct(DiContainer container, IEventBus eventBus)
@@ -82,11 +86,13 @@ public class LeftHandMenu : MonoBehaviour
         HideImmediately(menuObj);
         HideImmediately(systemMenu);
         _visibleMenu = null;
+        ResetHandMenu();
         NotifyPartsMenuVisibility();
     }
     private void Start()
     {
         menuObj = sceneMenu != null ? sceneMenu : _container.InstantiatePrefab(menuPrefab, menuTransform);
+        _partsPublisher = menuObj.GetComponent<MenuPartCreationView>();
         _flightMenu = menuObj.GetComponent<FlightMenuView>();
         if (_flightMenu != null)
         {
@@ -167,6 +173,64 @@ public class LeftHandMenu : MonoBehaviour
         Toggle(menuObj);
     }
     public void ToggleSystemMenu() => Toggle(systemMenu);
+
+    public void OpenPartsFromHand(Pose pose)
+    {
+        if (!PartsFollowHand)
+            ShowFromHand(menuObj, pose);
+    }
+
+    public void MovePartsWithHand(Pose pose)
+    {
+        if (PartsFollowHand)
+            menuObj.transform.SetPositionAndRotation(pose.position, pose.rotation);
+    }
+
+    public void ClosePartsFromHand()
+    {
+        if (PartsFollowHand)
+            HideMenu();
+    }
+
+    public void OpenSystemFromHand(Pose pose)
+    {
+        if (!SystemMenuEnabled)
+            ShowFromHand(systemMenu, pose);
+    }
+
+    public void MoveSystemWithHand(Pose pose)
+    {
+        if (_shownFromHand && SystemMenuEnabled)
+            systemMenu.transform.SetPositionAndRotation(pose.position, pose.rotation);
+    }
+
+    private void ShowFromHand(GameObject target, Pose pose)
+    {
+        if (target == null)
+            return;
+
+        if (_animation != null) StopCoroutine(_animation);
+        _animation = null;
+        HideImmediately(menuObj);
+        HideImmediately(systemMenu);
+        _visibleMenu = target;
+        _shownFromHand = true;
+        if (_partsPublisher != null)
+            _partsPublisher.SpawnAboveButtonForHands = target == menuObj;
+        target.transform.SetPositionAndRotation(pose.position, pose.rotation);
+        target.transform.localScale = Vector3.one;
+        SetInteraction(target, true);
+        target.SetActive(true);
+        NotifyPartsMenuVisibility();
+    }
+
+    private void ResetHandMenu()
+    {
+        _shownFromHand = false;
+        if (_partsPublisher != null)
+            _partsPublisher.SpawnAboveButtonForHands = false;
+    }
+
     private void Toggle(GameObject target)
     {
         if (target == null) return;
@@ -174,6 +238,7 @@ public class LeftHandMenu : MonoBehaviour
         if (_animation != null) StopCoroutine(_animation);
         HideImmediately(menuObj);
         HideImmediately(systemMenu);
+        ResetHandMenu();
         _visibleMenu = target;
         NotifyPartsMenuVisibility();
         _animation = StartCoroutine(Show(target));
@@ -204,6 +269,13 @@ public class LeftHandMenu : MonoBehaviour
         var target = _visibleMenu;
         _visibleMenu = null;
         NotifyPartsMenuVisibility();
+        if (_shownFromHand)
+        {
+            ResetHandMenu();
+            HideImmediately(target);
+            _animation = null;
+            return;
+        }
         SetInteraction(target, false);
         _animation = StartCoroutine(Hide(target));
     }
