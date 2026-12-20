@@ -5,6 +5,8 @@ using UnityEngine;
 // One receiver for the drone's compound collider. Part bindings live only for this flight.
 public sealed class FlightDamage : MonoBehaviour
 {
+    private const float PropellerDiskScale = 0.9f;
+    private const double GuardBreakGraceSeconds = 0.25;
     private sealed class Part
     {
         public readonly Transform Root;
@@ -28,6 +30,8 @@ public sealed class FlightDamage : MonoBehaviour
     private Action<string> _onCrash;
     private Mesh _disk;
     private bool _crashed;
+
+    public void Disarm() => _crashed = true;
 
     public void Initialize(Rigidbody body, FlightDamageRules rules, Action<string> onCrash,
         IReadOnlyList<DronePartView> views, Clean_AssemblySystem assembly)
@@ -78,7 +82,7 @@ public sealed class FlightDamage : MonoBehaviour
             disk.gameObject.layer = rotor.Root.gameObject.layer;
             disk.SetParent(rotor.Root, false);
             disk.localPosition = Vector3.up * geometry.center.y;
-            disk.localScale = new Vector3(radius, Mathf.Max(0.004f, geometry.size.y), radius);
+            disk.localScale = PropellerDiskScale * new Vector3(radius, Mathf.Max(0.004f, geometry.size.y), radius);
             var shape = disk.gameObject.AddComponent<MeshCollider>();
             shape.convex = true;
             if (_disk == null) _disk = CreateDiskMesh();
@@ -135,20 +139,30 @@ public sealed class FlightDamage : MonoBehaviour
     private void OnCollisionEnter(Collision collision)
     {
         if (_body == null || _crashed) return;
-        float impact = collision.impulse.magnitude / _body.mass;
+        float impulsePerMass = collision.impulse.magnitude / _body.mass;
+        var velocity = collision.relativeVelocity;
         // Ignore the solver's separating impulse on resting or initially overlapping shapes.
-        if (collision.relativeVelocity.sqrMagnitude < 0.25f) return;
+        if (velocity.sqrMagnitude < 0.25f) return;
         double now = Time.fixedTimeAsDouble;
         Part failedRotor = null;
         bool frameFailed = false;
         for (int i = 0; i < collision.contactCount; i++)
         {
-            var shape = collision.GetContact(i).thisCollider;
+            var contact = collision.GetContact(i);
+            var shape = contact.thisCollider;
             if (shape == null || shape.attachedRigidbody != _body) continue;
             _parts.TryGetValue(shape, out var part);
-            if (part?.Type == PartType.Propeller && part.Guard != null && part.Guard.BrokenAt >= now)
-                part = part.Guard;
+            if (part?.Type == PartType.Propeller && part.Guard != null)
+            {
+                var guard = part.Guard;
+                if (double.IsPositiveInfinity(guard.BrokenAt))
+                    part = guard;
+                else if (now - guard.BrokenAt <= GuardBreakGraceSeconds)
+                    continue;
+            }
             var type = part?.Type ?? PartType.Body;
+            // A glancing hit on a rotor can transfer little of the drone's total momentum.
+            float impact = Mathf.Max(impulsePerMass, Mathf.Abs(Vector3.Dot(velocity, contact.normal)));
             if (impact < _rules.Threshold(type)) continue;
 
             switch (type)

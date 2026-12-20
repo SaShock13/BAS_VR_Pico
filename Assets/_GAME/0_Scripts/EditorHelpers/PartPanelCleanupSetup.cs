@@ -14,7 +14,7 @@ public static class PartPanelCleanupSetup
         if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Exit Play Mode first");
         // Remove only references to the obsolete transform section. Cover controls,
         // fitting content and gizmos remain intact.
-        foreach (var scenePath in new[] { "Assets/Scenes/ConstructorScene.unity", "Assets/Scenes/GarageScene.unity" })
+        foreach (var scenePath in new[] { "Assets/Scenes/ConstructorScene/AssemblyCoreScene.unity", "Assets/Scenes/HangarScene.unity" })
         {
             var scene = SceneManager.GetSceneByPath(scenePath);
             bool opened = !scene.IsValid() || !scene.isLoaded;

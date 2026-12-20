@@ -926,6 +926,12 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
                 
                 var deletedPosition = view.transform.position;
                 var deletedScale = view.transform.lossyScale;
+                var localBounds = new Bounds();
+                bool hasBounds = false;
+                view.EncapsulateOwnGeometry(view.transform, ref localBounds, ref hasBounds);
+                var worldBounds = hasBounds ? MountingBounds.Transform(localBounds, view.transform.localToWorldMatrix) : default;
+                float visualSize = hasBounds ? Mathf.Max(worldBounds.size.x, worldBounds.size.y, worldBounds.size.z) : 0f;
+                if (hasBounds) deletedPosition = worldBounds.center;
                 _viewRegistry.Remove(childId);
                 Debug.Log($"DDDDDDDDDDD RealDeleted {name}  VIEW");
 
@@ -934,7 +940,7 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
 
                 Debug.Log($"message {this}");
                 // todo Обработка ошибок
-                _eventBus.Publish(new Clean_PartDeletedEvent { InstanceId = childId, Position = deletedPosition, Scale = deletedScale, AnimatedTransfer = animatedTransfer, Timestamp = DateTime.Now });
+                _eventBus.Publish(new Clean_PartDeletedEvent { InstanceId = childId, Position = deletedPosition, Scale = deletedScale, VisualSize = visualSize, AnimatedTransfer = animatedTransfer, Timestamp = DateTime.Now });
             }
             else
             {
@@ -961,6 +967,9 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
         const float duplicateLiftHeight = 0.2f;
         Vector3 effectOrigin = sourceView.transform.position;
         Vector3 spawnPos = effectOrigin + Vector3.up * duplicateLiftHeight;
+        Vector3 effectBase = sourceView.HasMountingBounds
+            ? sourceView.transform.TransformPoint(sourceView.LocalMountingBounds.center)
+            : effectOrigin;
         Quaternion spawnRot = sourceView.transform.rotation;
         Vector3 spawnScale = PartSpawnAnimator.GetStableWorldScale(sourceView.transform);
 
@@ -1024,7 +1033,13 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
 
         // 6. Уведомление
         _eventBus.Publish(new Clean_PartCreatedEvent { InstanceId = dublicateInstanceId, GameObject = go, Timestamp = DateTime.Now });
-        _eventBus.Publish(new PartDublicatedEvent { Position = go.transform.position, LiftHeight = duplicateLiftHeight, Timestamp = DateTime.Now });
+        _eventBus.Publish(new PartDublicatedEvent
+        {
+            Position = go.transform.position,
+            EffectBasePosition = effectBase,
+            LiftHeight = duplicateLiftHeight,
+            Timestamp = DateTime.Now
+        });
         _userActivity.NotifyActivity(); // регистрация активности пользователя (для системы подсказок)
     }
 

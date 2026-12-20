@@ -83,7 +83,7 @@ public class Saver_TEST1 : MonoBehaviour
     }
     public void SaveAndExit() => SaveAndOpenScene("BootMenu");
 
-    public void SaveAndOpenGarage() => SaveAndOpenScene("GarageScene");
+    public void SaveAndOpenGarage() => SaveAndOpenScene("HangarScene");
 
     private void SaveAndOpenScene(string sceneName)
     {

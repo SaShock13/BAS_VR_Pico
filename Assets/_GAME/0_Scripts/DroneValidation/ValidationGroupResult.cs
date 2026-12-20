@@ -7,6 +7,8 @@ public sealed class ValidationGroupResult
 
     public float Score;
 
+    public readonly List<ValidationGroupResult> Steps = new();
+
     public readonly List<ValidationMessage> Messages =
         new();
 

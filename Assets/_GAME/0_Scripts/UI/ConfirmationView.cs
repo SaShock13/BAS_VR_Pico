@@ -13,6 +13,7 @@ public sealed class ConfirmationView : MonoBehaviour
         if (!isActiveAndEnabled) return;
         message.text = text;
         _pending = confirmed;
+        panel.transform.SetAsLastSibling();
         panel.SetActive(true);
     }
 

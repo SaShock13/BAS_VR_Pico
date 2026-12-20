@@ -1,4 +1,4 @@
-﻿using System.Linq;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Zenject;
@@ -24,29 +24,9 @@ public sealed class StructuralValidator
 
 
 
-        DroneDomainState drone =
-            context.Drone;
-
-
-        //ValidateFrame(drone, result);
-
-        ValidateBattery(context, result);
-
-        //ValidateFlightController(
-        //    context,
-        //    result);
-
-        ValidateMotors(
-            context,
-            result);
-
-        ValidatePropellers(
-            context,
-            result);
-
-        //ValidateAttachment(
-        //    drone,
-        //    result);
+        AddCheck(result, "Батарея", step => ValidateBattery(context, step));
+        AddCheck(result, "Моторы", step => ValidateMotors(context, step));
+        AddCheck(result, "Пропеллеры", step => ValidatePropellers(context, step));
 
         if (!result.IsPassed)
             result.Score = 0;
@@ -60,18 +40,14 @@ public sealed class StructuralValidator
     }
 
 
-    //private void ValidateFrame(
-    //DroneDomainState drone,
-    //ValidationGroupResult result)
-    //{
-    //    if (!drone.HasFrame)
-    //    {
-    //        result.Messages.Add(
-    //            new ValidationMessage(
-    //                ValidationSeverity.Error,
-    //                "Отсутствует рама"));
-    //    }
-    //}
+    private static void AddCheck(ValidationGroupResult group, string title,
+        System.Action<ValidationGroupResult> check)
+    {
+        var step = new ValidationGroupResult { GroupName = title };
+        check(step);
+        group.Steps.Add(step);
+        group.Messages.AddRange(step.Messages);
+    }
 
     private void ValidateBattery(
     DroneValidationContext context,

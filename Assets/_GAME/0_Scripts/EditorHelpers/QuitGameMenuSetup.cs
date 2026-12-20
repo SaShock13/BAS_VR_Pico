@@ -92,7 +92,7 @@ public static class QuitGameMenuSetup
     public static void Build()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Exit Play Mode first");
-        foreach (var path in new[] { "Assets/Scenes/BootMenu.unity", "Assets/Scenes/ConstructorScene.unity", "Assets/Scenes/GarageScene.unity" })
+        foreach (var path in new[] { "Assets/Scenes/BootMenu.unity", "Assets/Scenes/ConstructorScene/AssemblyCoreScene.unity", "Assets/Scenes/HangarScene.unity" })
         {
             var scene = SceneManager.GetSceneByPath(path);
             bool opened = !scene.IsValid() || !scene.isLoaded;

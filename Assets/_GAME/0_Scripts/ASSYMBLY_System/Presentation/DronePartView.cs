@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Net.Sockets;
@@ -19,10 +19,14 @@ public class DronePartView : MonoBehaviour,IHighlightable, IXRHoverFilter, IXRSe
     public XRGrabInteractable GrabInteractable => _interactable;
     public DroneGrabEnvelope GrabEnvelope { get; private set; }
 
-    public bool Process(IXRHoverInteractor interactor, IXRHoverInteractable interactable) => _partInteractionAllowed;
+    internal bool IsInPreflightPresentation { get; set; }
+
+    public bool Process(IXRHoverInteractor interactor, IXRHoverInteractable interactable) => _partInteractionAllowed && !IsInPreflightPresentation;
 
     public bool Process(IXRSelectInteractor interactor, IXRSelectInteractable interactable)
     {
+        if (IsInPreflightPresentation) return false;
+
         // A mode change must never cancel an existing hand selection.
         var selected = interactor.interactablesSelected;
         for (int i = 0; i < selected.Count; i++)

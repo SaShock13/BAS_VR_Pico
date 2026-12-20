@@ -14,6 +14,7 @@ public class MissionRuntime
     private int _currentStepIndex;
 
     public MissionState State { get; private set; }
+    public float FlightTimeLimit => _definition.FlightTimeLimit;
 
     public MissionStep CurrentStep =>
         _currentStepIndex < _steps.Count
@@ -168,6 +169,7 @@ public class MissionRuntime
         State = MissionState.Completed;
         MissionEvents.TargetChanged?.Invoke(null);
         MissionEvents.MissionCompleted?.Invoke(_definition.MissionName);
+        if (_definition.FlightTimeLimit > 0f) return;
         _eventBus?.Publish(new MissionCompletionFeedbackEvent(
             _definition.CompletionMessage,
             _definition.PlayCompletionSound ? (SFXId?)_definition.CompletionSound : null,

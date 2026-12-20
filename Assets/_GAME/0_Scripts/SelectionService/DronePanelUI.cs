@@ -60,7 +60,7 @@ public class DronePanelUI : MonoBehaviour
     private void ValidateSelectedDrone()
     {
         if (!string.IsNullOrEmpty(_droneId))
-            _bus.Publish(new ValidateDroneRequest { DroneId = _droneId });
+            _bus.Publish(new ValidateDroneRequest { DroneId = _droneId, PresentationFont = validationStatus.font });
     }
 
     private void RenameSelectedDrone()

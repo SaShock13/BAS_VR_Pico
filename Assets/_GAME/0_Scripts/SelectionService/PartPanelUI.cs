@@ -181,6 +181,7 @@ public class PartPanelUI : MonoBehaviour
     {
         if (!TryGetPart(out _)) return;
         nameInputField.SetTextWithoutNotify("");
+        enterNamePanel.transform.SetAsLastSibling();
         enterNamePanel.SetActive(true);
     }
 

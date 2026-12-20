@@ -52,7 +52,7 @@ public sealed class DroneTransferFlight : MonoBehaviour
         }
     }
 
-    private bool CopyAppearance(DronePartView source, Clean_AssemblySystem assembly)
+    internal bool CopyAppearance(DronePartView source, Clean_AssemblySystem assembly)
     {
         var rotorHubs = new Dictionary<DronePartView, Transform>();
         var properties = new MaterialPropertyBlock();

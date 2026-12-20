@@ -10,6 +10,12 @@ public class MissionController : MonoBehaviour  /// todo UI сделать ил�
     private MissionRuntime _armedMission;
     private Transform _startZone;
     private float _startRadiusSquared;
+    public event System.Action<bool, float> TimedFlightEnded;
+    public MissionWorldMarker WorldMarker => worldMarker;
+    public Transform FlightTarget => _armedMission != null ? _startZone :
+        State == MissionState.Running ? _runtime.CurrentStep?.Target : null;
+    public int RemainingFlightSeconds => State == MissionState.Running && _runtime.FlightTimeLimit > 0f
+        ? Mathf.CeilToInt(Mathf.Max(0f, _runtime.FlightTimeLimit - _context.ElapsedMissionTime)) : -1;
 
     public void ArmFlightMission(MissionRuntime runtime, Transform drone, Transform startZone, float radius)
     {
@@ -32,12 +38,22 @@ public class MissionController : MonoBehaviour  /// todo UI сделать ил�
             (player.position - _startZone.position).sqrMagnitude <= _startRadiusSquared)
             StartMission(_armedMission);
 
-        if (_runtime == null || _runtime.State != MissionState.Running)
+        if (_runtime == null || _runtime.State != MissionState.Running || Time.timeScale <= 0f)
             return;
 
         _context.ElapsedMissionTime += Time.deltaTime;
-
-        _runtime.Tick();
+        var runtime = _runtime;
+        var elapsed = _context.ElapsedMissionTime;
+        bool timed = runtime.FlightTimeLimit > 0f;
+        if (timed && elapsed >= runtime.FlightTimeLimit)
+        {
+            runtime.FailFlight("Время вышло");
+            TimedFlightEnded?.Invoke(false, elapsed);
+            return;
+        }
+        runtime.Tick();
+        if (timed && runtime.State == MissionState.Completed)
+            TimedFlightEnded?.Invoke(true, elapsed);
     }
 
     public void StartMission(MissionRuntime runtime)

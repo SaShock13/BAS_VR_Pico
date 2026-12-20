@@ -37,12 +37,14 @@ public sealed class HandTrackingTestPanel : MonoBehaviour
     private float _hidePanelAt;
     private DoubleClapDetector _doubleClap;
     private bool _handsActive;
+    private bool _warnedForHandSession;
     private bool _detailHeld;
     private float _lastDetailPoseAt;
 
     [Inject] private PartHighlightService _highlight;
     [Inject] private ISelectionService _selection;
     [Inject] private IEventBus _events;
+    [InjectOptional] private HandTrackingWarning _handWarning;
 
     private void Awake()
     {
@@ -120,8 +122,11 @@ public sealed class HandTrackingTestPanel : MonoBehaviour
             CloseSystemMenu();
     }
 
+    private bool _applicationPaused;
+
     private void OnInputDeviceChanged(int device)
     {
+        if (_applicationPaused) return;
         _handsActive = device == (int)ActiveInputDevice.HandTrackingActive;
         if (left.Model != null) left.Model.enabled = _handsActive;
         if (right.Model != null) right.Model.enabled = _handsActive;
@@ -129,8 +134,34 @@ public sealed class HandTrackingTestPanel : MonoBehaviour
             SuspendHands();
     }
 
+    private void OnApplicationPause(bool paused)
+    {
+        if (assemblyMenu == null || Application.platform != RuntimePlatform.Android) return;
+        _applicationPaused = paused;
+        if (paused)
+        {
+            _handsActive = false;
+            SuspendHands();
+        }
+        else RefreshPicoInputMode();
+    }
+
+    private void OnApplicationFocus(bool focused)
+    {
+        if (focused && assemblyMenu != null && Application.platform == RuntimePlatform.Android)
+            RefreshPicoInputMode();
+    }
+
+    private async void RefreshPicoInputMode()
+    {
+        await Awaitable.NextFrameAsync();
+        if (this != null && isActiveAndEnabled)
+            OnInputDeviceChanged((int)PXR_HandTracking.GetActiveInputDevice());
+    }
+
     private void SuspendHands()
     {
+        _warnedForHandSession = false;
         SuspendHand(left);
         SuspendHand(right);
         SetDetailHeld(false);
@@ -140,6 +171,7 @@ public sealed class HandTrackingTestPanel : MonoBehaviour
             if (right.Model != null) right.Model.enabled = false;
         }
         ClosePartsMenu();
+        assemblyMenu?.CloseFromHand();
         _doubleClap = default;
     }
 
@@ -252,12 +284,18 @@ public sealed class HandTrackingTestPanel : MonoBehaviour
             if (hand.Type == HandType.HandLeft)
             {
                 ClosePartsMenu();
+                assemblyMenu?.CloseFromHand();
                 SetDetailHeld(false);
             }
             return;
         }
 
         hand.LastTrackedAt = now;
+        if (!_warnedForHandSession && assemblyMenu != null && Application.platform == RuntimePlatform.Android)
+        {
+            _warnedForHandSession = true;
+            _handWarning?.ShowForTrackedHands();
+        }
         var wristRotation = trackingSpace.rotation * wristPose.rotation;
         var palm = TryPosition(hand, HandJoint.JointPalm, out var palmPosition) ? palmPosition : wristPose.position;
         var grabPosition = trackingSpace.TransformPoint(palm);

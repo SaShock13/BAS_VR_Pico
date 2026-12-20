@@ -8,6 +8,7 @@ public sealed class ValidateDroneRequest : IAppEvent
     public string EventId => nameof(ValidateDroneRequest);
     public DateTime Timestamp { get; set; } = DateTime.UtcNow;
     public string DroneId;
+    public TMPro.TMP_FontAsset PresentationFont;
 }
 
 /// <summary>Validation belongs to the current assembly session and is never restored from saves.</summary>
@@ -21,6 +22,7 @@ public sealed class DroneValidationStateService : IInitializable, IDisposable
     private readonly Dictionary<string, DroneReadinessResult> _results = new();
     private readonly List<IDisposable> _subscriptions = new();
     public event Action Changed;
+    private DronePreflightPresentation _presentation;
 
     public DroneValidationStateService(IEventBus bus, Clean_AssemblySystem assembly,
         IPartConfigRepository configs, DroneReadinessService readiness, INotificationService notifications)
@@ -35,6 +37,10 @@ public sealed class DroneValidationStateService : IInitializable, IDisposable
     public void Initialize()
     {
         _subscriptions.Add(_bus.Subscribe<ValidateDroneRequest>(OnValidateRequested));
+        _subscriptions.Add(_bus.Subscribe<PartGrabStartedEvent>(_ =>
+        {
+            if (_presentation != null) _presentation.ReturnDrone();
+        }));
         _subscriptions.Add(_bus.Subscribe<DronesRebuiltEvent>(_ => Invalidate()));
         _subscriptions.Add(_bus.Subscribe<AssemblyGeometryChangedEvent>(_ => Invalidate()));
         _subscriptions.Add(_bus.Subscribe<PartVisualChangedEvent>(_ => Invalidate()));
@@ -42,13 +48,15 @@ public sealed class DroneValidationStateService : IInitializable, IDisposable
 
     private void OnValidateRequested(ValidateDroneRequest request)
     {
+        if (_presentation != null) return;
         var result = Validate(request.DroneId);
         if (result == null)
         {
             _notifications.Warning("Не удалось проверить дрон. Выберите загруженный дрон и повторите валидацию.");
             return;
         }
-        ShowValidationResult(result);
+        _presentation = DronePreflightPresentation.Open(_assembly, request.DroneId, result, request.PresentationFont);
+        if (_presentation == null) ShowValidationResult(result);
     }
 
     public bool MeetsMissionRequirements(string droneId, DroneRequirements requirements)
@@ -165,6 +173,7 @@ public sealed class DroneValidationStateService : IInitializable, IDisposable
 
     public void Invalidate()
     {
+        if (_presentation != null) _presentation.CloseImmediately();
         if (_results.Count == 0) return;
         _results.Clear();
         Changed?.Invoke();
@@ -172,6 +181,7 @@ public sealed class DroneValidationStateService : IInitializable, IDisposable
 
     public void Dispose()
     {
+        if (_presentation != null) _presentation.CloseImmediately();
         foreach (var subscription in _subscriptions) subscription.Dispose();
         _subscriptions.Clear();
         _results.Clear();

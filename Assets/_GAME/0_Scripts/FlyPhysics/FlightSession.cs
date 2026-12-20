@@ -7,6 +7,7 @@ public static class FlightSession
     public static string EnvironmentId;
     public static MissionDefinition Mission;
     public static AssemblySaveData Drone;
+    public static string DroneName;
     public static DronePhysicsData Physics;
     public static FlightMode Mode = FlightMode.Arcade;
     internal static event System.Action HudVisibilityChanged;

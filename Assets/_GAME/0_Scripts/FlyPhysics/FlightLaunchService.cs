@@ -67,7 +67,7 @@ public sealed class FlightLaunchService : IInitializable, IDisposable
         var stored = _launchStoredDrones ? _garage?.GetByDroneId(drone.InstanceId)?.Assembly : null;
         if (_launchStoredDrones && (stored?.Parts == null || stored.Parts.Count == 0))
         {
-            _notifications.Warning("Выберите сохранённый дрон из гаража");
+            _notifications.Warning("Выберите сохранённый дрон из ангара");
             return;
         }
         if (_catalog == null || _catalog.Missions.Count == 0)
@@ -99,6 +99,7 @@ public sealed class FlightLaunchService : IInitializable, IDisposable
         FlightSession.EnvironmentId = environment.id;
         FlightSession.Mission = entry.mission;
         FlightSession.Drone = stored ?? _assembly.BuildSaveDataForDrone(drone.InstanceId);
+        FlightSession.DroneName = _assembly.GetDroneName(drone.InstanceId);
         FlightSession.Physics = null;
         if (!_launchStoredDrones) _assembly.Save();
         _launching = true;

@@ -13,6 +13,21 @@ public class MissionWorldMarker : MonoBehaviour
     private Transform _target;
     private Transform _player;
     private int _displayedMeters = -1;
+    public Vector3 MarkerPosition => markerRoot.transform.position;
+
+    public RectTransform CreateFeedMarker(Transform parent, out TMP_Text text)
+    {
+        var copy = Instantiate(markerRoot, parent, false);
+        copy.SetActive(false);
+        var rect = (RectTransform)copy.transform;
+        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.localRotation = Quaternion.identity;
+        // The feed HUD uses larger canvas units than the mission canvas.
+        rect.localScale = Vector3.one * 6f;
+        text = copy.GetComponentInChildren<TMP_Text>(true);
+        return rect;
+    }
 
     public void Initialize(Transform player)
     {

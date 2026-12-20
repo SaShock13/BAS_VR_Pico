@@ -21,6 +21,9 @@ public class MissionDefinition : ScriptableObject
 
     public List<MissionStepData> Steps = new();
 
+    [Min(0f), Tooltip("Flight time limit in seconds. Zero leaves the mission untimed.")]
+    public float FlightTimeLimit;
+
     [Header("Completion feedback")]
     [TextArea(2, 4)]
     public string CompletionMessage = "Поздравляю, вы завершили миссию!";

@@ -1,5 +1,4 @@
 using System;
-using Unity.XR.PXR;
 using UnityEngine;
 using Zenject;
 
@@ -14,7 +13,6 @@ public sealed class HandTrackingWarning : IInitializable, IDisposable
 {
     private const string PreferenceKey = "Input.HideExperimentalHandTrackingWarning";
     private const string Message = "Режим отслеживания рук ЭКСПЕРИМЕНТАЛЬНЫЙ. Взаимодействие может работать не идеально.";
-    private static bool _handsActive;
 
     private readonly IEventBus _events;
     private readonly INotificationService _notifications;
@@ -33,21 +31,11 @@ public sealed class HandTrackingWarning : IInitializable, IDisposable
     public void Initialize()
     {
         _subscription = _events.Subscribe<SetHandTrackingWarningHiddenRequest>(request => SetHidden(request.Hidden));
-        if (Application.platform == RuntimePlatform.Android)
-        {
-            PXR_Plugin.System.InputDeviceChanged += OnInputDeviceChanged;
-            OnInputDeviceChanged((int)PXR_HandTracking.GetActiveInputDevice());
-        }
     }
 
-    private void OnInputDeviceChanged(int device)
+    public void ShowForTrackedHands()
     {
-        bool handsActive = device == (int)ActiveInputDevice.HandTrackingActive;
-        if (_handsActive == handsActive)
-            return;
-
-        _handsActive = handsActive;
-        if (handsActive && !Hidden)
+        if (!Hidden)
             _notifications.Warning(Message, 6f);
     }
 
@@ -64,8 +52,6 @@ public sealed class HandTrackingWarning : IInitializable, IDisposable
 
     public void Dispose()
     {
-        if (Application.platform == RuntimePlatform.Android)
-            PXR_Plugin.System.InputDeviceChanged -= OnInputDeviceChanged;
         _subscription?.Dispose();
     }
 }

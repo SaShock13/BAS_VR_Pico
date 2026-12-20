@@ -2,6 +2,10 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using Zenject;
+using Unity.XR.PXR;
+using UnityEngine.EventSystems;
+using UnityEngine.XR.Interaction.Toolkit.Inputs;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
 public class LeftHandMenu : MonoBehaviour
 {
@@ -25,6 +29,9 @@ public class LeftHandMenu : MonoBehaviour
     private double _pressedAt;
     private bool _longTriggered;
     private bool _shownFromHand;
+    private bool _applicationPaused;
+    private Coroutine _inputRecovery;
+    private XRInputModalityManager _modality;
     private MenuPartCreationView _partsPublisher;
     private static readonly Vector3 HiddenScale = Vector3.one * .02f;
 #if UNITY_EDITOR
@@ -49,12 +56,16 @@ public class LeftHandMenu : MonoBehaviour
 
     private void Awake()
     {
+        if (menuTransform != null)
+            _modality = menuTransform.GetComponentInParent<XRInputModalityManager>(true);
 #if UNITY_EDITOR
         _editorMenuAction = new InputAction("Editor hand menu", InputActionType.Button, "<Keyboard>/m");
 #endif
     }
     private void OnEnable()
     {
+        if (Application.platform == RuntimePlatform.Android)
+            PXR_Plugin.System.InputDeviceChanged += OnInputDeviceChanged;
         Subscribe(leftHandMenuAction != null ? leftHandMenuAction.action : null);
 #if UNITY_EDITOR
         Subscribe(_editorMenuAction);
@@ -75,6 +86,10 @@ public class LeftHandMenu : MonoBehaviour
     }
     private void OnDisable()
     {
+        if (Application.platform == RuntimePlatform.Android)
+            PXR_Plugin.System.InputDeviceChanged -= OnInputDeviceChanged;
+        if (_inputRecovery != null) StopCoroutine(_inputRecovery);
+        _inputRecovery = null;
         Unsubscribe(leftHandMenuAction != null ? leftHandMenuAction.action : null);
 #if UNITY_EDITOR
         Unsubscribe(_editorMenuAction);
@@ -118,7 +133,9 @@ public class LeftHandMenu : MonoBehaviour
     }
     private void OnPress(InputAction.CallbackContext context)
     {
-        if (menuObj == null || _pressedAction != null || !context.action.IsPressed()) return;
+        if (_applicationPaused || menuObj == null || _pressedAction != null || !context.action.IsPressed()) return;
+        if (menuTransform != null && !menuTransform.gameObject.activeInHierarchy)
+            QueueInputRecovery();
         if (_flightMenu != null)
         {
             _flightMenu.TogglePause();
@@ -140,7 +157,7 @@ public class LeftHandMenu : MonoBehaviour
     private void OnRelease(InputAction.CallbackContext context)
     {
         if (_pressedAction != context.action) return;
-        bool valid = context.action.enabled && Application.isFocused;
+        bool valid = context.action.enabled && !_applicationPaused;
         bool longPress = _longTriggered || Time.realtimeSinceStartupAsDouble - _pressedAt >= longPressDuration;
         bool alreadyTriggered = _longTriggered;
         CancelPress();
@@ -155,8 +172,61 @@ public class LeftHandMenu : MonoBehaviour
         _pressedAction = null;
         _longTriggered = false;
     }
-    private void OnApplicationFocus(bool focused) { if (!focused) CancelPress(); }
-    private void OnApplicationPause(bool paused) { if (paused) CancelPress(); }
+    private void OnApplicationFocus(bool focused)
+    {
+        if (focused) QueueInputRecovery();
+        else CancelPress();
+    }
+
+    private void OnApplicationPause(bool paused)
+    {
+        _applicationPaused = paused;
+        if (paused) CancelPress();
+        else QueueInputRecovery();
+    }
+
+    private void OnInputDeviceChanged(int device)
+    {
+        CancelPress();
+        if (device != (int)ActiveInputDevice.HandTrackingActive) QueueInputRecovery();
+    }
+
+    private void QueueInputRecovery()
+    {
+        if (Application.platform != RuntimePlatform.Android || !isActiveAndEnabled ||
+            _applicationPaused || _inputRecovery != null) return;
+        _inputRecovery = StartCoroutine(RecoverInput());
+    }
+
+    private IEnumerator RecoverInput()
+    {
+        yield return null;
+        _inputRecovery = null;
+        if (_applicationPaused || _modality == null || !_modality.enabled) yield break;
+
+        // Re-evaluate the tracked controller devices even if XR did not send a reconnect event.
+        _modality.enabled = false;
+        _modality.enabled = true;
+        if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
+        foreach (var ray in _modality.GetComponentsInChildren<XRRayInteractor>())
+        {
+            if (!ray.isActiveAndEnabled || !ray.enableUIInteraction) continue;
+            ray.enableUIInteraction = false;
+            ray.enableUIInteraction = true;
+        }
+        foreach (var ray in _modality.GetComponentsInChildren<NearFarInteractor>())
+        {
+            if (!ray.isActiveAndEnabled || !ray.enableUIInteraction) continue;
+            ray.enableUIInteraction = false;
+            ray.enableUIInteraction = true;
+        }
+    }
+
+    private void LateUpdate()
+    {
+        if (_visibleMenu == null || _shownFromHand || _animation != null || menuTransform == null) return;
+        _visibleMenu.transform.SetPositionAndRotation(menuTransform.position, menuTransform.rotation);
+    }
 
     public void ToggleMenu()
     {
@@ -190,6 +260,11 @@ public class LeftHandMenu : MonoBehaviour
     {
         if (PartsFollowHand)
             HideMenu();
+    }
+
+    public void CloseFromHand()
+    {
+        if (_shownFromHand) HideMenu();
     }
 
     public void OpenSystemFromHand(Pose pose)

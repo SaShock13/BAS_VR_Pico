@@ -39,7 +39,7 @@ public sealed class FlightMenuService : IInitializable, IDisposable
         _pauseSubscription = _bus.Subscribe<ToggleFlightPauseRequest>(_ => TogglePause());
         _returnSubscription = _bus.Subscribe<ReturnToAssemblyRequest>(_ => Return());
         _restartSubscription = _bus.Subscribe<RestartFlightRequest>(e => Restart(e.ScenePath));
-        _crashSubscription = _bus.Subscribe<FlightCrashedEvent>(_ => _crashed = true);
+        _crashSubscription = _bus.Subscribe<FlightEndedEvent>(_ => _crashed = true);
     }
 
     private void TogglePause()

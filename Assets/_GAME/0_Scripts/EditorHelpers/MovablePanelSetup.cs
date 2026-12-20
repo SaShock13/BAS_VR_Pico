@@ -276,7 +276,7 @@ public static class MovablePanelSetup
             case "DeletePartButton": return "Удалить выбранную деталь";
             case "DuplicatePartButton": return "Создать копию детали";
             case "ValidateButton": return "Проверить готовность к полёту";
-            case "SendToGarage": return "Сохранить дрон в гараже";
+            case "SendToGarage": return "Отправить дрон в ангар";
             case "ArcadeToggle": return "Сменить режим управления полётом";
             case "LaunchFlight": return "Выбрать миссию и начать полёт";
             case "Previous": return "Предыдущая миссия";

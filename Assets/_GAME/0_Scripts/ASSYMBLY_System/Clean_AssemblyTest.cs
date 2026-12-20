@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -488,12 +488,12 @@ public class Clean_AssemblyTest : MonoBehaviour
         if (!_garage.HasFreeSlot())
         {
 
-            Debug.Log($" Гараж заполнен. Удалите один из дронов. {this}");
+            Debug.Log($" Ангар заполнен. Удалите один из дронов. {this}");
 
             if (droneView != null)
-                _notifications.ShowWorld("Гараж заполнен. Удалите один из дронов", droneView.transform, NotificationType.Warning);
+                _notifications.ShowWorld("Ангар заполнен. Удалите один из дронов", droneView.transform, NotificationType.Warning);
             else
-                _notifications.Info("Гараж заполнен. Удалите один из дронов");
+                _notifications.Info("Ангар заполнен. Удалите один из дронов");
 
             // SHOW WARNING TO USER           
 
@@ -507,7 +507,7 @@ public class Clean_AssemblyTest : MonoBehaviour
             bool animated = DroneTransferFlight.Play(_assemblySystem, drone.InstanceId, _transferEngineClip);
             _assemblySystem.RemoveDrone(drone.InstanceId, animated);
 
-            _notifications.Info($"Дрон {droneName} помещен в гараж");
+            _notifications.Info($"Дрон {droneName} отправлен в ангар");
         }
 
         //string droneId =

@@ -61,6 +61,7 @@ public sealed class ArcadeFlightController : MonoBehaviour
         float stick = _input.Vertical;
         float thrust = hoverThrust + stick * (stick < 0f ? hoverThrust : settings.VerticalAcceleration);
         UpdateBattery(thrust, hoverThrust, dt);
+        if (!enabled) return;
         _body.AddForce(attitude * Vector3.up * thrust, ForceMode.Acceleration);
     }
 

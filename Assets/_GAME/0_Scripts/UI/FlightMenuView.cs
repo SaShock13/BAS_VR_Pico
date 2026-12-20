@@ -1,4 +1,5 @@
 using System;
+using System.Text;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -41,16 +42,68 @@ public sealed class FlightMenuView : MonoBehaviour
             }
             gameObject.SetActive(e.IsPaused);
         });
-        _crashSubscription = bus.Subscribe<FlightCrashedEvent>(e =>
+        _crashSubscription = bus.Subscribe<FlightEndedEvent>(ShowFlightResult);
+    }
+
+    private async void ShowFlightResult(FlightEndedEvent result)
+    {
+        _crashed = true;
+        if (result.PanelDelay > 0f)
         {
-            _crashed = true;
-            pauseLabel.text = e.Reason;
-            var statusButton = pauseLabel.GetComponentInParent<Button>(true);
-            if (statusButton != null) statusButton.interactable = false;
-            ShowPage(null);
-            PlaceInFrontOfCamera();
-            gameObject.SetActive(true);
-        });
+            try { await Awaitable.WaitForSecondsAsync(result.PanelDelay, destroyCancellationToken); }
+            catch (OperationCanceledException) { return; }
+        }
+        result.PreparePanel?.Invoke();
+        pauseLabel.text = result.Message;
+        var statusButton = pauseLabel.GetComponentInParent<Button>(true);
+        if (statusButton != null) statusButton.interactable = false;
+        if (result.Result != null) CreateRecordsLabel(result);
+        ShowPage(null);
+        PlaceInFrontOfCamera();
+        gameObject.SetActive(true);
+    }
+
+    private void CreateRecordsLabel(FlightEndedEvent outcome)
+    {
+        var canvas = GetComponentInChildren<Canvas>(true);
+        var label = new GameObject("Flight results", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
+        label.transform.SetParent(canvas.transform, false);
+        label.rectTransform.sizeDelta = new Vector2(780f, 230f);
+        label.rectTransform.anchoredPosition = Vector2.zero;
+        label.font = pauseLabel.font;
+        label.fontSize = 27f;
+        label.color = pauseLabel.color;
+        label.alignment = TextAlignmentOptions.Center;
+        label.raycastTarget = false;
+        label.text = FormatRecords(outcome);
+    }
+
+    private static string FormatRecords(FlightEndedEvent outcome)
+    {
+        var text = new StringBuilder("Ваш результат  ");
+        AppendTime(text, outcome.Result.Milliseconds);
+        text.Append("\n<b>Лучшие 5</b>");
+        for (int i = 0; i < outcome.Records.Length; i++)
+        {
+            var entry = outcome.Records[i];
+            bool current = ReferenceEquals(entry, outcome.Result);
+            var name = (entry.DroneName ?? "Дрон без имени").Replace('\r', ' ').Replace('\n', ' ')
+                .Replace('<', '‹').Replace('>', '›');
+            if (name.Length > 28) name = name.Substring(0, 27) + "…";
+            text.Append('\n');
+            if (current) text.Append("<color=#FFD66B><b>");
+            text.Append(i + 1).Append(".  ").Append(name).Append("  ");
+            AppendTime(text, entry.Milliseconds);
+            if (current) text.Append("  ◀</b></color>");
+        }
+        return text.ToString();
+    }
+
+    private static void AppendTime(StringBuilder text, int milliseconds)
+    {
+        text.Append((milliseconds / 60000).ToString("00")).Append(':')
+            .Append((milliseconds / 1000 % 60).ToString("00")).Append('.')
+            .Append((milliseconds % 1000).ToString("000"));
     }
 
     public void TogglePause() => _bus.Publish(new ToggleFlightPauseRequest());
@@ -114,6 +167,23 @@ public sealed class FlightMenuView : MonoBehaviour
     }
 
     private void OnDisable() => ShowPage(null);
+
+    private void OnApplicationFocus(bool focused)
+    {
+        if (focused) RecenterAfterResume();
+    }
+
+    private void OnApplicationPause(bool paused)
+    {
+        if (!paused) RecenterAfterResume();
+    }
+
+    private async void RecenterAfterResume()
+    {
+        if (!isActiveAndEnabled) return;
+        await Awaitable.NextFrameAsync();
+        if (this != null && isActiveAndEnabled) PlaceInFrontOfCamera();
+    }
 
     private void ShowPage(RectTransform page)
     {

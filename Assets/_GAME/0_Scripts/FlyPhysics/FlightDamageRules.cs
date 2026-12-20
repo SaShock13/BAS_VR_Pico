@@ -4,10 +4,10 @@ using UnityEngine;
 [Serializable]
 public sealed class FlightDamageRules
 {
-    [Tooltip("Collision impulse divided by drone mass, in m/s.")]
-    [Min(0.1f)] public float propellerThreshold = 1.8f;
-    [Min(0.1f)] public float guardThreshold = 3.2f;
-    [Min(0.1f)] public float frameThreshold = 5.5f;
+    [Tooltip("Impact severity in m/s, based on impulse per unit mass and normal approach speed.")]
+    [Min(0.1f)] public float propellerThreshold = 0.75f;
+    [Min(0.1f)] public float guardThreshold = 1.8f;
+    [Min(0.1f)] public float frameThreshold = 5.4f;
 
     public float Threshold(PartType type) => type switch
     {
@@ -17,10 +17,23 @@ public sealed class FlightDamageRules
     };
 }
 
-public sealed class FlightCrashedEvent : IAppEvent
+internal sealed class FlightEndedEvent : IAppEvent
 {
-    public string EventId => nameof(FlightCrashedEvent);
+    public string EventId => nameof(FlightEndedEvent);
     public DateTime Timestamp { get; set; } = DateTime.UtcNow;
-    public string Reason { get; }
-    public FlightCrashedEvent(string reason) => Reason = reason;
+    public string Message { get; }
+    public float PanelDelay { get; }
+    public FlightRecords.Entry[] Records { get; }
+    public FlightRecords.Entry Result { get; }
+    public Action PreparePanel { get; }
+
+    public FlightEndedEvent(string message, float panelDelay = 0f,
+        FlightRecords.Entry[] records = null, FlightRecords.Entry result = null, Action preparePanel = null)
+    {
+        Message = message;
+        PanelDelay = panelDelay;
+        Records = records;
+        Result = result;
+        PreparePanel = preparePanel;
+    }
 }

@@ -1,5 +1,15 @@
 public class BatteryPhysicsData
 {
+    public event System.Action Depleted;
+    private bool _depletionReported;
+
+    public void ReportDepletion()
+    {
+        if (_depletionReported) return;
+        _depletionReported = true;
+        Depleted?.Invoke();
+    }
+
     public float CapacityMah;
 
     public float CurrentChargeMah;

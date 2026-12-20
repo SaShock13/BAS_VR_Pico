@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using Zenject;
+using UnityEngine.EventSystems;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
 using System;
 using System.Threading.Tasks;
 using UnityEngine.SceneManagement;
@@ -16,6 +18,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
     private FlightMotorEffects _motorEffects;
     [SerializeField] private ArcadeFlightSettings arcadeFlightSettings;
     [SerializeField] private FlightDamageRules damageRules = new();
+    [SerializeField, Min(0f)] private float crashPanelDelay = 5f;
     [SerializeField] private FlightEnvironmentCatalog environmentCatalog;
     [SerializeField] private Transform playerRoot;
     [SerializeField] private GameObject pilotPrefab;
@@ -28,7 +31,12 @@ public class FlightSceneBootsttrap : MonoBehaviour
     private DronePhysicsStatsBuilder _physicsBuilder;
     private INotificationService _notifications;
     private IEventBus _events;
+    [Inject(Optional = true)] private SFXLibrary _sfxLibrary;
+    private bool _restoringUiInput;
+    private bool _applicationPaused;
     private bool _flightCrashed;
+    private BatteryPhysicsData _flightBattery;
+    private Action _batteryDepleted;
     private FlightView _view;
     private Transform _viewDrone;
     private Camera _playerCamera;
@@ -97,6 +105,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
 
     private void OnDisable()
     {
+        if (missionController != null) missionController.TimedFlightEnded -= OnTimedFlightEnded;
         _motorEffects?.Stop();
         _input.ViewChangeRequested -= ChangeView;
         RestorePlayerView();
@@ -105,6 +114,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
 
     private void OnEnable()
     {
+        if (missionController != null) missionController.TimedFlightEnded += OnTimedFlightEnded;
         _input.ViewChangeRequested += ChangeView;
         UpdatePilotVisibility();
         _hud?.SetVisible(_view != FlightView.Player || _feedCamera != null);
@@ -112,6 +122,8 @@ public class FlightSceneBootsttrap : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (_flightBattery != null && _batteryDepleted != null)
+            _flightBattery.Depleted -= _batteryDepleted;
         if (_pilotVisual != null) Destroy(_pilotVisual);
         _menuPauseSubscription?.Dispose();
         _renderDistanceSettings?.UnregisterCamera(_droneCamera);
@@ -245,6 +257,13 @@ public class FlightSceneBootsttrap : MonoBehaviour
         }
 
         _hud?.Refresh();
+        if (_hud != null && missionController != null)
+        {
+            _hud.SetMissionTime(missionController.RemainingFlightSeconds);
+            var marker = missionController.WorldMarker;
+            if (_view == FlightView.Player && _feedCamera != null && _feedCamera.enabled && marker != null)
+                _hud.SetFeedMissionTarget(missionController.FlightTarget, marker.MarkerPosition);
+        }
         if (_view == FlightView.Player && _heldController != null && _viewDrone != null && !_menuPaused && !_flightCrashed)
             UpdateHeldController();
     }
@@ -433,7 +452,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
 
     private void OnFlightPauseChanged(PauseStateChangedEvent state)
     {
-        if (state.PausedState != AppState.Flight || state.IsPaused == _menuPaused) return;
+        if (_flightCrashed || state.PausedState != AppState.Flight || state.IsPaused == _menuPaused) return;
         _menuPaused = state.IsPaused;
         SetControllerRaysVisible(_menuPaused);
         SetHeldControllerVisible(!state.IsPaused && _view == FlightView.Player);
@@ -446,6 +465,41 @@ public class FlightSceneBootsttrap : MonoBehaviour
         {
             SelectView(_viewBeforePause == FlightView.FirstPerson && !FlightSession.DroneFirstPersonEnabled
                 ? FlightView.ThirdPerson : _viewBeforePause);
+        }
+    }
+
+    private void OnApplicationPause(bool paused)
+    {
+        _applicationPaused = paused;
+        if (!paused) RestoreUiInputAfterResume();
+    }
+
+    private void OnApplicationFocus(bool focused)
+    {
+        if (focused) RestoreUiInputAfterResume();
+    }
+
+    private async void RestoreUiInputAfterResume()
+    {
+        if (_restoringUiInput || _applicationPaused || playerRoot == null) return;
+        _restoringUiInput = true;
+        await Awaitable.NextFrameAsync();
+        if (this == null) return;
+        _restoringUiInput = false;
+        if (!isActiveAndEnabled || _applicationPaused || playerRoot == null) return;
+
+        if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
+        foreach (var ray in playerRoot.GetComponentsInChildren<XRRayInteractor>())
+        {
+            if (!ray.isActiveAndEnabled || !ray.enableUIInteraction) continue;
+            ray.enableUIInteraction = false;
+            ray.enableUIInteraction = true;
+        }
+        foreach (var nearFar in playerRoot.GetComponentsInChildren<NearFarInteractor>())
+        {
+            if (!nearFar.isActiveAndEnabled || !nearFar.enableUIInteraction) continue;
+            nearFar.enableUIInteraction = false;
+            nearFar.enableUIInteraction = true;
         }
     }
 
@@ -584,6 +638,12 @@ public class FlightSceneBootsttrap : MonoBehaviour
         }
         var data = _physicsBuilder.Build(states, root);
         FlightSession.Physics = data;
+        _flightBattery = data.Battery;
+        if (_flightBattery != null)
+        {
+            _batteryDepleted = () => CrashDrone(root, body, simulation, "Конец игры\nБатарея разряжена");
+            _flightBattery.Depleted += _batteryDepleted;
+        }
         if (FlightSession.Mode == FlightMode.Arcade)
         {
             root.gameObject.AddComponent<ArcadeFlightController>().Initialize(body, _input, arcadeFlightSettings, data);
@@ -599,7 +659,78 @@ public class FlightSceneBootsttrap : MonoBehaviour
 
     private void CrashDrone(Transform drone, Rigidbody body, DronePhysicsSimulation simulation, string reason)
     {
+        if (_flightCrashed) return;
+        EndFlightControl(drone, body, simulation);
+        missionController.FailFlightMission(reason);
+        if (crashPanelDelay > 0f && _view != FlightView.ThirdPerson)
+            SelectView(FlightView.ThirdPerson);
+        _events.Publish(new FlightEndedEvent(reason, crashPanelDelay, preparePanel: PrepareEndPanel));
+    }
+
+    private void OnTimedFlightEnded(bool completed, float seconds)
+    {
+        if (_flightCrashed || _viewDrone == null) return;
+        if (completed)
+        {
+            if (_viewDrone.TryGetComponent<FlightDamage>(out var damage)) damage.Disarm();
+            if (_flightBattery != null && _batteryDepleted != null)
+                _flightBattery.Depleted -= _batteryDepleted;
+            StartCoroutine(CompleteFlightAfterDelay(seconds));
+            return;
+        }
+        FinishTimedFlight(false, seconds);
+    }
+
+    private System.Collections.IEnumerator CompleteFlightAfterDelay(float seconds)
+    {
+        yield return new WaitForSeconds(3f);
+        if (_flightCrashed || _viewDrone == null) yield break;
+
+        var mission = FlightSession.Mission;
+        if (mission != null && mission.PlayCompletionSound)
+        {
+            _events.Publish(new PlaySFXRequest { SFXId = mission.CompletionSound, Volume = 1f });
+            float duration = GetCompletionSoundDuration(mission.CompletionSound);
+            if (duration > 0f) yield return new WaitForSeconds(duration);
+        }
+
+        if (!_flightCrashed && _viewDrone != null) FinishTimedFlight(true, seconds);
+    }
+
+    private float GetCompletionSoundDuration(SFXId id)
+    {
+        if (_sfxLibrary == null || !_sfxLibrary.TryGet(id, out var entry) || entry.Clips == null)
+            return 0f;
+
+        float duration = 0f;
+        foreach (var clip in entry.Clips)
+            if (clip != null) duration = Mathf.Max(duration, clip.length);
+        return duration / Mathf.Max(0.01f, Mathf.Min(entry.PitchRange.x, entry.PitchRange.y));
+    }
+
+    private void FinishTimedFlight(bool completed, float seconds)
+    {
+        if (_flightCrashed || _viewDrone == null) return;
+        var body = _viewDrone.GetComponent<Rigidbody>();
+        EndFlightControl(_viewDrone, body,
+            _viewDrone.GetComponent<DronePhysicsSimulation>());
+        PrepareEndPanel();
+        if (_viewDrone.TryGetComponent<FlightDamage>(out var damage)) damage.Disarm();
+        if (body != null) body.isKinematic = true;
+        if (!completed)
+        {
+            _events.Publish(new FlightEndedEvent("Время вышло"));
+            return;
+        }
+        var records = FlightRecords.Save(FlightSession.Mission.MissionId, FlightSession.DroneName,
+            seconds, out var result);
+        _events.Publish(new FlightEndedEvent("Маршрут пройден", records: records, result: result));
+    }
+
+    private void EndFlightControl(Transform drone, Rigidbody body, DronePhysicsSimulation simulation)
+    {
         _flightCrashed = true;
+        if (_flightBattery != null) _flightBattery.CurrentDraw = 0f;
         _flightController.enabled = false;
         if (simulation != null)
         {
@@ -607,15 +738,20 @@ public class FlightSceneBootsttrap : MonoBehaviour
             simulation.enabled = false;
         }
         if (drone.TryGetComponent<ArcadeFlightController>(out var arcade)) arcade.enabled = false;
-        body.constraints = RigidbodyConstraints.None;
-        body.useGravity = true;
+        if (body != null)
+        {
+            body.constraints = RigidbodyConstraints.None;
+            body.useGravity = true;
+        }
         _input.enabled = false;
         _motorEffects?.Stop();
+    }
+
+    private void PrepareEndPanel()
+    {
         RestorePlayerView();
         SetHeldControllerVisible(false);
         SetControllerRaysVisible(true);
-        missionController.FailFlightMission(reason);
-        _events.Publish(new FlightCrashedEvent(reason));
     }
 
     private static float PlaceDroneOnGround(Transform root, Rigidbody body, float groundHeight)
@@ -640,7 +776,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
     private void SetupHud(Rigidbody body, BatteryPhysicsData battery, float spawnHeight)
     {
         if (_playerCamera == null || body == null) return;
-        _hud = new FlightHud(body, battery, spawnHeight, _input);
+        _hud = new FlightHud(body, battery, spawnHeight, _input, missionController?.WorldMarker);
         vignetteClearRadius = Mathf.Clamp(PlayerPrefs.GetFloat(VignetteRadiusKey, vignetteClearRadius), 0.15f, 0.95f);
         _previewedVignetteRadius = 0.56f;
         vignetteOpacity = Mathf.Clamp01(PlayerPrefs.GetFloat("Flight.FpvVignetteOpacity", vignetteOpacity));
@@ -654,6 +790,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
     {
         if (_hud == null) return;
         if (_feedCamera != null) _hud.SetView(_feedCamera, FlightHud.View.FirstPerson, FeedHudLayer);
-        _hud.SetVisible(_feedCamera != null && isActiveAndEnabled);
+        else _hud.SetView(_playerCamera, FlightHud.View.Player);
+        _hud.SetVisible(isActiveAndEnabled);
     }
 }

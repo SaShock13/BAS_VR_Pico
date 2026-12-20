@@ -28,6 +28,11 @@ internal sealed class FlightHud
     private readonly TMP_Text _altitude;
     private readonly TMP_Text _clock;
     private readonly TMP_Text _mode;
+    private readonly TMP_Text _missionTarget;
+    private readonly RectTransform _feedMarker;
+    private readonly TMP_Text _missionTime;
+    private int _missionMeters = -1;
+    private int _missionSeconds = -1;
     private FlightControlMode? _lastMode;
     private readonly RectTransform _horizon;
     private readonly TMP_Text _crosshair;
@@ -40,7 +45,8 @@ internal sealed class FlightHud
     private int _lastAltitude = int.MinValue;
     private long _lastClockSecond = -1;
 
-    public FlightHud(Rigidbody body, BatteryPhysicsData battery, float launchHeight, DroneDebugInput input)
+    public FlightHud(Rigidbody body, BatteryPhysicsData battery, float launchHeight, DroneDebugInput input,
+        MissionWorldMarker marker = null)
     {
         _body = body;
         _input = input;
@@ -65,6 +71,10 @@ internal sealed class FlightHud
         _clock = CreateLabel("Date and Time", new Vector2(215f, 110f), 27f);
         _speed = CreateLabel("Speed", new Vector2(-215f, -145f), 27f);
         _altitude = CreateLabel("Altitude", new Vector2(215f, -145f), 27f);
+        if (marker != null)
+            _feedMarker = marker.CreateFeedMarker(_canvas.transform, out _missionTarget);
+        _missionTime = CreateLabel("Mission Time", new Vector2(0f, 145f), 38f);
+        _missionTime.gameObject.SetActive(false);
 
         _horizon = (RectTransform)new GameObject("Artificial Horizon", typeof(RectTransform)).transform;
         _horizon.SetParent(_canvas.transform, false);
@@ -172,6 +182,8 @@ internal sealed class FlightHud
     {
         _view = view;
         _canvas.worldCamera = camera;
+        if (_feedMarker != null && camera.targetTexture == null)
+            _feedMarker.gameObject.SetActive(false);
         if (layer < 0) layer = camera.gameObject.layer;
         _canvas.gameObject.layer = layer;
         foreach (var graphic in _canvas.GetComponentsInChildren<Graphic>(true))
@@ -206,6 +218,41 @@ internal sealed class FlightHud
     public void SetVisible(bool visible)
     {
         if (_canvas != null) _canvas.gameObject.SetActive(visible);
+    }
+
+    public void SetMissionTime(int seconds)
+    {
+        if (_missionSeconds != seconds)
+        {
+            _missionSeconds = seconds;
+            _missionTime.gameObject.SetActive(seconds >= 0);
+            if (seconds >= 0) _missionTime.SetText("T−{0}s", seconds);
+        }
+    }
+
+    public void SetFeedMissionTarget(Transform target, Vector3 markerPosition)
+    {
+        if (_feedMarker == null) return;
+        var camera = _canvas.worldCamera;
+        if (target == null || camera == null || camera.targetTexture == null)
+        {
+            if (_feedMarker.gameObject.activeSelf) _feedMarker.gameObject.SetActive(false);
+            return;
+        }
+        var viewport = camera.WorldToViewportPoint(markerPosition);
+        bool visible = viewport.z > 0f && viewport.x >= 0f && viewport.x <= 1f
+            && viewport.y >= 0f && viewport.y <= 1f;
+        if (_feedMarker.gameObject.activeSelf != visible) _feedMarker.gameObject.SetActive(visible);
+        if (!visible) return;
+        viewport.x = Mathf.Clamp(viewport.x, 0.1f, 0.9f);
+        viewport.y = Mathf.Clamp(viewport.y, 0.12f, 0.87f);
+        viewport.z = 1.2f;
+        _feedMarker.anchoredPosition =
+            _canvas.transform.InverseTransformPoint(camera.ViewportToWorldPoint(viewport));
+        int meters = Mathf.RoundToInt(Vector3.Distance(_body.position, target.position));
+        if (meters == _missionMeters) return;
+        _missionMeters = meters;
+        _missionTarget.SetText("{0}m", meters);
     }
 
     public void Destroy()

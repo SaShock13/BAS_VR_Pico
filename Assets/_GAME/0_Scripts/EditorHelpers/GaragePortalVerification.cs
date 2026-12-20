@@ -57,7 +57,7 @@ public static class GaragePortalVerification
             SceneManager.SetActiveScene(original);
             EditorSceneManager.CloseScene(scratch, true);
         }
-        foreach (var name in new[] { "ConstructorScene", "GarageScene" })
+        foreach (var name in new[] { "ConstructorScene/AssemblyCoreScene", "HangarScene" })
         {
             var path = "Assets/Scenes/" + name + ".unity";
             var scene = SceneManager.GetSceneByPath(path);
@@ -73,7 +73,7 @@ public static class GaragePortalVerification
                 Check(!Physics.GetIgnoreLayerCollision(portal.gameObject.layer, player.gameObject.layer), "Player/portal layers cannot interact.");
                 Check(!box.bounds.Intersects(player.bounds), "Portal overlaps player spawn.");
                 bool back = new SerializedObject(portal).FindProperty("returnToAssembly").boolValue;
-                Check(back == (name == "GarageScene"), "Wrong portal direction.");
+                Check(back == (name == "HangarScene"), "Wrong portal direction.");
                 Check(EditorBuildSettings.scenes.Any(entry => entry.enabled && entry.path == path), "Scene is not enabled in build.");
                 Debug.Log("PASS: " + name + " portal physics, direction, spawn separation and Build Settings.");
             }

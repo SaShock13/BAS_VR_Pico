@@ -176,6 +176,8 @@ public class JsonSaveService : ISaveService
         if (project == null || project.Version != 1 || project.Id != id ||
             string.IsNullOrWhiteSpace(project.Name) || project.Assembly == null || project.Assembly.Parts == null)
             throw new InvalidDataException("Invalid or unsupported assembly save.");
+        if (id == LegacyGarageId && project.Name == "Старый гараж")
+            project.Name = "Старый ангар";
         project.Garage ??= new GarageSaveData();
         project.Garage.Drones ??= new List<GarageDroneData>();
         return project;
@@ -225,7 +227,7 @@ public class JsonSaveService : ISaveService
             var garage = JsonUtility.FromJson<GarageSaveData>(File.ReadAllText(legacyPath));
             if (garage?.Drones == null) throw new InvalidDataException("Invalid legacy garage save.");
             if (garage.Drones.Count == 0) return;
-            var project = NewProject(LegacyGarageId, "Старый гараж");
+            var project = NewProject(LegacyGarageId, "Старый ангар");
             project.Garage = garage;
             project.CreatedAtTicks = File.GetCreationTimeUtc(legacyPath).Ticks;
             project.UpdatedAtTicks = File.GetLastWriteTimeUtc(legacyPath).Ticks;

@@ -294,7 +294,7 @@ public class DronePhysicsStatsBuilder
         foreach (var motor in motors)
             current += Mathf.Lerp(motor.IdleCurrent, motor.MaxCurrent, hoverThrottle);
 
-        return current > 0f ? batteryData.CapacityMah * 0.06f / current : 0f;
+        return current > 0f ? batteryData.CapacityMah * 0.06f * BatteryDischarge.DischargeTimeMultiplier / current : 0f;
     }
 
 

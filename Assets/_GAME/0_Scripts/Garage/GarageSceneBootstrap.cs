@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.InputSystem;
 using UnityEngine.XR.Interaction.Toolkit;
@@ -272,7 +272,7 @@ public class GarageSceneBootstrap : MonoBehaviour
     public void RequestClearGarage()
     {
         if (_loadingGarage || _leaving) return;
-        clearGarageConfirmation?.Show("Удалить все дроны из гаража этой сборки?", ClearGarage);
+        clearGarageConfirmation?.Show("Удалить все дроны из ангара этой сборки?", ClearGarage);
     }
 
     private void ClearGarage()
@@ -285,12 +285,12 @@ public class GarageSceneBootstrap : MonoBehaviour
         catch (System.Exception exception)
         {
             Debug.LogException(exception, this);
-            _notificationService.Warning("Не удалось очистить гараж");
+            _notificationService.Warning("Не удалось очистить ангар");
             return;
         }
         Selection.Clear();
         _assembly.ClearCurrentAssembly();
-        _notificationService.Info("Гараж очищен");
+        _notificationService.Info("Ангар очищен");
     }
 
     private async void LoadGarage()
@@ -301,12 +301,12 @@ public class GarageSceneBootstrap : MonoBehaviour
         try
         {
             await RestoreGarage();
-            _notificationService.Info("Гараж Загружен!", 5);
+            _notificationService.Info("Ангар загружен", 5);
         }
         catch (System.Exception exception)
         {
             Debug.LogException(exception, this);
-            _notificationService.Warning("Не удалось загрузить гараж");
+            _notificationService.Warning("Не удалось загрузить ангар");
         }
         finally
         {
