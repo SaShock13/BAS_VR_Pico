@@ -3,8 +3,48 @@ using UnityEngine;
 
 public static class PartInfoText
 {
-    public static string Title(PartConfig config) => !string.IsNullOrWhiteSpace(config.DisplayName)
-        ? config.DisplayName : config.Prefab != null ? config.Prefab.name : config.name;
+    public static string Title(PartConfig config)
+    {
+        if (!string.IsNullOrWhiteSpace(config.DisplayName))
+            return config.DisplayName.Trim();
+
+        string assetName = config.Prefab != null ? config.Prefab.name : config.name;
+        if (assetName.EndsWith("Config", System.StringComparison.Ordinal))
+            assetName = assetName.Substring(0, assetName.Length - "Config".Length);
+
+        string series = config.name.Split('_')[0];
+        return config.PartType switch
+        {
+            PartType.BottomPlate => $"Нижняя пластина {series}",
+            PartType.TopPlate => $"Верхняя пластина {series}",
+            PartType.UnderPlate => $"Подрамная пластина {series}",
+            PartType.ArmCover => $"Накладка луча {series} №{assetName.Substring(assetName.LastIndexOf('_') + 1)}",
+            _ => assetName.Replace('_', ' ')
+        };
+    }
+
+    public static string Description(PartConfig config)
+    {
+        if (!string.IsNullOrWhiteSpace(config.Description))
+            return config.Description.Trim();
+
+        return config.PartType switch
+        {
+            PartType.Body => "Корпус закрывает внутренние компоненты дрона.",
+            PartType.BottomPlate => "Нижняя пластина служит основанием рамы для крепления деталей.",
+            PartType.TopPlate => "Верхняя пластина закрывает раму сверху.",
+            PartType.UnderPlate => "Пластина устанавливается под основанием рамы.",
+            PartType.Arm or PartType.Rays => "Луч соединяет мотор с рамой.",
+            PartType.Motor => "Мотор вращает пропеллер.",
+            PartType.Propeller => "Пропеллер создаёт тягу при вращении.",
+            PartType.Legs or PartType.SingleFoot or PartType.DoubleFoot => "Посадочная опора поддерживает дрон на поверхности.",
+            PartType.Battery => "Аккумулятор питает электронику и моторы.",
+            PartType.FlyController => "Полётный контроллер управляет движением дрона.",
+            PartType.ArmCover => "Накладка закрывает луч рамы.",
+            PartType.MotorCover => "Кожух закрывает мотор снаружи.",
+            _ => "Описание отсутствует."
+        };
+    }
 
     public static string Characteristics(PartConfig config)
     {

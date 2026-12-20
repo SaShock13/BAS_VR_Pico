@@ -48,6 +48,14 @@ public sealed class MovablePanelView : MonoBehaviour
         if (gripTooltip) gripTooltip.CancelHover();
     }
 
+    internal void SetHomePose(Vector3 position, Quaternion rotation)
+    {
+        defaultPosition = defaultParent != null ? defaultParent.InverseTransformPoint(position) : position;
+        defaultRotation = defaultParent != null ? Quaternion.Inverse(defaultParent.rotation) * rotation : rotation;
+        defaultScale = transform.localScale;
+        ResetPosition();
+    }
+
     public void ResetPosition()
     {
         // Release first so the grab transformer cannot overwrite the reset pose.

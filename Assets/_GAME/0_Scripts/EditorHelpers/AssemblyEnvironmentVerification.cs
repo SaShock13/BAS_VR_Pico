@@ -47,6 +47,8 @@ public static class AssemblyEnvironmentVerification
             Check(bootstrapData.FindProperty("catalog").objectReferenceValue == catalog, "Bootstrap catalog missing");
             var playerRoot = (Transform)bootstrapData.FindProperty("playerRoot").objectReferenceValue;
             Check(playerRoot != null && playerRoot.gameObject.scene == core, "Player root missing");
+            var entryPose = AssemblyEnvironmentBootstrap.FindEntryPose(playerRoot);
+            Check(entryPose != null && entryPose.isActiveAndEnabled, "Player root must resolve an active XR spawn aligner");
             Check(Components<SceneContext>(core).Length == 1 && Components<EventSystem>(core).Length == 1
                 && playerRoot.GetComponentsInChildren<Camera>(true).Count(c => c.CompareTag("MainCamera")) == 1,
                 "Core XR/DI duplicated or missing");

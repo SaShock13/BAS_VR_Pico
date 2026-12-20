@@ -2,8 +2,8 @@
 
 Scene separation, catalog, Boot picker and runtime loading are configured.
 
-- Core: `Assets/Scenes/ConstructorScene.unity` (name retained for existing returns from flight and garage).
-- Environments: `Assets/Scenes/AssemblyEnvironment_Garage.unity` and `Assets/Scenes/AssemblyEnvironment_Outdoor.unity`.
+- Core: `Assets/Scenes/ConstructorScene/AssemblyCoreScene.unity`.
+- Environments: `Assets/Scenes/ConstructorScene/AssemblyEnvironment_FuturisticPlatform.unity`, `Assets/Scenes/ConstructorScene/AssemblyEnvironment_Outdoor.unity`, `Assets/Scenes/ConstructorScene/AssemblyEnvironment_BuildGarage.unity`.
 - Catalog: `Assets/_GAME/Configs/AssemblyEnvironmentCatalog.asset`, assigned to Boot's EventBusInstaller and Core's AssemblyEnvironmentBootstrap.
 - The common workspace retains the original tables, floor mesh/collider and interactive test cube at their original coordinates. Outdoor reuses the existing terrain, with garage shell removed and the existing directional light enabled without realtime shadows.
 - Boot's picker uses the existing XR canvas. Its CanvasGroup blocks interaction with the underlying project menu until cancellation or scene transition.

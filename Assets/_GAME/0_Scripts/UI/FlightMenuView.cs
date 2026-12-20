@@ -27,6 +27,7 @@ public sealed class FlightMenuView : MonoBehaviour
     private bool _crashed;
     private Camera _playerCamera;
     private string _flightScenePath;
+    private ConfirmationView _confirmation;
 
     [Inject]
     public void Construct(IEventBus bus)
@@ -54,13 +55,27 @@ public sealed class FlightMenuView : MonoBehaviour
             catch (OperationCanceledException) { return; }
         }
         result.PreparePanel?.Invoke();
+        _confirmation?.Cancel();
         pauseLabel.text = result.Message;
         var statusButton = pauseLabel.GetComponentInParent<Button>(true);
-        if (statusButton != null) statusButton.interactable = false;
-        if (result.Result != null) CreateRecordsLabel(result);
+        if (statusButton != null)
+            statusButton.interactable = false;
+        if (result.Result != null)
+        {
+            foreach (var action in _mainButtons)
+                if (action.TryGetComponent<Button>(out var button) && IsCrashAction(action))
+                    SetRowPosition(button, button == statusButton ? 175f : button == restartButton ? -175f : 285f);
+            CreateRecordsLabel(result);
+        }
         ShowPage(null);
         PlaceInFrontOfCamera();
         gameObject.SetActive(true);
+    }
+
+    private static void SetRowPosition(Button button, float y)
+    {
+        var rect = (RectTransform)button.transform;
+        rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, y);
     }
 
     private void CreateRecordsLabel(FlightEndedEvent outcome)
@@ -141,7 +156,10 @@ public sealed class FlightMenuView : MonoBehaviour
         hudSettingsButton.onClick.AddListener(() => ShowPage(_hudPage));
         settingsBackButton.onClick.AddListener(() => ShowPage(null));
         hudBackButton.onClick.AddListener(() => ShowPage(_settingsPage));
-        modesBackButton.onClick.AddListener(() => ShowPage(null));
+        modesBackButton.onClick.AddListener(() => ShowPage(_settingsPage));
+        _confirmation = GetComponentInChildren<ConfirmationView>(true);
+        if (_confirmation != null)
+            _confirmation.VisibilityChanged += ShowConfirmation;
 
         fpvToggle.SetIsOnWithoutNotify(FlightSession.DroneFirstPersonEnabled);
         fpvToggle.onValueChanged.AddListener(value => FlightSession.DroneFirstPersonEnabled = value);
@@ -159,7 +177,7 @@ public sealed class FlightMenuView : MonoBehaviour
             modeButtons[i].onClick.AddListener(() =>
             {
                 DroneDebugInput.SelectControlMode(mode);
-                ShowPage(null);
+                ShowPage(_settingsPage);
             });
         }
 
@@ -187,12 +205,19 @@ public sealed class FlightMenuView : MonoBehaviour
 
     private void ShowPage(RectTransform page)
     {
-        foreach (var button in _mainButtons)
-            button.SetActive(page == null && (!_crashed || IsCrashAction(button)));
+        SetMainButtonsVisible(page == null);
 
         _settingsPage.gameObject.SetActive(page == _settingsPage);
         _hudPage.gameObject.SetActive(page == _hudPage);
         _modePage.gameObject.SetActive(page == _modePage);
+    }
+
+    private void ShowConfirmation(bool visible) => SetMainButtonsVisible(!visible);
+
+    private void SetMainButtonsVisible(bool visible)
+    {
+        foreach (var button in _mainButtons)
+            button.SetActive(visible && (!_crashed || IsCrashAction(button)));
     }
 
     private bool IsCrashAction(GameObject action)
@@ -207,6 +232,8 @@ public sealed class FlightMenuView : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (_confirmation != null)
+            _confirmation.VisibilityChanged -= ShowConfirmation;
         _pauseSubscription?.Dispose();
         _crashSubscription?.Dispose();
     }

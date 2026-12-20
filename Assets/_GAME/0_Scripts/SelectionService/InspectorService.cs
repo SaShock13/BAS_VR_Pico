@@ -124,7 +124,9 @@ public class InspectorService : IDisposable
         return new PartViewModel
         {
             InstanceId = domain.InstanceId,
-            Name = config.PartId,
+            Name = PartInfoText.Title(config),
+            Description = PartInfoText.Description(config),
+            Characteristics = PartInfoText.Characteristics(config),
             Color = domain.VisualProperties.Color,
             Material = config.HasConstantMaterial ? "Prefab material" : materialDefinition.DisplayName,
             HasConstantMaterial = config.HasConstantMaterial,

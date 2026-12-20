@@ -44,6 +44,12 @@ public class PartPanelUI : MonoBehaviour
     private string _selectedPartInstanceId;
     private PartViewRegistry _views;
     private bool _slidersChanged;
+    private GameObject _appearance;
+    private GameObject _details;
+    private Button _detailsToggle;
+    private TMP_Text _detailsToggleLabel;
+    private TMP_Text _description;
+    private TMP_Text _characteristics;
     private readonly HashSet<MonoBehaviour> _customEditors = new();
 
     // Specialized editors share the existing properties area without subscription-order races.
@@ -66,6 +72,18 @@ public class PartPanelUI : MonoBehaviour
         _eventBus = eventBus;
         _assembly = assembly;
         _views = views;
+
+        var infoPanel = name.transform.parent;
+        _appearance = infoPanel.Find("Appearance")?.gameObject;
+        _details = infoPanel.Find("Details")?.gameObject;
+        _detailsToggle = infoPanel.Find("DetailsToggle")?.GetComponent<Button>();
+        if (_detailsToggle != null && _details != null && _appearance != null)
+        {
+            _detailsToggleLabel = _detailsToggle.GetComponentInChildren<TMP_Text>(true);
+            _description = _details.transform.Find("Description").GetComponent<TMP_Text>();
+            _characteristics = _details.transform.Find("Characteristics").GetComponent<TMP_Text>();
+            _detailsToggle.onClick.AddListener(ToggleDetails);
+        }
 
         RefreshPresets();
         _presetRepository.Changed += RefreshPresets;
@@ -94,6 +112,7 @@ public class PartPanelUI : MonoBehaviour
     private void OnDestroy()
     {
         if (_inspector == null) return;
+        if (_detailsToggle != null) _detailsToggle.onClick.RemoveListener(ToggleDetails);
         _presetRepository.Changed -= RefreshPresets;
         _inspector.Updated -= OnUpdated;
         _inspector.Cleared -= Hide;
@@ -240,6 +259,13 @@ public class PartPanelUI : MonoBehaviour
         if (!editable) _colorPicker.gameObject.SetActive(false);
         weight.text = vm.Weight.ToString();
         name.text = vm.Name;
+        if (_description != null)
+        {
+            _description.text = vm.Description;
+            _characteristics.text = string.IsNullOrWhiteSpace(vm.Characteristics)
+                ? "Характеристики отсутствуют." : vm.Characteristics;
+            if (changedPart) ShowDetails(true);
+        }
         material.text = vm.Material;
         colorButtonImage.color = vm.Color;
         if (color != null) color.text = ColorUtility.ToHtmlStringRGB(vm.Color);
@@ -251,6 +277,16 @@ public class PartPanelUI : MonoBehaviour
         panel.SetActive(true);
         if (emptyState != null)
             emptyState.SetActive(false);
+    }
+
+    private void ToggleDetails() => ShowDetails(!_details.activeSelf);
+
+    private void ShowDetails(bool show)
+    {
+        _appearance.SetActive(!show);
+        _details.SetActive(show);
+        _detailsToggleLabel.text = show ? "Внешний вид" : "О детали";
+        if (show) _colorPicker.gameObject.SetActive(false);
     }
 
     private void Hide()

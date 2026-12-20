@@ -70,7 +70,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
     [SerializeField] private Vector3 heldScreenPosition = new Vector3(-0.105f, 0.2255f, 0.1f);
     [SerializeField] private Vector3 heldScreenRotation = new Vector3(90f, 0f, 180f);
     [SerializeField] private Vector2 heldScreenSize = new Vector2(320f, 180f);
-    private const int HeldControllerLayer = 31;
+    private const int PlayerOnlyPresentationLayer = 31;
     private const int FeedHudLayer = 30;
     private const int PilotVisualLayer = 29;
 
@@ -171,6 +171,11 @@ public class FlightSceneBootsttrap : MonoBehaviour
         _droneCamera.CopyFrom(_playerCamera);
         _playerCamera.cullingMask &= ~(1 << PilotVisualLayer);
         _droneCamera.cullingMask |= 1 << PilotVisualLayer;
+        _droneCamera.cullingMask &= ~(1 << PlayerOnlyPresentationLayer);
+        _playerCamera.cullingMask |= 1 << PlayerOnlyPresentationLayer;
+        foreach (var tablet in playerRoot.GetComponentsInChildren<TabletMissionView>(true))
+            foreach (var child in tablet.GetComponentsInChildren<Transform>(true))
+                child.gameObject.layer = PlayerOnlyPresentationLayer;
         _renderDistanceSettings?.RegisterCamera(_droneCamera);
         _droneCamera.enabled = false;
         _droneListener = cameraObject.AddComponent<AudioListener>();
@@ -295,7 +300,6 @@ public class FlightSceneBootsttrap : MonoBehaviour
         _feedCamera.aspect = (float)_fpvFeed.width / _fpvFeed.height;
         _feedCamera.allowHDR = false;
         _feedCamera.allowMSAA = false;
-        _feedCamera.cullingMask &= ~(1 << HeldControllerLayer);
         _feedCamera.cullingMask |= 1 << FeedHudLayer;
         _feedCamera.cullingMask |= 1 << PilotVisualLayer;
         _playerCamera.cullingMask &= ~(1 << FeedHudLayer);
@@ -318,8 +322,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
         display.texture = _fpvFeed;
         display.raycastTarget = false;
         foreach (var child in _heldController.GetComponentsInChildren<Transform>(true))
-            child.gameObject.layer = HeldControllerLayer;
-        _playerCamera.cullingMask |= 1 << HeldControllerLayer;
+            child.gameObject.layer = PlayerOnlyPresentationLayer;
         SetHeldControllerVisible(true);
     }
 

@@ -53,7 +53,17 @@ public sealed class AssemblyEnvironmentBootstrap : MonoBehaviour
             if (!scene.IsValid() || !scene.isLoaded || !SceneManager.SetActiveScene(scene))
                 throw new InvalidOperationException("Cannot activate assembly environment: " + entry.scenePath);
             var spawn = GetPlayerSpawn(scene);
-            playerRoot.SetPositionAndRotation(spawn.position, spawn.rotation);
+            var entryPose = FindEntryPose(playerRoot);
+            if (entryPose != null && entryPose.isActiveAndEnabled)
+                entryPose.SetSpawn(spawn);
+            else
+                playerRoot.SetPositionAndRotation(spawn.position, spawn.rotation);
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                if (!root.TryGetComponent<AssemblyPanelAnchor>(out var anchor)) continue;
+                anchor.PlacePanels(gameObject.scene);
+                break;
+            }
             AssemblyEnvironmentSession.EnvironmentId = entry.id;
             if (LightmapSettings.lightProbes != null && LightmapSettings.lightProbes.count > 0)
                 LightProbes.Tetrahedralize();
@@ -69,6 +79,9 @@ public sealed class AssemblyEnvironmentBootstrap : MonoBehaviour
                 SceneManager.LoadSceneAsync("BootMenu", LoadSceneMode.Single);
         }
     }
+
+    internal static XRSceneEntryPose FindEntryPose(Transform root) =>
+        root.GetComponentInChildren<XRSceneEntryPose>();
 
     internal static Transform GetPlayerSpawn(Scene scene)
     {
