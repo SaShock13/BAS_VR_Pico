@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Zenject;
 
-// Shared fitting tools for arm and motor covers. Local axes: X length, Y height, Z width.
+// Shared fitting tools for covers and landing gear. Y is the height axis.
 public sealed class ArmCoverScaleService : IInitializable, IDisposable
 {
     public const float MinScale = 0.25f;
@@ -49,7 +49,7 @@ public sealed class ArmCoverScaleService : IInitializable, IDisposable
     // EventBus. The release command commits geometry invalidation and the undo snapshot once.
     public bool PreviewOffset(string id, float offset)
     {
-        if (!CanMoveAlong(id) || !TryGetCover(id, out var view) || view.IsGrabbed ||
+        if (!CanMoveAlong(id) || !TryGetFittingPart(id, out var view) || view.IsGrabbed ||
             PartSpawnAnimator.IsAnimating(view.transform) || !IsFinite(offset)) return false;
         var position = view.transform.localPosition;
         position.x = Mathf.Clamp(offset, -0.1f, 0.1f);
@@ -61,11 +61,11 @@ public sealed class ArmCoverScaleService : IInitializable, IDisposable
         return true;
     }
 
-    public bool TryGetCover(string id, out DronePartView view)
+    public bool TryGetFittingPart(string id, out DronePartView view)
     {
         view = null;
         return !string.IsNullOrEmpty(id) && _assembly.TryGetPartDomainState(id, out var part) &&
-            (IsCover(part.Type) || part.Type == PartType.PropellerCover) && _views.TryGet(id, out view);
+            IsFittingPart(part.Type) && _views.TryGet(id, out view);
     }
 
     public bool CanMoveAlong(string id)
@@ -81,8 +81,13 @@ public sealed class ArmCoverScaleService : IInitializable, IDisposable
 
     public static bool IsCover(PartType type) => type == PartType.ArmCover || type == PartType.MotorCover;
 
+    private static bool IsLandingGear(PartType type) => type is PartType.Legs or PartType.SingleFoot or PartType.DoubleFoot;
+    private static bool IsFittingPart(PartType type) => IsCover(type) || type == PartType.PropellerCover || IsLandingGear(type);
+
+    public bool IsLandingGear(string id) => _assembly.TryGetPartDomainState(id, out var part) && IsLandingGear(part.Type);
+
     public bool UsesUniformScaleOnly(string id) => !string.IsNullOrEmpty(id) &&
-        _assembly.TryGetPartDomainState(id, out var part) && part.Type == PartType.MotorCover;
+        _assembly.TryGetPartDomainState(id, out var part) && (part.Type == PartType.MotorCover || IsLandingGear(part.Type));
 
     public bool UsesPlanarScale(string id) => !string.IsNullOrEmpty(id) &&
         _assembly.TryGetPartDomainState(id, out var part) && part.Type == PartType.PropellerCover;
@@ -104,7 +109,7 @@ public sealed class ArmCoverScaleService : IInitializable, IDisposable
     }
 
     public bool CanScaleHeight(string id) => !string.IsNullOrEmpty(id) &&
-        _assembly.TryGetPartDomainState(id, out var part) && (IsCover(part.Type) || part.Type == PartType.PropellerCover) &&
+        _assembly.TryGetPartDomainState(id, out var part) && IsFittingPart(part.Type) &&
         (part.Type != PartType.MotorCover || part.LifecycleState == PartLifecycleState.Installed);
 
     // Limit the common factor, rather than each axis, so proportional scaling keeps the fit.
@@ -125,7 +130,7 @@ public sealed class ArmCoverScaleService : IInitializable, IDisposable
     private void OnRequest(SetArmCoverScaleRequest request)
     {
         if (!PreviewScale(request.InstanceId, request.ResetToDefault ? Vector3.one : request.Scale, request.ResetToDefault)) return;
-        TryGetCover(request.InstanceId, out var view);
+        TryGetFittingPart(request.InstanceId, out var view);
         _bus.Publish(new ArmCoverScaleChangedEvent
         {
             InstanceId = request.InstanceId, Scale = view.transform.localScale, Timestamp = DateTime.UtcNow
@@ -138,7 +143,7 @@ public sealed class ArmCoverScaleService : IInitializable, IDisposable
 
     private bool PreviewScale(string id, Vector3 requested, bool reset)
     {
-        if (!TryGetCover(id, out var view) || view.IsGrabbed ||
+        if (!TryGetFittingPart(id, out var view) || view.IsGrabbed ||
             PartSpawnAnimator.IsAnimating(view.transform) || !IsFinite(requested)) return false;
         bool planar = UsesPlanarScale(id);
         if (!reset && (planar || UsesUniformScaleOnly(id)))

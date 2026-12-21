@@ -4,12 +4,16 @@ public sealed class MountingZoneView : MountPoint
 {
     [SerializeField] private string _mountId = "zone/top";
     [SerializeField] private PartType[] _allowedTypes;
+    [SerializeField, Tooltip("Motor socket served by this single ESC zone. Leave empty for general mounting zones.")]
+    private string _motorSocketId;
     [SerializeField] private Vector2 _size = new Vector2(0.5f, 0.5f);
     [SerializeField, Min(0.001f)] private float _hoverHeight = 0.25f;
     [SerializeField, Min(0)] private float _hoverPadding = 0.05f;
+    [SerializeField] private bool _allowLateralOverhang;
 
     public override string MountId => _mountId;
     public override PartType[] AcceptedTypes => _allowedTypes;
+    public string MotorSocketId => _motorSocketId;
     private DronePartView _owner;
     public override DronePartView Owner => _owner;
 
@@ -18,7 +22,6 @@ public sealed class MountingZoneView : MountPoint
     internal bool TryProject(DronePartView part, out Vector3 localPosition,
         out Bounds volume, out bool fits, out float distance)
     {
-        var target = transform.InverseTransformPoint(part.transform.position);
         var halfSize = _size * 0.5f;
         localPosition = default;
         volume = default;
@@ -27,24 +30,26 @@ public sealed class MountingZoneView : MountPoint
 
         if (!part.HasMountingBounds) return false;
 
+        // Test proximity at the underside so an off-center model pivot does not affect pickup.
+        var heldMatrix = transform.worldToLocalMatrix * part.transform.localToWorldMatrix;
+        var heldCenter = heldMatrix.MultiplyPoint3x4(part.LocalMountingBounds.center);
+        if (Mathf.Abs(heldCenter.x) > halfSize.x + _hoverPadding ||
+            Mathf.Abs(heldCenter.z) > halfSize.y + _hoverPadding || heldCenter.y < 0) return false;
+        var heldBounds = MountingBounds.Transform(part.LocalMountingBounds, heldMatrix);
+        if (Mathf.Abs(heldBounds.min.y) > _hoverHeight) return false;
+
         var scale = transform.lossyScale;
         if (scale.x <= 0 || scale.y <= 0 || scale.z <= 0) return false;
         var partScale = part.transform.lossyScale;
         var relativeScale = new Vector3(partScale.x / scale.x, partScale.y / scale.y, partScale.z / scale.z);
         var geometry = MountingBounds.Transform(part.LocalMountingBounds, Matrix4x4.Scale(relativeScale));
-        // Test proximity at the underside so an off-center model pivot does not affect pickup.
-        var heldBounds = MountingBounds.Transform(part.LocalMountingBounds,
-            transform.worldToLocalMatrix * part.transform.localToWorldMatrix);
-        float height = heldBounds.min.y;
-        if (Mathf.Abs(heldBounds.center.x) > halfSize.x + _hoverPadding ||
-            Mathf.Abs(heldBounds.center.z) > halfSize.y + _hoverPadding ||
-            heldBounds.center.y < 0 || Mathf.Abs(height) > _hoverHeight) return false;
+        var target = heldMatrix.GetColumn(3);
 
         float minX = -halfSize.x - geometry.min.x;
         float maxX = halfSize.x - geometry.max.x;
         float minZ = -halfSize.y - geometry.min.z;
         float maxZ = halfSize.y - geometry.max.z;
-        fits = minX <= maxX && minZ <= maxZ;
+        fits = (minX <= maxX || _allowLateralOverhang) && minZ <= maxZ;
         localPosition = new Vector3(
             minX <= maxX ? Mathf.Clamp(target.x, minX, maxX) : -geometry.center.x,
             -geometry.min.y,

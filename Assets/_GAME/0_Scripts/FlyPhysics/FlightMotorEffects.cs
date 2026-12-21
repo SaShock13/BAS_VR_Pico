@@ -8,6 +8,7 @@ public sealed class FlightMotorEffects
     private readonly List<Transform> _hubs = new();
     private readonly DroneDebugInput _input;
     private readonly AudioSource _sound;
+    private float _rundownThrottle;
 
     public FlightMotorEffects(Transform drone, DroneDebugInput input, AudioClip clip,
         IReadOnlyList<DronePartView> propellers)
@@ -66,19 +67,27 @@ public sealed class FlightMotorEffects
         _sound.spatialBlend = firstPerson ? 0f : 1f;
     }
 
-    public void Refresh()
+    public void BeginRundown() => _rundownThrottle = Mathf.Clamp01(_input.CurrentInput.Throttle);
+
+    public void Refresh(float? residualPower = null)
     {
         if (_sound == null) return;
-        bool running = _input.isActiveAndEnabled && _input.MotorsRunning && Time.timeScale > 0f;
+        bool running = Time.timeScale > 0f &&
+            (residualPower.HasValue ? residualPower.Value > 0f : _input.isActiveAndEnabled && _input.MotorsRunning);
         if (!running)
         {
             if (_sound.isPlaying) _sound.Stop();
             return;
         }
         if (!_sound.isPlaying && _sound.clip != null) _sound.Play();
-        float throttle = Mathf.Clamp01(_input.CurrentInput.Throttle);
+        float throttle = residualPower.HasValue
+            ? _rundownThrottle * residualPower.Value
+            : Mathf.Clamp01(_input.CurrentInput.Throttle);
         _sound.pitch = Mathf.Lerp(0.8f, 1.5f, throttle);
-        float angle = Mathf.Lerp(720f, 3600f, throttle) * Time.deltaTime;
+        float spin = residualPower.HasValue
+            ? Mathf.Lerp(720f, 3600f, _rundownThrottle) * residualPower.Value
+            : Mathf.Lerp(720f, 3600f, throttle);
+        float angle = spin * Time.deltaTime;
         for (int i = 0; i < _visuals.Count; i++)
             if (_visuals[i] != null && _hubs[i] != null)
                 _visuals[i].RotateAround(_hubs[i].position, _hubs[i].up, angle);

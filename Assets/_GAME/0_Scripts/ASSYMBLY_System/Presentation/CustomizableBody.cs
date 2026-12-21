@@ -20,6 +20,8 @@ public sealed class CustomizableBody : MonoBehaviour
     public MeshFilter Shell => shell;
     public Mesh SourceMesh => sourceMesh;
 
+    internal bool OwnsRuntimeMesh(Mesh mesh) => _instance != null && mesh == _instance;
+
     public void SetOwner(DronePartView view) => _view = view;
 
     public void ApplyShape(BodyCustomizationState state)

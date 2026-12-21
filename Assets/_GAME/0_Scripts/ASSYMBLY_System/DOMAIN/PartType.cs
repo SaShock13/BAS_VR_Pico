@@ -23,5 +23,7 @@
     MotorCover,
     SingleFoot,
     DoubleFoot,
-    PropellerCover
+    PropellerCover,
+    RadioReceiver,
+    RadioAntenna
 }

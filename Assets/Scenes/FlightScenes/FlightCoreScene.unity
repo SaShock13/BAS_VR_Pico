@@ -1790,6 +1790,11 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 232415064}
   m_CullTransparentMesh: 1
+--- !u!1 &246649157 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6429417173534584150, guid: e360bf98c235304468a6e330eb56fe95, type: 3}
+  m_PrefabInstance: {fileID: 6133522866822661552}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &280161109
 GameObject:
   m_ObjectHideFlags: 0
@@ -1949,7 +1954,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: -200}
+  m_AnchoredPosition: {x: 0, y: -150}
   m_SizeDelta: {x: 800, y: 90}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &301175156
@@ -2985,6 +2990,7 @@ MonoBehaviour:
   mission: {fileID: 11400000, guid: 9b44f17b8ec35cb47a23412e9b6b45bc, type: 2}
   binder: {fileID: 847074562}
   startMissionAction: {fileID: 0}
+  startTutorialOnLoad: 0
 --- !u!114 &847074560
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3861,7 +3867,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: -100}
+  m_AnchoredPosition: {x: 0, y: -50}
   m_SizeDelta: {x: 800, y: 90}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1042194396
@@ -4943,6 +4949,14 @@ MonoBehaviour:
   - {fileID: 11400000, guid: e9c6e509e902bfe4bb168498de4878e9, type: 2}
   - {fileID: 11400000, guid: 4e060e5552666804a99157131cdf281a, type: 2}
   - {fileID: 11400000, guid: 19851bf44076ac94abb7b2a148576b53, type: 2}
+  - {fileID: 11400000, guid: 4d1149c10fb2d3046acf53988aa73714, type: 2}
+  - {fileID: 11400000, guid: 92389a1088b77e44d92fbfa767fd33a5, type: 2}
+  - {fileID: 11400000, guid: f68624483f55a1f4d853dcda8ab14d15, type: 2}
+  - {fileID: 11400000, guid: 1960c4b785ff4fe44a8317c23f9bc6f3, type: 2}
+  - {fileID: 11400000, guid: e757e165f40c503488f92d44e71a7a74, type: 2}
+  - {fileID: 11400000, guid: 17a4f1ad71853a94dad3208a310049f5, type: 2}
+  - {fileID: 11400000, guid: 0ff6d7535672d1941a66f1225dbeb1bf, type: 2}
+  - {fileID: 11400000, guid: c1b580c83c4c5814ab18f0a09535f4bc, type: 2}
   partHoverInfoPrefab: {fileID: 0}
   partInfoViewer: {fileID: 0}
   spawnAnimator: {fileID: 0}
@@ -5304,7 +5318,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 50}
   m_SizeDelta: {x: 800, y: 90}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1330910809
@@ -7263,15 +7277,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3734707535683308450, guid: e360bf98c235304468a6e330eb56fe95, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: 100
+      value: 150
       objectReference: {fileID: 0}
     - target: {fileID: 3742294706839352749, guid: e360bf98c235304468a6e330eb56fe95, type: 3}
       propertyPath: m_AnchoredPosition.y
       value: -110
       objectReference: {fileID: 0}
+    - target: {fileID: 3856283671658805123, guid: e360bf98c235304468a6e330eb56fe95, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -250
+      objectReference: {fileID: 0}
     - target: {fileID: 4062866662232821841, guid: e360bf98c235304468a6e330eb56fe95, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: 200
+      value: 250
       objectReference: {fileID: 0}
     - target: {fileID: 4245607100932656975, guid: e360bf98c235304468a6e330eb56fe95, type: 3}
       propertyPath: m_Material
@@ -7327,7 +7345,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7971734984903612977, guid: e360bf98c235304468a6e330eb56fe95, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: 300
+      value: 350
       objectReference: {fileID: 0}
     - target: {fileID: 8248530939332800046, guid: e360bf98c235304468a6e330eb56fe95, type: 3}
       propertyPath: m_Material
@@ -7351,7 +7369,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9077894994294119070, guid: e360bf98c235304468a6e330eb56fe95, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -300
+      value: -350
       objectReference: {fileID: 0}
     - target: {fileID: 9143607204374168636, guid: e360bf98c235304468a6e330eb56fe95, type: 3}
       propertyPath: m_Material
@@ -7419,6 +7437,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GraphicsSettingsPageView
   graphicsPage: {fileID: 1098189534}
+  developerPage: {fileID: 0}
   settingsControls:
   - {fileID: 6133522866822661556}
   - {fileID: 6133522866822661555}
@@ -7427,6 +7446,8 @@ MonoBehaviour:
   - {fileID: 1042194394}
   - {fileID: 301175154}
   - {fileID: 1680147217}
+  - {fileID: 246649157}
+  controllerChoiceY: -213
 --- !u!1 &6686596225931941571
 GameObject:
   m_ObjectHideFlags: 0

@@ -35,6 +35,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
     private bool _restoringUiInput;
     private bool _applicationPaused;
     private bool _flightCrashed;
+    private float? _batteryRundownPower;
     private BatteryPhysicsData _flightBattery;
     private Action _batteryDepleted;
     private FlightView _view;
@@ -243,7 +244,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
 
     private void LateUpdate()
     {
-        _motorEffects?.Refresh();
+        _motorEffects?.Refresh(_batteryRundownPower);
         if (_hud != null && _previewedVignetteRadius != vignetteClearRadius)
         {
             _previewedVignetteRadius = vignetteClearRadius;
@@ -644,7 +645,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
         _flightBattery = data.Battery;
         if (_flightBattery != null)
         {
-            _batteryDepleted = () => CrashDrone(root, body, simulation, "Конец игры\nБатарея разряжена");
+            _batteryDepleted = () => StartCoroutine(RunDownBattery(root, body, simulation));
             _flightBattery.Depleted += _batteryDepleted;
         }
         if (FlightSession.Mode == FlightMode.Arcade)
@@ -660,9 +661,57 @@ public class FlightSceneBootsttrap : MonoBehaviour
         SetupHud(body, data.Battery, spawnHeight);
     }
 
+    private System.Collections.IEnumerator RunDownBattery(Transform drone, Rigidbody body, DronePhysicsSimulation simulation)
+    {
+        if (_flightCrashed || _batteryRundownPower.HasValue) yield break;
+
+        const string reason = "Конец игры\nБатарея разряжена";
+        const float duration = 1.5f;
+        _batteryRundownPower = 1f;
+        _motorEffects?.BeginRundown();
+        _flightController.enabled = false;
+        _input.enabled = false;
+        if (simulation != null) simulation.enabled = false;
+        float arcadeThrust = 0f;
+        bool arcadeMode = drone.TryGetComponent<ArcadeFlightController>(out var arcade);
+        if (arcadeMode)
+        {
+            arcadeThrust = arcade.LastThrust;
+            arcade.enabled = false;
+        }
+        if (body != null) body.constraints = RigidbodyConstraints.None;
+        missionController.FailFlightMission(reason);
+        if (_view == FlightView.FirstPerson) SelectView(FlightView.ThirdPerson);
+
+        var fixedStep = new WaitForFixedUpdate();
+        float elapsed = 0f;
+        while (body != null && elapsed < duration)
+        {
+            yield return fixedStep;
+            if (body == null) break;
+            elapsed += Time.fixedDeltaTime;
+            float progress = Mathf.Clamp01(elapsed / duration);
+            float power = 1f - Mathf.SmoothStep(0f, 1f, progress);
+            _batteryRundownPower = power;
+            if (arcadeMode)
+                body.AddForce(body.rotation * Vector3.up * (arcadeThrust * power), ForceMode.Acceleration);
+            else if (simulation != null)
+                simulation.ApplyResidualThrust(power);
+
+            float phase = elapsed * 8f;
+            var wobble = new Vector3(Mathf.Sin(phase), 0f, Mathf.Sin(phase * 1.3f));
+            body.AddRelativeTorque(wobble * (3f * power), ForceMode.Acceleration);
+        }
+
+        _batteryRundownPower = null;
+        if (drone != null) EndFlightControl(drone, body, simulation);
+        else _flightCrashed = true;
+        _events.Publish(new FlightEndedEvent(reason, crashPanelDelay, preparePanel: PrepareEndPanel));
+    }
+
     private void CrashDrone(Transform drone, Rigidbody body, DronePhysicsSimulation simulation, string reason)
     {
-        if (_flightCrashed) return;
+        if (_flightCrashed || _batteryRundownPower.HasValue) return;
         EndFlightControl(drone, body, simulation);
         missionController.FailFlightMission(reason);
         if (crashPanelDelay > 0f && _view != FlightView.ThirdPerson)
@@ -672,7 +721,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
 
     private void OnTimedFlightEnded(bool completed, float seconds)
     {
-        if (_flightCrashed || _viewDrone == null) return;
+        if (_flightCrashed || _batteryRundownPower.HasValue || _viewDrone == null) return;
         if (completed)
         {
             if (_viewDrone.TryGetComponent<FlightDamage>(out var damage)) damage.Disarm();
@@ -755,6 +804,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
         RestorePlayerView();
         SetHeldControllerVisible(false);
         SetControllerRaysVisible(true);
+        RestoreUiInputAfterResume();
     }
 
     private static float PlaceDroneOnGround(Transform root, Rigidbody body, float groundHeight)

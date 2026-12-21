@@ -36,6 +36,7 @@ public class MissionRuntime
     public void Start(MissionContext context)
     {
         _context = context;
+        _context.Definition = _definition;
 
         foreach (var step in _steps)
             step.Initialize(context);

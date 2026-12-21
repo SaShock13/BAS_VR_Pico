@@ -9,6 +9,7 @@ public sealed class ArcadeFlightController : MonoBehaviour
     private DronePhysicsData _physics;
     private float[] _motorThrottles;
     private bool _motorsWereRunning;
+    internal float LastThrust { get; private set; }
 
     public void Initialize(Rigidbody body, DroneDebugInput input, ArcadeFlightSettings flightSettings, DronePhysicsData physics)
     {
@@ -43,6 +44,7 @@ public sealed class ArcadeFlightController : MonoBehaviour
         {
             if (_motorsWereRunning)
             {
+                LastThrust = 0f;
                 if (_physics?.Battery != null) _physics.Battery.CurrentDraw = 0f;
                 System.Array.Clear(_motorThrottles, 0, _motorThrottles.Length);
                 _motorsWereRunning = false;
@@ -58,17 +60,20 @@ public sealed class ArcadeFlightController : MonoBehaviour
             rates.x * dt, -input.Yaw * settings.YawSpeed * dt, rates.y * dt);
         _body.MoveRotation(attitude);
         float hoverThrust = Physics.gravity.magnitude;
+        float climbAcceleration = settings.VerticalAcceleration;
         float stick = _input.Vertical;
-        float thrust = hoverThrust + stick * (stick < 0f ? hoverThrust : settings.VerticalAcceleration);
-        UpdateBattery(thrust, hoverThrust, dt);
-        if (!enabled) return;
+        float thrust = hoverThrust + stick * (stick < 0f ? hoverThrust : climbAcceleration);
+        LastThrust = thrust;
         _body.AddForce(attitude * Vector3.up * thrust, ForceMode.Acceleration);
+        UpdateBattery(thrust, hoverThrust, hoverThrust + climbAcceleration, dt);
     }
 
-    private void UpdateBattery(float thrust, float gravity, float deltaTime)
+    private void UpdateBattery(float thrust, float hoverThrust, float maxThrust, float deltaTime)
     {
-        if (_physics?.Battery == null || gravity <= 0f) return;
-        float target = Mathf.Clamp01(_physics.HoverThrottle * thrust / gravity);
+        if (_physics?.Battery == null || hoverThrust <= 0f) return;
+        // Keep the build's hover load where possible and reserve headroom for the full arcade climb range.
+        float hoverLoad = Mathf.Min(_physics.HoverThrottle, 1f / RelativePower(maxThrust / hoverThrust));
+        float target = Mathf.Clamp01(hoverLoad * RelativePower(thrust / hoverThrust));
         float current = 0f;
         for (int i = 0; i < _motorThrottles.Length; i++)
         {
@@ -78,4 +83,6 @@ public sealed class ArcadeFlightController : MonoBehaviour
         }
         BatteryDischarge.Step(_physics.Battery, current, deltaTime);
     }
+
+    private static float RelativePower(float thrustRatio) => thrustRatio * Mathf.Sqrt(thrustRatio);
 }

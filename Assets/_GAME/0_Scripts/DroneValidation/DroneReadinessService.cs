@@ -1,6 +1,7 @@
 public sealed class DroneReadinessService
 {
     private readonly StructuralValidator _structural;
+    private readonly VideoSystemValidator _videoSystem;
 
     private readonly DroneValidationService _flight;
 
@@ -8,10 +9,12 @@ public sealed class DroneReadinessService
 
     public DroneReadinessService(
         StructuralValidator structural,
+        VideoSystemValidator videoSystem,
         DronePhysicsStatsBuilder statsBuilder,
         DroneValidationService flight)
     {
         _structural = structural;
+        _videoSystem = videoSystem;
         _statsBuilder = statsBuilder;
         _flight = flight;
     }
@@ -23,7 +26,7 @@ public sealed class DroneReadinessService
         {
             IsReady = structuralResult.IsPassed,
             TotalScore = structuralResult.Score,
-            Groups = { structuralResult }
+            Groups = { structuralResult, _videoSystem.Validate(context) }
         };
     }
 
@@ -37,6 +40,7 @@ public sealed class DroneReadinessService
             _structural.Validate(context);
 
         result.Groups.Add(structuralResult);
+        result.Groups.Add(_videoSystem.Validate(context));
 
         if (!structuralResult.IsPassed)
         {

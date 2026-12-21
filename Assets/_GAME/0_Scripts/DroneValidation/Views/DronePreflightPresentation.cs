@@ -61,7 +61,9 @@ public sealed class DronePreflightPresentation : MonoBehaviour
             forward = forward.sqrMagnitude > 0.001f ? forward.normalized : Vector3.forward;
             var right = Vector3.Cross(Vector3.up, forward);
             var center = head.position + forward * 1.25f - Vector3.up * 0.14f;
-            view.BuildPanel(camera, center + right * 0.31f, Quaternion.LookRotation(forward), font);
+            int stepCount = 0;
+            foreach (var group in result.Groups) stepCount += Mathf.Max(1, group.Steps.Count);
+            view.BuildPanel(camera, center + right * 0.31f, Quaternion.LookRotation(forward), font, stepCount);
             foreach (var renderer in source.GetComponentsInChildren<MeshRenderer>())
             {
                 if (!renderer.enabled || renderer.forceRenderingOff ||
@@ -85,9 +87,11 @@ public sealed class DronePreflightPresentation : MonoBehaviour
         }
     }
 
-    private void BuildPanel(Camera camera, Vector3 position, Quaternion rotation, TMP_FontAsset font)
+    private void BuildPanel(Camera camera, Vector3 position, Quaternion rotation, TMP_FontAsset font, int stepCount)
     {
-        var rect = CreateRect("Preflight Panel", transform, Vector2.zero, new Vector2(560, 450));
+        float extraHeight = Mathf.Max(0, stepCount - 3) * 44f;
+        float halfExtra = extraHeight * 0.5f;
+        var rect = CreateRect("Preflight Panel", transform, Vector2.zero, new Vector2(560, 450 + extraHeight));
         _panel = rect.gameObject;
         rect.SetPositionAndRotation(position, rotation);
         rect.localScale = Vector3.one * 0.001f;
@@ -102,17 +106,17 @@ public sealed class DronePreflightPresentation : MonoBehaviour
         background.color = new Color(0.055f, 0.075f, 0.10f, 1f);
         background.raycastTarget = false;
 
-        Text("Предполётная проверка", rect, new Vector2(0, 180), new Vector2(504, 54), font, 34);
-        _checks = Text("", rect, new Vector2(0, 61), new Vector2(504, 164), font, 29);
+        Text("Предполётная проверка", rect, new Vector2(0, 180 + halfExtra), new Vector2(504, 54), font, 34);
+        _checks = Text("", rect, new Vector2(0, 61), new Vector2(504, 164 + extraHeight), font, 29);
         _checks.alignment = TextAlignmentOptions.TopLeft;
-        _summary = Text("", rect, new Vector2(0, -89), new Vector2(504, 126), font, 28);
+        _summary = Text("", rect, new Vector2(0, -89 - halfExtra), new Vector2(504, 126), font, 28);
         _summary.alignment = TextAlignmentOptions.TopLeft;
         _summary.enableAutoSizing = true;
         _summary.fontSizeMin = 18;
         _summary.fontSizeMax = 28;
         _summary.overflowMode = TextOverflowModes.Ellipsis;
 
-        var button = CreateRect("Confirm", rect, new Vector2(0, -186), new Vector2(504, 52));
+        var button = CreateRect("Confirm", rect, new Vector2(0, -186 - halfExtra), new Vector2(504, 52));
         var image = button.gameObject.AddComponent<Image>();
         image.color = new Color(0.15f, 0.36f, 0.48f);
         _confirm = button.gameObject.AddComponent<Button>();
@@ -164,7 +168,9 @@ public sealed class DronePreflightPresentation : MonoBehaviour
 
         var details = result.GetDetailsText();
         _summary.text = details.Length == 0 ? result.StatusText : result.StatusText + "\n" + details;
-        _summary.color = result.IsReady ? new Color(0.53f, 0.93f, 0.67f) : new Color(1f, 0.76f, 0.39f);
+        _summary.color = result.IsReady && details.Length == 0
+            ? new Color(0.53f, 0.93f, 0.67f)
+            : new Color(1f, 0.76f, 0.39f);
         _confirm.gameObject.SetActive(true);
     }
 
@@ -188,7 +194,10 @@ public sealed class DronePreflightPresentation : MonoBehaviour
         yield return beat;
         _checks.text = prefix + "  ·";
         yield return beat;
-        var status = step.IsPassed ? "пройдено" : "не пройдено";
+        var status = !step.IsPassed ? "не пройдено"
+            : step.Messages.Exists(message => message.Severity == ValidationSeverity.Warning)
+                ? "есть предупреждения"
+                : "пройдено";
         _checks.text = $"{prefix} — {status}\n";
         yield return new WaitForSecondsRealtime(0.55f);
     }

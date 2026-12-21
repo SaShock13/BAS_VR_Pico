@@ -36,6 +36,7 @@ public sealed class DroneValidationStateService : IInitializable, IDisposable
 
     public void Initialize()
     {
+        DroneValidationSettings.Changed += Invalidate;
         _subscriptions.Add(_bus.Subscribe<ValidateDroneRequest>(OnValidateRequested));
         _subscriptions.Add(_bus.Subscribe<PartGrabStartedEvent>(_ =>
         {
@@ -57,6 +58,7 @@ public sealed class DroneValidationStateService : IInitializable, IDisposable
         }
         _presentation = DronePreflightPresentation.Open(_assembly, request.DroneId, result, request.PresentationFont);
         if (_presentation == null) ShowValidationResult(result);
+        if (result.IsReady) _bus.Publish(new ManualDroneValidationPassedEvent(request.DroneId));
     }
 
     public bool MeetsMissionRequirements(string droneId, DroneRequirements requirements)
@@ -166,7 +168,8 @@ public sealed class DroneValidationStateService : IInitializable, IDisposable
                 .ToDictionary(g => g.Key, g => g.ToList()),
             droneTransform = root.transform,
             Requirements = requirements,
-            EnforceMissionLimits = enforceMissionLimits
+            EnforceMissionLimits = enforceMissionLimits,
+            FullValidation = DroneValidationSettings.FullValidation
         };
         return enforceMissionLimits ? _readiness.Validate(context) : _readiness.ValidateAssembly(context);
     }
@@ -181,6 +184,7 @@ public sealed class DroneValidationStateService : IInitializable, IDisposable
 
     public void Dispose()
     {
+        DroneValidationSettings.Changed -= Invalidate;
         if (_presentation != null) _presentation.CloseImmediately();
         foreach (var subscription in _subscriptions) subscription.Dispose();
         _subscriptions.Clear();

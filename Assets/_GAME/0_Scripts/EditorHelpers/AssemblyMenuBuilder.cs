@@ -72,7 +72,8 @@ public static class AssemblyMenuBuilder
                 PartType.Propeller => 2,
                 PartType.Legs or PartType.SingleFoot or PartType.DoubleFoot => 3,
                 PartType.Motor => 4,
-                PartType.Esc or PartType.FlyController or PartType.Battery => 5,
+                PartType.Esc or PartType.FlyController or PartType.Battery or PartType.RadioReceiver or PartType.RadioAntenna
+                    or PartType.VideoUnit or PartType.Camera or PartType.VideoAntenna => 5,
                 PartType.ArmCover or PartType.MotorCover or PartType.PropellerCover => 6,
                 _ => -1
             };

@@ -118,15 +118,15 @@ public class LeftHandMenu : MonoBehaviour
         Prepare(systemMenu);
         NotifyPartsMenuVisibility();
     }
-    private static void Prepare(GameObject target)
+    private void Prepare(GameObject target)
     {
         if (target == null) return;
         if (target.GetComponent<CanvasGroup>() == null) target.AddComponent<CanvasGroup>();
         HideImmediately(target);
     }
-    private static void HideImmediately(GameObject target)
+    private void HideImmediately(GameObject target)
     {
-        if (target == null) return;
+        if (target == null || (_flightMenu != null && target == _flightMenu.gameObject)) return;
         SetInteraction(target, false);
         target.transform.localScale = HiddenScale;
         target.SetActive(false);

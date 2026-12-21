@@ -446,6 +446,7 @@ public class Clean_AssemblyTest : MonoBehaviour
             Drone = drone,
             Parts = parts,
             Requirements = requirements,
+            FullValidation = DroneValidationSettings.FullValidation,
             PartsByType = partsByType,
             droneTransform = rootView.transform
             

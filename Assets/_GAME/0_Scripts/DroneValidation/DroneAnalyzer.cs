@@ -7,6 +7,13 @@ public sealed class DroneAnalyzer : IDroneAnalyzer
 
     public DroneAnalyzer(Clean_AssemblySystem assembly) => _assembly = assembly;
 
+    public string GetEscMotorSocketId(PartDomainState esc)
+    {
+        if (!esc.IsAttachedToZone) return null;
+        var owner = _assembly.GetViewById(esc.AttachedPartInstanceId);
+        return owner != null ? owner.GetMountingZone(esc.AttachedMountId)?.MotorSocketId : null;
+    }
+
     public bool HasPart(
     DroneValidationContext context, 
     PartType type)
@@ -55,6 +62,7 @@ public sealed class DroneAnalyzer : IDroneAnalyzer
             var (second, secondView) = installed[j];
             // Socket connections are authored to overlap. Use the same bounds check as zone mounting.
             if (!first.IsAttachedToZone && !second.IsAttachedToZone) continue;
+            if (DroneAssemblyRules.AllowsZoneOverlap(first.Type, second.Type)) continue;
             if (firstView.transform.IsChildOf(secondView.transform) ||
                 secondView.transform.IsChildOf(firstView.transform)) continue;
 

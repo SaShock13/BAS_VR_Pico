@@ -56,6 +56,7 @@ public static class EscCatalogSetup
                 AssetDatabase.CreateAsset(config, configPath);
             }
             config.DisplayName = "Одиночный регулятор оборотов — 10 мм";
+            config.EscMotorChannels = 1;
             config.Description = "Регулятор оборотов для одного мотора. Требуется по одному регулятору на каждый мотор.";
             config.InfoCharacteristics = new[]
             {
@@ -155,6 +156,7 @@ public static class EscCatalogSetup
             AssetDatabase.CreateAsset(config, configPath);
         }
         config.DisplayName = "Регулятор 4 в 1 — " + size + " мм";
+        config.EscMotorChannels = 4;
         config.Description = "Регулятор оборотов 4 в 1 для управления четырьмя моторами. Монтажные отверстия " + size + " мм.";
         config.InfoCharacteristics = new[]
         {

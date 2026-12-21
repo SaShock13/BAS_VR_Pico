@@ -18,6 +18,9 @@ public sealed class FlightMenuView : MonoBehaviour
     [SerializeField] private RectTransform _hudPage;
     [SerializeField] private RectTransform _settingsPage;
     [SerializeField] private RectTransform _modePage;
+    [SerializeField] private RectTransform _developerPage;
+    [SerializeField] private Button developerButton, developerBackButton;
+    [SerializeField] private Toggle acceleratedBatteryToggle;
     [SerializeField, Min(0f)] private float menuDistance = 1.45f;
     [SerializeField, Min(0.001f)] private float menuScale = 0.055f;
 
@@ -25,6 +28,7 @@ public sealed class FlightMenuView : MonoBehaviour
     private IDisposable _pauseSubscription;
     private IDisposable _crashSubscription;
     private bool _crashed;
+    private bool _resultReady;
     private Camera _playerCamera;
     private string _flightScenePath;
     private ConfirmationView _confirmation;
@@ -48,6 +52,7 @@ public sealed class FlightMenuView : MonoBehaviour
 
     private async void ShowFlightResult(FlightEndedEvent result)
     {
+        if (_crashed) return;
         _crashed = true;
         if (result.PanelDelay > 0f)
         {
@@ -68,8 +73,8 @@ public sealed class FlightMenuView : MonoBehaviour
             CreateRecordsLabel(result);
         }
         ShowPage(null);
-        PlaceInFrontOfCamera();
-        gameObject.SetActive(true);
+        _resultReady = true;
+        ShowResultPanel();
     }
 
     private static void SetRowPosition(Button button, float y)
@@ -121,7 +126,17 @@ public sealed class FlightMenuView : MonoBehaviour
             .Append((milliseconds % 1000).ToString("000"));
     }
 
-    public void TogglePause() => _bus.Publish(new ToggleFlightPauseRequest());
+    public void TogglePause()
+    {
+        if (_resultReady) ShowResultPanel();
+        else if (!_crashed) _bus.Publish(new ToggleFlightPauseRequest());
+    }
+
+    private void ShowResultPanel()
+    {
+        PlaceInFrontOfCamera();
+        gameObject.SetActive(true);
+    }
     public void ReturnToAssembly() => _bus.Publish(new ReturnToAssemblyRequest());
 
     private void PlaceInFrontOfCamera()
@@ -157,6 +172,13 @@ public sealed class FlightMenuView : MonoBehaviour
         settingsBackButton.onClick.AddListener(() => ShowPage(null));
         hudBackButton.onClick.AddListener(() => ShowPage(_settingsPage));
         modesBackButton.onClick.AddListener(() => ShowPage(_settingsPage));
+        if (_developerPage != null)
+        {
+            developerButton.onClick.AddListener(() => ShowPage(_developerPage));
+            developerBackButton.onClick.AddListener(() => ShowPage(_settingsPage));
+            acceleratedBatteryToggle.SetIsOnWithoutNotify(FlightSession.AcceleratedBatteryDischarge);
+            acceleratedBatteryToggle.onValueChanged.AddListener(value => FlightSession.AcceleratedBatteryDischarge = value);
+        }
         _confirmation = GetComponentInChildren<ConfirmationView>(true);
         if (_confirmation != null)
             _confirmation.VisibilityChanged += ShowConfirmation;
@@ -210,6 +232,7 @@ public sealed class FlightMenuView : MonoBehaviour
         _settingsPage.gameObject.SetActive(page == _settingsPage);
         _hudPage.gameObject.SetActive(page == _hudPage);
         _modePage.gameObject.SetActive(page == _modePage);
+        if (_developerPage != null) _developerPage.gameObject.SetActive(page == _developerPage);
     }
 
     private void ShowConfirmation(bool visible) => SetMainButtonsVisible(!visible);

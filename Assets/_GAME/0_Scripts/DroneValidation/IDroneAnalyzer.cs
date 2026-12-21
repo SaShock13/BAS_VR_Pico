@@ -2,6 +2,8 @@ using System.Collections.Generic;
 
 public interface IDroneAnalyzer
 {
+    string GetEscMotorSocketId(PartDomainState esc);
+
     bool HasPart(
         DroneValidationContext context,
         PartType type);

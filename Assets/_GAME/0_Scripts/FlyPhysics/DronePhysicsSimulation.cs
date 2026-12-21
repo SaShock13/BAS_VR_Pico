@@ -123,7 +123,7 @@ public class DronePhysicsSimulation : MonoBehaviour
         foreach (DroneMotorRuntime motor in _motors)
         {
             SimulateMotor(motor);
-            ApplyYawTorque(motor);
+            ApplyYawTorque(motor, motor.CurrentThrust);
         }
     }
 
@@ -166,12 +166,24 @@ public class DronePhysicsSimulation : MonoBehaviour
 
 
 
-        Vector3 force =
-            motor.Transform.up *
-            motor.CurrentThrust;
+        ApplyMotorForce(motor, motor.CurrentThrust);
+    }
 
+    internal void ApplyResidualThrust(float power)
+    {
+        foreach (var motor in _motors)
+        {
+            if (motor.Transform == null) continue;
+            float thrust = motor.CurrentThrust * power;
+            ApplyMotorForce(motor, thrust);
+            ApplyYawTorque(motor, thrust);
+        }
+    }
+
+    private void ApplyMotorForce(DroneMotorRuntime motor, float thrust)
+    {
         _rigidbody.AddForceAtPosition(
-            force,
+            motor.Transform.up * thrust,
             motor.Transform.position,
             ForceMode.Force);
     }
@@ -181,8 +193,7 @@ public class DronePhysicsSimulation : MonoBehaviour
     /// Применить силу вращения от мотора к дрону
     /// </summary>
     /// <param name="motor"></param>
-    private void ApplyYawTorque(
-    DroneMotorRuntime motor)
+    private void ApplyYawTorque(DroneMotorRuntime motor, float thrust)
     {
         //float yawTorque =
         //    motor.CurrentThrust *
@@ -202,7 +213,7 @@ public class DronePhysicsSimulation : MonoBehaviour
             : -1f;
 
         float yawTorque =
-            motor.CurrentThrust *
+            thrust *
             yawTorqueMultiplier *
             direction;
 

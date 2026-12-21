@@ -229,24 +229,23 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
         bestPosition = default;
         valid = false;
         if (!TryGetPartDomainState(part.InstanceId, out var state) ||
-            state.LifecycleState == PartLifecycleState.Installed) return false;
+            state.LifecycleState == PartLifecycleState.Installed ||
+            !_mountingZonesByType.TryGetValue(state.Type, out var zones)) return false;
 
         float closest = float.PositiveInfinity;
         Bounds bestVolume = default;
-        foreach (var owner in _zoneOwners)
+        bool singleEsc = state.Type == PartType.Esc && _configs.Get(state.PartId).EscMotorChannels == 1;
+        foreach (var zone in zones)
         {
-            if (owner == null || !owner.isActiveAndEnabled) continue;
-            foreach (var zone in owner.MountingZones)
-            {
-                if (zone == null || !zone.isActiveAndEnabled ||
-                    !zone.TryProject(part, out var position, out var volume, out bool fits, out float distance) ||
-                    distance >= closest || !IsCanAttach(state, zone)) continue;
-                closest = distance;
-                bestZone = zone;
-                bestPosition = position;
-                bestVolume = volume;
-                valid = fits;
-            }
+            if (zone == null || !zone.isActiveAndEnabled ||
+                (!singleEsc && !string.IsNullOrEmpty(zone.MotorSocketId)) ||
+                !zone.TryProject(part, out var position, out var volume, out bool fits, out float distance) ||
+                distance >= closest || !IsCanAttach(state, zone)) continue;
+            closest = distance;
+            bestZone = zone;
+            bestPosition = position;
+            bestVolume = volume;
+            valid = fits;
         }
 
         if (bestZone == null) return false;
@@ -254,17 +253,41 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
         return true;
     }
 
-    private readonly HashSet<DronePartView> _zoneOwners = new HashSet<DronePartView>();
+    private readonly Dictionary<PartType, HashSet<MountingZoneView>> _mountingZonesByType = new();
 
-    internal void RegisterZoneOwner(DronePartView view) => _zoneOwners.Add(view);
-    internal void UnregisterZoneOwner(DronePartView view) => _zoneOwners.Remove(view);
+    internal void RegisterZoneOwner(DronePartView view)
+    {
+        foreach (var zone in view.MountingZones)
+        {
+            if (zone == null || zone.AcceptedTypes == null) continue;
+            foreach (var type in zone.AcceptedTypes)
+            {
+                if (!_mountingZonesByType.TryGetValue(type, out var zones))
+                    _mountingZonesByType.Add(type, zones = new HashSet<MountingZoneView>());
+                zones.Add(zone);
+            }
+        }
+    }
+
+    internal void UnregisterZoneOwner(DronePartView view)
+    {
+        foreach (var zone in view.MountingZones)
+        {
+            if (zone == null || zone.AcceptedTypes == null) continue;
+            foreach (var type in zone.AcceptedTypes)
+                if (_mountingZonesByType.TryGetValue(type, out var zones))
+                    zones.Remove(zone);
+        }
+    }
 
     private bool IntersectsInstalledPart(DronePartView part, MountingZoneView zone, Bounds volume)
     {
         var worldToZone = zone.transform.worldToLocalMatrix;
+        TryGetPartDomainState(part.InstanceId, out var state);
         foreach (var installed in _parts.Values)
         {
             if (installed.LifecycleState != PartLifecycleState.Installed ||
+                (state != null && DroneAssemblyRules.AllowsZoneOverlap(state.Type, installed.Type)) ||
                 installed.InstanceId == part.InstanceId || installed.InstanceId == zone.Owner.InstanceId ||
                 !_viewRegistry.TryGet(installed.InstanceId, out var obstacle) || !obstacle.HasMountingBounds ||
                 obstacle.transform.IsChildOf(part.transform)) continue;
@@ -353,7 +376,9 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
     /// <returns></returns>
     private bool IsCanAttach(PartDomainState partDomain, MountPoint mount)
     {
-        if (partDomain.Type == DroneAssemblyRules.RootPartType) return false;
+        if (partDomain.Type == DroneAssemblyRules.RootPartType || !AcceptsPartType(mount, partDomain.Type)) return false;
+        if (mount is MountingZoneView zone && !string.IsNullOrEmpty(zone.MotorSocketId) &&
+            _configs.Get(partDomain.PartId).EscMotorChannels != 1) return false;
         var parentId = mount.Owner.InstanceId;
         for (int depth = 0; !string.IsNullOrEmpty(parentId) && depth < _parts.Count; depth++)
         {
@@ -361,13 +386,11 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
             if (!_parts.TryGetValue(parentId, out var parent)) return false;
             parentId = parent.AttachedPartInstanceId;
         }
-        if (!string.IsNullOrEmpty(parentId)) return false;
-
-        if (mount.AcceptedTypes == null) return false;
-        foreach (var allowedType in mount.AcceptedTypes)
-            if (allowedType == partDomain.Type) return true;
-        return false;
+        return string.IsNullOrEmpty(parentId);
     }
+
+    private static bool AcceptsPartType(MountPoint mount, PartType type) =>
+        mount.AcceptedTypes != null && Array.IndexOf(mount.AcceptedTypes, type) >= 0;
 
     private void OnDublicateRequested(Clean_DuiblicatePartRequest @event)
     {
@@ -452,6 +475,17 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
         foreach (var part in _parts.Values)
             if (part.Type == type)
                 return true;
+        return false;
+    }
+
+    internal bool HasPartAttachedToFreePart(PartType type, PartType parentType)
+    {
+        foreach (var part in _parts.Values)
+        {
+            if (part.Type == type && TryGetPartDomainState(part.AttachedPartInstanceId, out var parent) &&
+                parent.Type == parentType && parent.LifecycleState == PartLifecycleState.Free)
+                return true;
+        }
         return false;
     }
 
@@ -1308,7 +1342,7 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
         }
 
         _viewRegistry.Clear();
-        _zoneOwners.Clear();
+        _mountingZonesByType.Clear();
         _parts.Clear();
         RebuildDrones();
     }

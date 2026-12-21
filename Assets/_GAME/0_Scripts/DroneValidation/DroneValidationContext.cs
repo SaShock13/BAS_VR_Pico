@@ -7,6 +7,7 @@ public sealed class DroneValidationContext
 
     public DroneRequirements Requirements;
     public bool EnforceMissionLimits;
+    public bool FullValidation;
 
     public Transform droneTransform;
 

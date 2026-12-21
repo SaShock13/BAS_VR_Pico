@@ -1,5 +1,11 @@
 using UnityEngine;
 
+public enum RadioProtocol
+{
+    ExpressLRS,
+    Crossfire
+}
+
 [CreateAssetMenu(fileName = "PartConfig", menuName = "Scriptable Objects/PartConfig")]
 public class PartConfig : ScriptableObject
 {
@@ -23,6 +29,10 @@ public class PartConfig : ScriptableObject
     [Tooltip("Previous IDs accepted when loading older assemblies and garage saves.")]
     public string[] LegacyPartIds = System.Array.Empty<string>();
     public PartType PartType;
+    [Min(0), Tooltip("Number of motors controlled by an ESC. Leave at zero for other parts.")]
+    public int EscMotorChannels;
+    [Tooltip("Radio link family for standalone receivers and antennas.")]
+    public RadioProtocol RadioLinkProtocol;
 
     [Header("Visual")]
     [Tooltip("Keep prefab materials and disable visual customization.")]

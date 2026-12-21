@@ -1,5 +1,102 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-8780533810084811171
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d4f3db6a97c24549af79f6c583a4034, type: 3}
+  m_Name: InstallArms
+  m_EditorClassIdentifier: Assembly-CSharp::AssemblyTutorialStepData
+  ControllerButtonAction: {fileID: 0}
+  legacyControllerButtonHint: 0
+  ObjectiveNotificationDuration: 5
+  CompletionMessage: 
+  PlayCompletionSound: 0
+  CompletionSound: 7
+  CompletionNotificationDuration: 0
+  Action: 1
+  PartType: 12
+  RequiredCount: 4
+  Description: "\u0423\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0435 \u0447\u0435\u0442\u044B\u0440\u0435
+    \u043B\u0443\u0447\u0430 \u043D\u0430 \u043D\u0438\u0436\u043D\u044E\u044E \u043F\u043B\u0430\u0441\u0442\u0438\u043D\u0443."
+--- !u!114 &-8246204707234554791
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d4f3db6a97c24549af79f6c583a4034, type: 3}
+  m_Name: InstallBattery
+  m_EditorClassIdentifier: Assembly-CSharp::AssemblyTutorialStepData
+  ControllerButtonAction: {fileID: 0}
+  legacyControllerButtonHint: 0
+  ObjectiveNotificationDuration: 5
+  CompletionMessage: 
+  PlayCompletionSound: 0
+  CompletionSound: 7
+  CompletionNotificationDuration: 0
+  Action: 1
+  PartType: 6
+  RequiredCount: 1
+  Description: "\u0423\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0435 \u0430\u043A\u043A\u0443\u043C\u0443\u043B\u044F\u0442\u043E\u0440."
+--- !u!114 &-6098199786622367111
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d4f3db6a97c24549af79f6c583a4034, type: 3}
+  m_Name: InstallTopPlate
+  m_EditorClassIdentifier: Assembly-CSharp::AssemblyTutorialStepData
+  ControllerButtonAction: {fileID: 0}
+  legacyControllerButtonHint: 0
+  ObjectiveNotificationDuration: 5
+  CompletionMessage: 
+  PlayCompletionSound: 0
+  CompletionSound: 7
+  CompletionNotificationDuration: 0
+  Action: 1
+  PartType: 10
+  RequiredCount: 1
+  Description: "\u0423\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0435 \u0432\u0435\u0440\u0445\u043D\u044E\u044E
+    \u043F\u043B\u0430\u0441\u0442\u0438\u043D\u0443 \u0441 \u0430\u043D\u0442\u0435\u043D\u043D\u043E\u0439
+    \u043D\u0430 \u0440\u0430\u043C\u0443."
+--- !u!114 &-3257882277074551977
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d4f3db6a97c24549af79f6c583a4034, type: 3}
+  m_Name: InstallRadioReceiver
+  m_EditorClassIdentifier: Assembly-CSharp::AssemblyTutorialStepData
+  ControllerButtonAction: {fileID: 0}
+  legacyControllerButtonHint: 0
+  ObjectiveNotificationDuration: 5
+  CompletionMessage: 
+  PlayCompletionSound: 0
+  CompletionSound: 7
+  CompletionNotificationDuration: 0
+  Action: 1
+  PartType: 24
+  RequiredCount: 1
+  Description: "\u0423\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0435 \u0440\u0430\u0434\u0438\u043E\u043F\u0440\u0438\u0451\u043C\u043D\u0438\u043A
+    \u0432 \u0437\u043E\u043D\u0443 \u043A\u0440\u0435\u043F\u043B\u0435\u043D\u0438\u044F
+    \u043D\u0430 \u043D\u0438\u0436\u043D\u0435\u0439 \u043F\u043B\u0430\u0441\u0442\u0438\u043D\u0435."
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -14,24 +111,216 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MissionDefinition
   MissionId: 777
   MissionName: "\u041E\u0431\u0443\u0447\u0435\u043D\u0438\u0435"
-  Briefing: "\u041F\u0440\u0435\u0434\u043B\u0430\u0433\u0430\u0435\u043C \u043F\u0440\u043E\u0439\u0442\u0438
-    \u043A\u043E\u0442\u043E\u0440\u043A\u043E\u0435 \u043E\u0431\u0443\u0447\u0435\u043D\u0438\u0435
-    \u043F\u043E \u0441\u0431\u043E\u0440\u043A\u0435 \u0434\u0440\u043E\u043D\u0430.
-    \u041F\u043E \u043A\u043D\u043E\u043F\u043A\u0435 R \u043C\u043E\u0436\u043D\u043E
-    \u043F\u043E\u0441\u043C\u043E\u0442\u0440\u0435\u0442\u044C \u0442\u0435\u043A\u0443\u0449\u0435\u0435
-    \u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435 \u043C\u0438\u0441\u0441\u0438\u0438."
+  Briefing: "\u0421\u043E\u0431\u0435\u0440\u0438\u0442\u0435 \u0443\u0447\u0435\u0431\u043D\u044B\u0439
+    \u0434\u0440\u043E\u043D \u0438 \u043F\u0440\u043E\u0439\u0434\u0438\u0442\u0435
+    \u0432\u0430\u043B\u0438\u0434\u0430\u0446\u0438\u044E. \u0422\u0435\u043A\u0443\u0449\u0438\u0439
+    \u0448\u0430\u0433 \u0443\u043A\u0430\u0437\u0430\u043D \u043D\u0430 \u043F\u043B\u0430\u043D\u0448\u0435\u0442\u0435."
   BriefingNotificationDuration: 0
+  Requirements:
+    MinMotorCount: 0
+    MinPropellerCount: 0
+    RequireBattery: 0
+    RequireFrame: 0
+    RequireCamera: 0
+    MinFlightTimeMinutes: 0
+    MinThrustToWeightRatio: 0
+    MaxCenterOfMassOffset: 0
+    CheckCollisions: 0
   Steps:
-  - {fileID: 11400000, guid: 27072ddbc0986a045bd41145947099fc, type: 2}
-  - {fileID: 11400000, guid: 960fe0b32c2849a45a103badb262fc4b, type: 2}
-  - {fileID: 11400000, guid: 12eea79dcc103c7419a556cc234e4344, type: 2}
-  - {fileID: 11400000, guid: dcba2b12af26b504ab85ae2a35dbe93d, type: 2}
-  - {fileID: 11400000, guid: 9a8e8010b7a75ed418aa6b4b60e11a2f, type: 2}
-  - {fileID: 11400000, guid: da2b9e666e4fcf1439e016ad4a8890dc, type: 2}
-  CompletionMessage: "\u041F\u043E\u0437\u0434\u0440\u0430\u0432\u043B\u044F\u044E!
-    \u0412\u044B \u0437\u0430\u0432\u0435\u0440\u0448\u0438\u043B\u0438 \u043E\u0431\u0443\u0447\u0430\u044E\u0449\u0443\u044E
-    \u043C\u0438\u0441\u0441\u0438\u044E. \u0421\u0435\u0439\u0447\u0430\u0441 \u0432\u044B
-    \u043F\u0435\u0440\u0435\u0439\u0434\u0451\u0442\u0435 \u0432 \u043F\u043E\u043B\u0451\u0442."
+  - {fileID: 4686945603953881144}
+  - {fileID: -8780533810084811171}
+  - {fileID: 514503776501415863}
+  - {fileID: 2879979947469258837}
+  - {fileID: 1729575214744512424}
+  - {fileID: 8101377130439903187}
+  - {fileID: -3257882277074551977}
+  - {fileID: 9095338886214604460}
+  - {fileID: -6098199786622367111}
+  - {fileID: -8246204707234554791}
+  - {fileID: 1039786244961458597}
+  FlightTimeLimit: 0
+  CompletionMessage: "\u0412\u0430\u043B\u0438\u0434\u0430\u0446\u0438\u044F \u043F\u0440\u043E\u0439\u0434\u0435\u043D\u0430.
+    \u041E\u0431\u0443\u0447\u0430\u044E\u0449\u0430\u044F \u043C\u0438\u0441\u0441\u0438\u044F
+    \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043D\u0430!"
   PlayCompletionSound: 1
   CompletionSound: 8
   CompletionNotificationDuration: 4
+--- !u!114 &514503776501415863
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d4f3db6a97c24549af79f6c583a4034, type: 3}
+  m_Name: InstallMotors
+  m_EditorClassIdentifier: Assembly-CSharp::AssemblyTutorialStepData
+  ControllerButtonAction: {fileID: 0}
+  legacyControllerButtonHint: 0
+  ObjectiveNotificationDuration: 5
+  CompletionMessage: 
+  PlayCompletionSound: 0
+  CompletionSound: 7
+  CompletionNotificationDuration: 0
+  Action: 1
+  PartType: 2
+  RequiredCount: 4
+  Description: "\u0423\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0435 \u043F\u043E
+    \u043E\u0434\u043D\u043E\u043C\u0443 \u043C\u043E\u0442\u043E\u0440\u0443 \u043D\u0430
+    \u043A\u0430\u0436\u0434\u044B\u0439 \u043B\u0443\u0447."
+--- !u!114 &1039786244961458597
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d4f3db6a97c24549af79f6c583a4034, type: 3}
+  m_Name: ValidateDrone
+  m_EditorClassIdentifier: Assembly-CSharp::AssemblyTutorialStepData
+  ControllerButtonAction: {fileID: 0}
+  legacyControllerButtonHint: 0
+  ObjectiveNotificationDuration: 10
+  CompletionMessage: 
+  PlayCompletionSound: 0
+  CompletionSound: 7
+  CompletionNotificationDuration: 0
+  Action: 2
+  PartType: 9
+  RequiredCount: 1
+  Description: "\u041F\u0435\u0440\u0435\u0434 \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u043E\u0439
+    \u043C\u043E\u0436\u043D\u043E \u0434\u043E\u0431\u0430\u0432\u0438\u0442\u044C
+    \u043A\u043E\u0440\u043F\u0443\u0441, \u0437\u0430\u0449\u0438\u0442\u044B, \u0432\u0438\u0434\u0435\u043E\u0441\u0438\u0441\u0442\u0435\u043C\u0443
+    \u0438 \u0434\u0440\u0443\u0433\u0438\u0435 \u0434\u0435\u0442\u0430\u043B\u0438.
+    \u0418\u043B\u0438 \u0441\u0440\u0430\u0437\u0443 \u0432\u044B\u0431\u0435\u0440\u0438\u0442\u0435
+    \xAB\u0412\u0430\u043B\u0438\u0434\u0430\u0446\u0438\u044F\xBB \u043D\u0430 \u043F\u0430\u043D\u0435\u043B\u0438
+    \u0434\u0440\u043E\u043D\u0430."
+--- !u!114 &1729575214744512424
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d4f3db6a97c24549af79f6c583a4034, type: 3}
+  m_Name: InstallFlightController
+  m_EditorClassIdentifier: Assembly-CSharp::AssemblyTutorialStepData
+  ControllerButtonAction: {fileID: 0}
+  legacyControllerButtonHint: 0
+  ObjectiveNotificationDuration: 5
+  CompletionMessage: 
+  PlayCompletionSound: 0
+  CompletionSound: 7
+  CompletionNotificationDuration: 0
+  Action: 1
+  PartType: 5
+  RequiredCount: 1
+  Description: "\u0423\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0435 \u043F\u043E\u043B\u0451\u0442\u043D\u044B\u0439
+    \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u043B\u0435\u0440."
+--- !u!114 &2879979947469258837
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d4f3db6a97c24549af79f6c583a4034, type: 3}
+  m_Name: InstallPropellers
+  m_EditorClassIdentifier: Assembly-CSharp::AssemblyTutorialStepData
+  ControllerButtonAction: {fileID: 0}
+  legacyControllerButtonHint: 0
+  ObjectiveNotificationDuration: 5
+  CompletionMessage: 
+  PlayCompletionSound: 0
+  CompletionSound: 7
+  CompletionNotificationDuration: 0
+  Action: 1
+  PartType: 3
+  RequiredCount: 4
+  Description: "\u0423\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0435 \u043F\u043E
+    \u043E\u0434\u043D\u043E\u043C\u0443 \u043F\u0440\u043E\u043F\u0435\u043B\u043B\u0435\u0440\u0443
+    \u043D\u0430 \u043A\u0430\u0436\u0434\u044B\u0439 \u043C\u043E\u0442\u043E\u0440."
+--- !u!114 &4686945603953881144
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d4f3db6a97c24549af79f6c583a4034, type: 3}
+  m_Name: GrabBottomPlate
+  m_EditorClassIdentifier: Assembly-CSharp::AssemblyTutorialStepData
+  ControllerButtonAction: {fileID: 0}
+  legacyControllerButtonHint: 0
+  ObjectiveNotificationDuration: 5
+  CompletionMessage: 
+  PlayCompletionSound: 0
+  CompletionSound: 7
+  CompletionNotificationDuration: 0
+  Action: 0
+  PartType: 9
+  RequiredCount: 1
+  Description: "\u0412\u043E\u0437\u044C\u043C\u0438\u0442\u0435 \u043D\u0438\u0436\u043D\u044E\u044E
+    \u043F\u043B\u0430\u0441\u0442\u0438\u043D\u0443 \u0440\u0430\u043C\u044B. \u0415\u0451
+    \u043C\u043E\u0436\u043D\u043E \u0432\u044B\u0431\u0440\u0430\u0442\u044C \u0432
+    \u043C\u0435\u043D\u044E \u0434\u0435\u0442\u0430\u043B\u0435\u0439."
+--- !u!114 &8101377130439903187
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d4f3db6a97c24549af79f6c583a4034, type: 3}
+  m_Name: InstallFourInOneEsc
+  m_EditorClassIdentifier: Assembly-CSharp::AssemblyTutorialStepData
+  ControllerButtonAction: {fileID: 0}
+  legacyControllerButtonHint: 0
+  ObjectiveNotificationDuration: 5
+  CompletionMessage: 
+  PlayCompletionSound: 0
+  CompletionSound: 7
+  CompletionNotificationDuration: 0
+  Action: 1
+  PartType: 13
+  RequiredCount: 1
+  Description: "\u0423\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0435 \u043E\u0434\u0438\u043D
+    ESC 4 \u0432 1 \u0432 \u043A\u0440\u0435\u043F\u043B\u0435\u043D\u0438\u0435
+    \u043D\u0430 \u043D\u0438\u0436\u043D\u0435\u0439 \u043F\u043B\u0430\u0441\u0442\u0438\u043D\u0435."
+--- !u!114 &9095338886214604460
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d4f3db6a97c24549af79f6c583a4034, type: 3}
+  m_Name: InstallRadioAntenna
+  m_EditorClassIdentifier: Assembly-CSharp::AssemblyTutorialStepData
+  ControllerButtonAction: {fileID: 0}
+  legacyControllerButtonHint: 0
+  ObjectiveNotificationDuration: 5
+  CompletionMessage: 
+  PlayCompletionSound: 0
+  CompletionSound: 7
+  CompletionNotificationDuration: 0
+  Action: 1
+  PartType: 25
+  RequiredCount: 1
+  Description: "\u0412\u043E\u0437\u044C\u043C\u0438\u0442\u0435 \u0432\u0435\u0440\u0445\u043D\u044E\u044E
+    \u043F\u043B\u0430\u0441\u0442\u0438\u043D\u0443 \u0438 \u0443\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0435
+    \u043D\u0430 \u043D\u0435\u0451 \u0430\u043D\u0442\u0435\u043D\u043D\u0443 \u043F\u0440\u0438\u0451\u043C\u043D\u0438\u043A\u0430."

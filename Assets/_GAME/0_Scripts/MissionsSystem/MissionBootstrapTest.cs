@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -10,9 +11,25 @@ public class MissionBootstrapTest : MonoBehaviour
     [SerializeField] private SceneMissionBinder binder;
 
     [SerializeField] private InputActionReference startMissionAction;
+    [SerializeField] private bool startTutorialOnLoad;
 
     private InputAction _startAction;
     private bool _enabledAction;
+    private Coroutine _startup;
+
+    private void Start()
+    {
+        if (startTutorialOnLoad)
+            _startup = StartCoroutine(StartTutorialAfterDelay());
+    }
+
+    private IEnumerator StartTutorialAfterDelay()
+    {
+        yield return new WaitForSecondsRealtime(5f);
+        _startup = null;
+        if (TutorialStartupSettings.Enabled && controller != null && controller.State == MissionState.Inactive)
+            StartTestMission();
+    }
 
     private void OnEnable()
     {
@@ -27,6 +44,7 @@ public class MissionBootstrapTest : MonoBehaviour
 
     private void OnDisable()
     {
+        CancelStartup();
         if (_startAction == null)
             return;
         _startAction.performed -= OnStartMission;
@@ -49,6 +67,7 @@ public class MissionBootstrapTest : MonoBehaviour
         if (controller.State == MissionState.Running || controller.State == MissionState.Paused)
             return;
 
+        CancelStartup();
         var runtime =
             MissionFactory.CreateRuntime(
                 mission,
@@ -57,4 +76,11 @@ public class MissionBootstrapTest : MonoBehaviour
         controller.StartMission(runtime);
     }
 
+    private void CancelStartup()
+    {
+        if (_startup == null)
+            return;
+        StopCoroutine(_startup);
+        _startup = null;
+    }
 }

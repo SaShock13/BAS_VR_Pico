@@ -8,6 +8,7 @@ public sealed class DroneTransferFlight : MonoBehaviour
 {
     internal const string EngineClipId = "DroneTransferEngine";
     private readonly List<Transform> _rotors = new();
+    private Dictionary<Mesh, Mesh> _meshSnapshots;
     private AudioSource _engine;
 
     internal static bool Play(Clean_AssemblySystem assembly, string droneId, AudioClip engineClip)
@@ -81,7 +82,7 @@ public sealed class DroneTransferFlight : MonoBehaviour
             visual.transform.SetParent(parent, false);
             visual.transform.SetPositionAndRotation(renderer.transform.position, renderer.transform.rotation);
             visual.transform.localScale = renderer.transform.lossyScale;
-            visual.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
+            visual.AddComponent<MeshFilter>().sharedMesh = CaptureMesh(filter.sharedMesh, part);
             var copy = visual.AddComponent<MeshRenderer>();
             var materials = renderer.sharedMaterials;
             copy.sharedMaterials = materials;
@@ -98,6 +99,31 @@ public sealed class DroneTransferFlight : MonoBehaviour
             copied = true;
         }
         return copied;
+    }
+
+    private Mesh CaptureMesh(Mesh mesh, DronePartView part)
+    {
+        if (part == null || !part.TryGetComponent<CustomizableBody>(out var body) || !body.OwnsRuntimeMesh(mesh))
+            return mesh;
+
+        // The transfer presentation can outlive the part that owns the deformed mesh.
+        _meshSnapshots ??= new Dictionary<Mesh, Mesh>();
+        if (!_meshSnapshots.TryGetValue(mesh, out var snapshot))
+        {
+            snapshot = Instantiate(mesh);
+            _meshSnapshots.Add(mesh, snapshot);
+        }
+        return snapshot;
+    }
+
+    private void OnDestroy()
+    {
+        if (_meshSnapshots == null) return;
+        foreach (var mesh in _meshSnapshots.Values)
+        {
+            if (Application.isPlaying) Destroy(mesh);
+            else DestroyImmediate(mesh);
+        }
     }
 
     private IEnumerator Depart(Camera camera)

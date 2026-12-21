@@ -10,7 +10,9 @@ public static class BatteryDischarge
     {
         if (battery == null) return;
         battery.CurrentDraw = current;
-        battery.CurrentChargeMah = Mathf.Max(0f, battery.CurrentChargeMah - current * deltaTime / 3600f * 1000f / DischargeTimeMultiplier);
+        float chargeUsed = current * deltaTime / 3600f * 1000f / DischargeTimeMultiplier;
+        if (FlightSession.AcceleratedBatteryDischarge) chargeUsed *= 10f;
+        battery.CurrentChargeMah = Mathf.Max(0f, battery.CurrentChargeMah - chargeUsed);
         float charge = battery.CapacityMah > 0f ? battery.CurrentChargeMah / battery.CapacityMah : 0f;
         float voltage = Mathf.Lerp(battery.EmptyVoltage, battery.FullVoltage, charge);
         battery.ActualVoltage = Mathf.Max(0f, voltage - current * battery.InternalResistance);
