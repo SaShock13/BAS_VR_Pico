@@ -41,7 +41,7 @@ public class DronePartView : MonoBehaviour,IHighlightable, IXRHoverFilter, IXRSe
         if (_renderers == null) return;
         foreach (var renderer in _renderers)
         {
-            if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy) continue;
+            if (renderer == null || !IsGeometryRendererEnabled(renderer) || !renderer.gameObject.activeInHierarchy) continue;
             var world = renderer.bounds;
             for (int i = 0; i < 8; i++)
             {
@@ -96,6 +96,46 @@ public class DronePartView : MonoBehaviour,IHighlightable, IXRHoverFilter, IXRSe
 
 
     [SerializeField] private Renderer _renderer;
+    private ElectricalWireAnchor[] _wireAnchors = Array.Empty<ElectricalWireAnchor>();
+    internal ElectricalWireRoutePoint[] WireRoutePoints { get; private set; } = Array.Empty<ElectricalWireRoutePoint>();
+
+    internal ElectricalWireAnchor FindClosestWireAnchor(Vector3 point)
+    {
+        ElectricalWireAnchor closest = null;
+        float distance = float.PositiveInfinity;
+        foreach (var anchor in _wireAnchors)
+        {
+            if (anchor == null || !anchor.isActiveAndEnabled) continue;
+            float candidate = (anchor.transform.position - point).sqrMagnitude;
+            if (candidate >= distance) continue;
+            closest = anchor;
+            distance = candidate;
+        }
+        return closest;
+    }
+
+    internal ElectricalWireAnchor GetWireAnchor(string portId)
+    {
+        if (string.IsNullOrEmpty(portId) || portId == ElectricalEndpoint.UniversalPort) return null;
+        foreach (var anchor in _wireAnchors)
+            if (anchor != null && anchor.PortId == portId) return anchor;
+        return null;
+    }
+
+    private void InitializeWireAnchors()
+    {
+        _wireAnchors = GetComponentsInChildren<ElectricalWireAnchor>(true);
+        var pathCounts = new Dictionary<string, int>();
+        foreach (var anchor in _wireAnchors)
+        {
+            var path = "anchor";
+            for (var node = anchor.transform; node != transform; node = node.parent)
+                path = "/" + Uri.EscapeDataString(node.name) + path;
+            pathCounts.TryGetValue(path, out int index);
+            pathCounts[path] = index + 1;
+            anchor.PortId = path + ":" + index;
+        }
+    }
     [SerializeField] private bool _isSnapToSocketPosition = true;
     [SerializeField] private GameObject highlighter ;  // todo Хайлайт скрвис написать для подсветки. Через Дубликам меша или шейдер
                                                        
@@ -105,6 +145,31 @@ public class DronePartView : MonoBehaviour,IHighlightable, IXRHoverFilter, IXRSe
 
     [SerializeField]
     private Renderer[] _renderers;
+    private List<Renderer> _hiddenByBody;
+
+    internal bool IsGeometryRendererEnabled(Renderer renderer) =>
+        renderer.enabled || _hiddenByBody?.Contains(renderer) == true;
+
+    internal void SetHiddenByBody(bool hidden)
+    {
+        if (hidden)
+        {
+            if (_renderers == null || _hiddenByBody?.Count > 0) return;
+            _hiddenByBody ??= new List<Renderer>();
+            foreach (var renderer in _renderers)
+            {
+                if (renderer == null || !renderer.enabled) continue;
+                _hiddenByBody.Add(renderer);
+                renderer.enabled = false;
+            }
+            return;
+        }
+
+        if (_hiddenByBody == null) return;
+        foreach (var renderer in _hiddenByBody)
+            if (renderer != null) renderer.enabled = true;
+        _hiddenByBody.Clear();
+    }
     private Material[][] _materialSlots;
     private MaterialPropertyBlock[][] _prefabPropertyBlocks;
     public bool HasConstantMaterial { get; private set; }
@@ -445,9 +510,12 @@ public class DronePartView : MonoBehaviour,IHighlightable, IXRHoverFilter, IXRSe
 
         Debug.Log($"!!!!PArt Initialized with ID  {instanceId}");
         InstanceId = instanceId;
+        InitializeWireAnchors();
+        WireRoutePoints = GetComponentsInChildren<ElectricalWireRoutePoint>(true);
         _mpb ??= new MaterialPropertyBlock();
         HasConstantMaterial = hasConstantMaterial;
-        _renderers = GetComponentsInChildren<Renderer>(true);
+        _renderers = Array.FindAll(GetComponentsInChildren<Renderer>(true),
+            renderer => !renderer.TryGetComponent<ElectricalCableTube>(out _));
         _materialSlots = new Material[_renderers.Length][];
         for (int i = 0; i < _renderers.Length; i++)
             _materialSlots[i] = _renderers[i].sharedMaterials;
@@ -486,7 +554,7 @@ public class DronePartView : MonoBehaviour,IHighlightable, IXRHoverFilter, IXRSe
         if (_renderers == null) return;
         foreach (var renderer in _renderers)
         {
-            if (!renderer.enabled || renderer.forceRenderingOff || !renderer.gameObject.activeInHierarchy)
+            if (!IsGeometryRendererEnabled(renderer) || renderer.forceRenderingOff || !renderer.gameObject.activeInHierarchy)
                 continue;
 
             var bounds = MountingBounds.Transform(renderer.localBounds,

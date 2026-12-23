@@ -7,6 +7,7 @@ public static class FlightSession
     internal static bool AcceleratedBatteryDischarge { get; set; }
     public static string EnvironmentId;
     public static MissionDefinition Mission;
+    internal static bool SkipTutorialAutoStart;
     public static AssemblySaveData Drone;
     public static string DroneName;
     public static DronePhysicsData Physics;

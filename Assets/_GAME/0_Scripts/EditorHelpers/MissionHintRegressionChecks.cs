@@ -41,7 +41,7 @@ public static class MissionHintRegressionChecks
             throw new InvalidOperationException("Run these checks outside Play Mode.");
         var originalScene=SceneManager.GetActiveScene();
         var testScene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-        try { SceneManager.SetActiveScene(testScene); RunChecks(); RunCompletionChecks(); RunToastContinuationChecks(); RunControllerButtonChecks(); RunControllerActionResolutionChecks(); }
+        try { SceneManager.SetActiveScene(testScene); RunChecks(); RunCompletionChecks(); RunToastContinuationChecks(); RunControllerButtonChecks(); RunControllerActionResolutionChecks(); RunControllerModelProfileChecks(); }
         finally { SceneManager.SetActiveScene(originalScene); EditorSceneManager.CloseScene(testScene, true); }
     }
     private static void RunChecks()
@@ -463,6 +463,7 @@ public static class MissionHintRegressionChecks
             existing.Exit();
 
             var renderer = visualObject.AddComponent<MeshRenderer>();
+            visualObject.AddComponent<MeshFilter>();
             visualObject.transform.localScale = Vector3.one * 0.8f;
             var pressVisual = visualObject.AddComponent<ControllerButtonPressVisual>();
             pressVisual.enabled = false;
@@ -478,6 +479,14 @@ public static class MissionHintRegressionChecks
             var bone = new GameObject("TestMenuBone");
             bone.transform.SetParent(root.transform, false);
             bone.transform.localPosition = new Vector3(0.1f, 0.2f, 0.3f);
+            var skin = root.AddComponent<SkinnedMeshRenderer>();
+            var profiles = ScriptableObject.CreateInstance<ControllerButtonHintProfiles>();
+            var mesh = new Mesh();
+            skin.sharedMesh = mesh;
+            skin.bones = new[] { bone.transform };
+            profiles.Surfaces = new[] { new ControllerButtonHintProfiles.Surface
+                { Source = mesh, Bone = "TestMenuBone", Mesh = mesh } };
+            Set(view, "_profiles", profiles);
             var bind = typeof(ControllerButtonHintView).GetMethod("BindVisual", BindingFlags.NonPublic | BindingFlags.Instance);
             bind.Invoke(view, null);
             Set(pressVisual, "_startedAt", 0f);
@@ -543,6 +552,7 @@ public static class MissionHintRegressionChecks
             var replacement = new GameObject("TestMenuBone");
             replacement.transform.SetParent(root.transform, false);
             replacement.transform.localPosition = new Vector3(0.4f, 0.5f, 0.6f);
+            skin.bones = new[] { replacement.transform };
             bind.Invoke(view, null);
             Set(pressVisual, "_startedAt", 0f);
             pressVisual.ApplyAnimation(0.128f);
@@ -554,6 +564,8 @@ public static class MissionHintRegressionChecks
             Assert.IsFalse(renderer.enabled, "An untracked/disabled input action must hide the controller hint.");
             Assert.AreEqual(new Vector3(0.4f, 0.5f, 0.6f), replacement.transform.localPosition);
             Assert.IsFalse(tracking.enabled, "Hints must not enable or disable shared tracking actions.");
+            UnityEngine.Object.DestroyImmediate(profiles);
+            UnityEngine.Object.DestroyImmediate(mesh);
             typeof(ControllerButtonHintView).GetMethod("Unsubscribe", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(view, null);
             using (var observer = new UnityEngine.InputSystem.InputAction("Dedicated hint observer",
                 UnityEngine.InputSystem.InputActionType.Value))
@@ -598,6 +610,7 @@ public static class MissionHintRegressionChecks
     private static void RunControllerStepBindingChecks(Bus bus, MissionDefinition definition)
     {
         var service = new ControllerButtonHintService(bus);
+        var menuService = new MenuButtonHintService(bus);
         var firstData = ScriptableObject.CreateInstance<WaitStepData>();
         var secondData = ScriptableObject.CreateInstance<WaitStepData>();
         var inputAsset = ScriptableObject.CreateInstance<InputActionAsset>();
@@ -609,8 +622,13 @@ public static class MissionHintRegressionChecks
         try
         {
             service.Initialize();
+            menuService.Initialize();
+            menuService.Initialize();
+            Assert.AreEqual(1, bus.GetSubscriberCount<MenuButtonHintRequest>());
             firstData.ControllerButtonAction = menuReference;
+            firstData.MenuButtonHints = new[] {"Drone.Validate"};
             secondData.ControllerButtonAction = primaryReference;
+            secondData.MenuButtonHints = new[] {"Part.Color"};
             definition.Steps.Clear();
             definition.Steps.Add(firstData);
             definition.Steps.Add(secondData);
@@ -619,34 +637,45 @@ public static class MissionHintRegressionChecks
             var runtime = new MissionRuntime(new List<MissionStep> { first, second },
                 new List<MissionCondition>(), definition, bus);
             runtime.Start(new MissionContext());
+            Assert.IsTrue(menuService.IsHighlighted("Drone.Validate"));
             Assert.AreEqual(ControllerButtonHintId.PartsMenu, service.CurrentButton);
             runtime.Pause();
+            Assert.IsFalse(menuService.IsHighlighted("Drone.Validate"));
             Assert.AreEqual(ControllerButtonHintId.None, service.CurrentButton);
             runtime.Resume();
+            Assert.IsTrue(menuService.IsHighlighted("Drone.Validate"));
             Assert.AreEqual(ControllerButtonHintId.PartsMenu, service.CurrentButton);
             first.Finish(); runtime.Tick();
+            Assert.IsFalse(menuService.IsHighlighted("Drone.Validate"));
+            Assert.IsTrue(menuService.IsHighlighted("Part.Color"));
             Assert.AreEqual(ControllerButtonHintId.LeftPrimary, service.CurrentButton);
             second.Finish(); runtime.Tick();
+            Assert.IsFalse(menuService.IsHighlighted("Part.Color"));
             Assert.AreEqual(ControllerButtonHintId.None, service.CurrentButton);
             var existing = new CompletionTestStep(); existing.Finish();
             var satisfied = new MissionRuntime(new List<MissionStep> { existing },
                 new List<MissionCondition>(), definition, bus);
             satisfied.Start(new MissionContext());
+            Assert.IsFalse(menuService.IsHighlighted("Drone.Validate"));
             Assert.AreEqual(ControllerButtonHintId.None, service.CurrentButton);
             satisfied.Stop();
             var stopped = new MissionRuntime(new List<MissionStep> { new CompletionTestStep() },
                 new List<MissionCondition>(), definition, bus);
             stopped.Start(new MissionContext()); stopped.Stop();
+            Assert.IsFalse(menuService.IsHighlighted("Drone.Validate"));
             Assert.AreEqual(ControllerButtonHintId.None, service.CurrentButton);
             var failed = new MissionRuntime(new List<MissionStep> { new CompletionTestStep() },
                 new List<MissionCondition> { new ControllerHintTestFailure() }, definition, bus);
             failed.Start(new MissionContext()); failed.Tick();
+            Assert.IsFalse(menuService.IsHighlighted("Drone.Validate"));
             Assert.AreEqual(MissionState.Failed, failed.State);
             Assert.AreEqual(ControllerButtonHintId.None, service.CurrentButton);
             Debug.Log("PASS controller-step bindings: arbitrary step definitions, pause/resume, next step, completion, already satisfied, stop and failure.");
         }
         finally
         {
+            menuService.Dispose();
+            Assert.AreEqual(0, bus.GetSubscriberCount<MenuButtonHintRequest>());
             service.Dispose();
             definition.Steps.Clear();
             UnityEngine.Object.DestroyImmediate(firstData);
@@ -655,6 +684,57 @@ public static class MissionHintRegressionChecks
             UnityEngine.Object.DestroyImmediate(primaryReference);
             UnityEngine.Object.DestroyImmediate(inputAsset);
         }
+    }
+
+    private static void RunControllerModelProfileChecks()
+    {
+        var profiles = Resources.Load<ControllerButtonHintProfiles>("ControllerButtonHintProfiles");
+        Assert.IsNotNull(profiles);
+        var catalog = Resources.Load<SparrowControllerCatalog>("ControllerModels");
+        var prefabs = new List<(GameObject prefab, bool left)>();
+        foreach (var model in catalog.variants)
+        { prefabs.Add((model.left, true)); prefabs.Add((model.right, false)); }
+        foreach (string model in new[] {"PICO 4U", "PICO 4", "Neo 3"})
+        {
+            string path = "Packages/com.unity.xr.picoxr/Assets/Resources/Controller/";
+            prefabs.Add((AssetDatabase.LoadAssetAtPath<GameObject>(path + model + " L.prefab"), true));
+            prefabs.Add((AssetDatabase.LoadAssetAtPath<GameObject>(path + model + " R.prefab"), false));
+        }
+        int checkedButtons = 0;
+        foreach (var model in prefabs)
+        {
+            var loader = new GameObject("Hint model verification");
+            var surfaceObject = new GameObject("Hint surface", typeof(MeshFilter), typeof(MeshRenderer));
+            try
+            {
+                var instance = UnityEngine.Object.Instantiate(model.prefab, loader.transform);
+                // A visible cosmetic is nested below an invisible SDK model.
+                var hidden = new GameObject("Hidden SDK skin"); hidden.transform.SetParent(loader.transform, false);
+                hidden.transform.SetSiblingIndex(0);
+                var hiddenSkin = hidden.AddComponent<SkinnedMeshRenderer>(); hiddenSkin.enabled = false;
+                var visual = surfaceObject.AddComponent<ControllerButtonPressVisual>(); visual.enabled = false;
+                var view = loader.AddComponent<ControllerButtonHintView>(); view.enabled = false;
+                Set(view, "visual", visual); Set(view, "_profiles", profiles);
+                var bind = typeof(ControllerButtonHintView).GetMethod("BindVisual", BindingFlags.NonPublic | BindingFlags.Instance);
+                foreach (var binding in ControllerButtonHintBindingsBuilder.Bindings)
+                {
+                    if (binding.Left != model.left) continue;
+                    Set(view, "buttonBoneName", binding.Bone);
+                    bind.Invoke(view, null);
+                    Assert.IsTrue(visual.enabled, "No visible button for " + model.prefab.name + "/" + binding.Id);
+                    var bone = (Transform)typeof(ControllerButtonPressVisual).GetField("_bone", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(visual);
+                    Assert.IsTrue(bone.IsChildOf(instance.transform), "Hint must follow the visible model.");
+                    var mesh = surfaceObject.GetComponent<MeshFilter>().sharedMesh;
+                    Assert.IsNotNull(mesh); Assert.Greater(mesh.vertexCount, 0);
+                    visual.Unbind(); checkedButtons++;
+                }
+                instance.SetActive(false);
+                bind.Invoke(view, null);
+                Assert.IsFalse(visual.enabled, "An inactive model must not leave a floating hint.");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(loader); UnityEngine.Object.DestroyImmediate(surfaceObject); }
+        }
+        Debug.Log("PASS controller models: " + checkedButtons + " button bindings across " + prefabs.Count + " controller prefabs, including mirrored right hands and hidden SDK skins.");
     }
 
     private static void RunControllerActionResolutionChecks()
@@ -704,6 +784,21 @@ public static class MissionHintRegressionChecks
             bus.Publish(new ControllerButtonHintRequest(multi));
             Assert.AreEqual(ControllerButtonHintId.RightGrip, service.CurrentButton);
             bus.Publish(new PartsMenuVisibilityChangedEvent(false, remappedMenu));
+
+            using (var creation = new InputAction("Create part hint"))
+            using (var openMenu = new InputAction("Open parts", InputActionType.Button,
+                "<XRController>{LeftHand}/menuButton"))
+            {
+                creation.AddBinding("<XRController>{LeftHand}/menuButton");
+                creation.AddBinding("<XRController>{RightHand}/trigger");
+                bus.Publish(new ControllerButtonHintRequest(creation));
+                bus.Publish(new PartsMenuVisibilityChangedEvent(true, openMenu));
+                Assert.IsFalse(service.IsHighlighted(ControllerButtonHintId.PartsMenu));
+                Assert.IsTrue(service.IsHighlighted(ControllerButtonHintId.RightTrigger),
+                    "Opening the menu must preserve the selection-button hint in a multi-action step.");
+                bus.Publish(new PartsMenuVisibilityChangedEvent(false, openMenu));
+                Assert.IsTrue(service.IsHighlighted(ControllerButtonHintId.PartsMenu));
+            }
 
             int changed = 0;
             service.Changed += _ => changed++;

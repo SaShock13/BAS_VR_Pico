@@ -25,6 +25,7 @@ public sealed class ControllerButtonHintView : MonoBehaviour
     private bool _focused = true;
     private bool _paused;
     private bool _enabledButtonAction;
+    private ControllerButtonHintProfiles _profiles;
 
     [Inject]
     public void Construct(IControllerButtonHintService service)
@@ -43,6 +44,8 @@ public sealed class ControllerButtonHintView : MonoBehaviour
         if (_subscribed || _service == null)
             return;
         _service.Changed += OnHintChanged;
+        SparrowControllerModels.ModelChanged += OnModelChanged;
+        if (_profiles == null) _profiles = Resources.Load<ControllerButtonHintProfiles>("ControllerButtonHintProfiles");
         _tracking = isTrackedAction != null ? isTrackedAction.action : null;
         _buttonAction = buttonAction != null ? buttonAction.action : null;
         if (_tracking != null)
@@ -64,6 +67,7 @@ public sealed class ControllerButtonHintView : MonoBehaviour
         if (_subscribed)
         {
             _service.Changed -= OnHintChanged;
+            SparrowControllerModels.ModelChanged -= OnModelChanged;
             if (_tracking != null)
             {
                 _tracking.performed -= OnTrackingChanged;
@@ -82,6 +86,10 @@ public sealed class ControllerButtonHintView : MonoBehaviour
     }
 
     private void OnHintChanged(ControllerButtonHintId _) => Refresh();
+    private void OnModelChanged(Transform loader)
+    {
+        if (loader == transform && _showing) BindVisual();
+    }
     private void OnTrackingChanged(InputAction.CallbackContext _) => Refresh();
     private void OnButtonChanged(InputAction.CallbackContext _) => UpdatePhysicalPress();
     private void UpdatePhysicalPress()
@@ -157,24 +165,27 @@ public sealed class ControllerButtonHintView : MonoBehaviour
     {
         if (visual == null)
             return;
-        // A single-mesh system model has no movable button. Hide safely rather
-        // than inventing a press at a detached fallback position.
-        visual.Bind(FindBone(transform, buttonBoneName));
-        UpdatePhysicalPress();
-    }
-
-    private static Transform FindBone(Transform root, string name)
-    {
-        for (int i = 0; i < root.childCount; i++)
+        // The visible skin may be a nested cosmetic model; hidden SDK bones
+        // must never receive the surface of another controller geometry.
+        var skins = GetComponentsInChildren<SkinnedMeshRenderer>(false);
+        foreach (var skin in skins)
         {
-            var child = root.GetChild(i);
-            if (child.name == name)
-                return child;
-            var found = FindBone(child, name);
-            if (found != null)
-                return found;
+            if (!skin.enabled) continue;
+            string boneName = buttonBoneName;
+            var bone = System.Array.Find(skin.bones, b => b != null && b.name == boneName);
+            if (bone == null)
+            {
+                boneName = buttonBoneName.Replace("SkinR", "SkinL");
+                bone = System.Array.Find(skin.bones, b => b != null && b.name == boneName);
+            }
+            if (bone != null && _profiles != null && _profiles.TryGet(skin.sharedMesh, boneName, out var mesh))
+            {
+                visual.Bind(bone, mesh);
+                UpdatePhysicalPress();
+                return;
+            }
         }
-        return null;
+        visual.Unbind();
     }
 
     private void StopPulse()

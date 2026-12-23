@@ -8,7 +8,7 @@ using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using Zenject;
 
-public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
+public class Clean_AssemblySystem : IInitializable, IAssemblyQuery, IDisposable
 {
     private readonly IEventBus _eventBus;
     private readonly IAppLogger _logger;
@@ -30,6 +30,10 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
     private readonly Dictionary<string, DroneMetadata> _dronesMetadata = new();
     // drone computed
     private readonly Dictionary<string, DroneComputedState> _droneComputed = new();
+
+    private readonly List<ElectricalWire> _electricalWires = new();
+    private IDisposable _electricalWireSubscription;
+    public IReadOnlyList<ElectricalWire> ElectricalWires => _electricalWires;
 
     private UndoRedoService _undoRedo;
     private DiContainer _container;
@@ -75,12 +79,13 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
 
         _undoRedo = new UndoRedoService(
                    capture: BuildSaveData,
-                   restore: LoadSaveData);
+                   restore: async data => await InternalLoad(data, true, true));
 
         _undoRedo.Initialize();
 
         
         SubscribesForSnapshots();
+        _electricalWireSubscription = _eventBus.Subscribe<ElectricalWireRequest>(OnElectricalWireRequested);
 
         Debug.Log($"---------Application.persistentDataPath {Application.persistentDataPath}");
     }
@@ -122,6 +127,63 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
 
     }
 
+
+    public bool CanWirePart(string id) =>
+        !string.IsNullOrEmpty(id) && _parts.TryGetValue(id, out var part) &&
+        part.isLoaded && ElectricalWire.Supports(part.Type) &&
+        _viewRegistry.TryGet(id, out var view) && view.isActiveAndEnabled && !view.IsInPreflightPresentation;
+
+    public bool HasElectricalWire(string first, string second)
+    {
+        foreach (var wire in _electricalWires)
+            if (wire.Connects(first, second)) return true;
+        return false;
+    }
+
+    private void OnElectricalWireRequested(ElectricalWireRequest request)
+    {
+        var first = request.FirstPartId;
+        var second = request.SecondPartId;
+        if (request.Disconnect)
+        {
+            if (_electricalWires.RemoveAll(wire => wire.Connects(first, second)) == 0) return;
+        }
+        else
+        {
+            if (first == second || !CanWirePart(first) || !CanWirePart(second) ||
+                HasElectricalWire(first, second)) return;
+            _electricalWires.Add(new ElectricalWire(first, second, request.FirstPortId, request.SecondPortId));
+        }
+
+        _userActivity.NotifyActivity();
+        _undoRedo.Record();
+        _eventBus.Publish(new ElectricalWiringChangedEvent());
+    }
+
+    private void CopyElectricalWires(AssemblySaveData result)
+    {
+        if (_electricalWires.Count == 0) return;
+        var savedParts = new HashSet<string>();
+        foreach (var part in result.Parts) savedParts.Add(part.InstanceId);
+        foreach (var wire in _electricalWires)
+            if (savedParts.Contains(wire.A.PartId) && savedParts.Contains(wire.B.PartId))
+                result.Wires.Add(wire);
+    }
+
+    private void RestoreElectricalWires(AssemblySaveData data, Dictionary<string, PartDomainState> loaded)
+    {
+        if (data.Wires == null) return;
+        foreach (var wire in data.Wires)
+        {
+            var a = wire.A.PartId;
+            var b = wire.B.PartId;
+            if (a == b || string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b) ||
+                !loaded.TryGetValue(a, out var first) || !loaded.TryGetValue(b, out var second) ||
+                !ElectricalWire.Supports(first.Type) || !ElectricalWire.Supports(second.Type) ||
+                HasElectricalWire(a, b)) continue;
+            _electricalWires.Add(wire);
+        }
+    }
 
     public void Undo()
     {
@@ -188,19 +250,11 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
         var parentId = mount.Owner.InstanceId;
         state.AttachToMount(parentId, mount.MountId, isZone);
         part.AttachTo(mount.transform);
-        if (state.Type == PartType.PropellerCover && !isZone)
-            part.transform.localRotation = Quaternion.AngleAxis(state.PropellerCoverYaw, Vector3.up);
-        if (state.HasBodyCustomization)
+        var targetPose = localPose ?? GetCustomizedMountPose(state, mount);
+        if (targetPose.HasValue)
         {
-            part.transform.localPosition = state.BodyCustomization.Offset;
-            part.transform.localRotation = Quaternion.Euler(state.BodyCustomization.EulerAngles);
-        }
-        if (ArmCoverScaleService.IsCover(state.Type) && !isZone && GetPartDomainState(parentId).Type == PartType.Arm)
-            part.transform.localPosition = new Vector3(state.ArmCoverOffset, 0, 0);
-        if (localPose.HasValue)
-        {
-            part.transform.localPosition = localPose.Value.position;
-            part.transform.localRotation = localPose.Value.rotation;
+            part.transform.localPosition = targetPose.Value.position;
+            part.transform.localRotation = targetPose.Value.rotation;
         }
         if (state.Type == PartType.TopPlate)
             part.RefreshPlateStandoffs();
@@ -220,6 +274,21 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
             });
         _eventBus.Publish(new AssemblyChangedEvent { Timestamp = now });
         _userActivity.NotifyActivity();
+    }
+
+    internal Pose? GetCustomizedSocketPose(string instanceId, SocketView socket) =>
+        TryGetPartDomainState(instanceId, out var state) ? GetCustomizedMountPose(state, socket) : null;
+
+    private Pose? GetCustomizedMountPose(PartDomainState state, MountPoint mount)
+    {
+        if (state.HasBodyCustomization)
+            return new Pose(state.BodyCustomization.Offset, Quaternion.Euler(state.BodyCustomization.EulerAngles));
+        if (mount is not SocketView) return null;
+        if (state.Type == PartType.PropellerCover)
+            return new Pose(Vector3.zero, Quaternion.AngleAxis(state.PropellerCoverYaw, Vector3.up));
+        if (ArmCoverScaleService.IsCover(state.Type) && GetPartDomainState(mount.Owner.InstanceId).Type == PartType.Arm)
+            return new Pose(new Vector3(state.ArmCoverOffset, 0, 0), Quaternion.identity);
+        return null;
     }
 
     internal bool TryFindMountingZone(DronePartView part, out MountingZoneView bestZone,
@@ -300,28 +369,38 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
 
     private void OnDetachRequested(PartSocketDetachRequest request)
     {
-        Debug.Log($"OnDetachRequested {this}");
+        if (!TryGetPartDomainState(request.PartInstanceId, out var partDomain) ||
+            partDomain.LifecycleState != PartLifecycleState.Installed ||
+            !_viewRegistry.TryGet(partDomain.InstanceId, out var partView)) return;
 
-        var partDomain = GetPartDomainState(request.PartInstanceId);
-        Debug.Log($"Detach partDomain {partDomain}");
-
-
-        _viewRegistry.TryGet(partDomain.InstanceId, out var partView);
-        Debug.Log($"Detach partView {partView}");
-
-        
-
+        bool wiringChanged = DisconnectDetachedPart(partView);
         partDomain.Detach();
         partView.Detach();
 
         // Пересчитываем дроны
         RebuildDrones();
+        if (wiringChanged)
+        {
+            _undoRedo.Record();
+            _eventBus.Publish(new ElectricalWiringChangedEvent());
+        }
 
         _eventBus.Publish(new PartSocketDetachedEvent() { Timestamp = DateTime.Now, Position = partView.transform.position });
 
         _userActivity.NotifyActivity(); // регистрация активности пользователя (для системы подсказок)
 
         //_eventBus.Publish(new AssemblyChangedEvent { Timestamp = DateTime.Now });  // для Снапшота
+    }
+
+    private bool DisconnectDetachedPart(DronePartView part)
+    {
+        if (_electricalWires.Count == 0) return false;
+        var detached = new HashSet<string>();
+        foreach (var child in part.GetComponentsInChildren<DronePartView>(true))
+            detached.Add(child.InstanceId);
+        return _electricalWires.RemoveAll(wire =>
+            wire.OtherPart(part.InstanceId) != null ||
+            detached.Contains(wire.A.PartId) != detached.Contains(wire.B.PartId)) > 0;
     }
 
 
@@ -444,7 +523,7 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
 
     public void Dispose()
     {
-       // _eventBus.Unsubscribe<Clean_CreatePartRequestEvent>(OnCreateRequested);
+        _electricalWireSubscription?.Dispose();
     }
 
 
@@ -954,6 +1033,7 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
                 var name = view.name;
 
                 _parts.Remove(childId);
+                _electricalWires.RemoveAll(wire => wire.OtherPart(childId) != null);
                 _logger.Log($"DDDDDDDDDDD RealDeleted {name} Domain");
 
                
@@ -1128,6 +1208,7 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
             result.Parts.Add(data);
         }
 
+        CopyElectricalWires(result);
         return result;
     }
 
@@ -1154,6 +1235,7 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
             result.Parts.Add(data);
         }
 
+        CopyElectricalWires(result);
         return result;
     }
 
@@ -1207,6 +1289,7 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
     public async System.Threading.Tasks.Task RestoreProjectAsync(AssemblySaveData data)
     {
         await InternalLoad(data, true, true);
+        _undoRedo.Initialize();
     }
 
     /// <summary>
@@ -1291,6 +1374,8 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
 
         ApplyState(saveData, views);
         RerootLegacyAssemblies(domains, views);
+        RestoreElectricalWires(saveData, domains);
+        _eventBus.Publish(new ElectricalWiringChangedEvent());
         foreach (var domain in domains.Values)
         {
             if (domain.Type == PartType.TopPlate)
@@ -1344,6 +1429,7 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery
         _viewRegistry.Clear();
         _mountingZonesByType.Clear();
         _parts.Clear();
+        _electricalWires.Clear();
         RebuildDrones();
     }
 

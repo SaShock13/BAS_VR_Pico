@@ -18,6 +18,7 @@ public class StartMenu : MonoBehaviour
     [SerializeField] private Button[] savedRows;
     [SerializeField] private TMP_Text statusText;
     [SerializeField] private GameObject mainWindow, newWindow, loadWindow, settingsWindow, aboutWindow;
+    [SerializeField] private GameObject tutorialWindow;
     [SerializeField] private Button[] navigationButtons;
     private IEventBus _eventBus;
     private IDisposable _subscription, _listSubscription;
@@ -60,6 +61,7 @@ public class StartMenu : MonoBehaviour
     public void OpenSaves() { if (!_loading) { ShowWindow(loadWindow); Refresh(); } }
     public void OpenSettings() { if (!_loading) ShowWindow(settingsWindow); }
     public void OpenAbout() { if (!_loading) ShowWindow(aboutWindow); }
+    public void OpenTutorials() { if (!_loading) ShowWindow(tutorialWindow); }
     public void CloseWindow() { if (!_loading) ShowWindow(mainWindow); }
     public void AcceptSettings() { CloseWindow(); }
     public void Quit() { if (!_loading) quitGame.Request(); }
@@ -67,6 +69,7 @@ public class StartMenu : MonoBehaviour
     {
         foreach (var panel in new[] { mainWindow, newWindow, loadWindow, settingsWindow, aboutWindow })
             panel.SetActive(panel == window);
+        if (tutorialWindow != null) tutorialWindow.SetActive(window == tutorialWindow);
         statusText.text = string.Empty;
     }
     private void Refresh() { if (!_loading) _eventBus.Publish(new AssemblyProjectRequest { Operation = "list" }); }

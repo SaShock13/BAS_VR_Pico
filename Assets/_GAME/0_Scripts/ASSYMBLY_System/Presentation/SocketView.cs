@@ -256,11 +256,12 @@ public class SocketView : MountPoint
                 _hoveredPart.InstanceId,
                 this);
 
-        if (_assemblySystem.TryGetPartDomainState(part.InstanceId, out var state) &&
-            state.Type == PartType.PropellerCover)
+        var localPose = _assemblySystem.GetCustomizedSocketPose(part.InstanceId, this);
+        if (localPose.HasValue)
         {
-            var rotation = _previewAnchor.rotation * Quaternion.AngleAxis(state.PropellerCoverYaw, Vector3.up);
-            _previewSystem.ShowPreview(part, new Pose(_previewAnchor.position, rotation), _isValidHover);
+            var pose = localPose.Value;
+            _previewSystem.ShowPreview(part, new Pose(transform.TransformPoint(pose.position),
+                transform.rotation * pose.rotation), _isValidHover);
         }
         else _previewSystem.ShowPreview(part, _previewAnchor, _isValidHover);
         _previewSystem.SetVisible(!part.HasZoneCandidate);

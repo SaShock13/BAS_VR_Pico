@@ -13,6 +13,7 @@ public class UIInstaller : MonoInstaller
         Container.BindInterfacesTo<MissionFeedbackService>().AsSingle();
         Container.Bind<IHintService>().To<HintService>().AsSingle();
         Container.BindInterfacesTo<ControllerButtonHintService>().AsSingle();
+        Container.BindInterfacesAndSelfTo<MenuButtonHintService>().AsSingle();
 
         Container.BindInterfacesTo<HintScenarioController>()
         .AsSingle();

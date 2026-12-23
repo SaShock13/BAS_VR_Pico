@@ -41,12 +41,14 @@ public static class ControllerButtonHintBindingsBuilder
 
     [MenuItem("Tools/BAS VR/Build Controller Button Hint Bindings")]
     public static void BuildCurrentScene()
+        => BuildScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
+
+    public static void BuildScene(UnityEngine.SceneManagement.Scene scene)
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode)
             throw new InvalidOperationException("Build controller bindings outside Play Mode.");
         var menu = Resources.FindObjectsOfTypeAll<LeftHandMenu>()
-            .Single(m => m.gameObject.scene.IsValid() && m.gameObject.scene.isLoaded);
-        var scene = menu.gameObject.scene;
+            .Single(m => m.gameObject.scene == scene);
         var loaders = Resources.FindObjectsOfTypeAll<MonoBehaviour>()
             .Where(m => m != null && m.gameObject.scene == scene && m.GetType().Name == "PXR_ControllerLoader")
             .ToArray();
@@ -126,16 +128,19 @@ public static class ControllerButtonHintBindingsBuilder
         AssetDatabase.SaveAssets();
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
-        ValidateCurrentScene();
+        ValidateScene(scene);
     }
 
     [MenuItem("Tools/BAS VR/Validate Controller Button Hint Bindings")]
     public static void ValidateCurrentScene()
+        => ValidateScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
+
+    public static void ValidateScene(UnityEngine.SceneManagement.Scene scene)
     {
         if (Bindings.Length != Enum.GetValues(typeof(ControllerButtonHintId)).Length - 1
             || Bindings.Select(b => b.Id).Distinct().Count() != Bindings.Length)
             throw new InvalidOperationException("Every non-None controller hint must have exactly one binding.");
-        var menu = Resources.FindObjectsOfTypeAll<LeftHandMenu>().Single(m => m.gameObject.scene.IsValid());
+        var menu = Resources.FindObjectsOfTypeAll<LeftHandMenu>().Single(m => m.gameObject.scene == scene);
         var views = Resources.FindObjectsOfTypeAll<ControllerButtonHintView>()
             .Where(v => v.gameObject.scene == menu.gameObject.scene).ToArray();
         foreach (var binding in Bindings)

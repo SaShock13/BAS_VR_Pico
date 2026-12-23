@@ -1,0 +1,455 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-8025973734849881290
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab30afe7c26aa274cb086149e7012595, type: 3}
+  m_Name: Forward
+  m_EditorClassIdentifier: Assembly-CSharp::FlightTutorialStepData
+  ControllerButtonAction: {fileID: 11400000, guid: a0c25aa532919b94eac4549c23d4529c, type: 2}
+  MenuButtonHints: []
+  legacyControllerButtonHint: 0
+  ObjectiveNotificationDuration: 10
+  CompletionMessage: 
+  PlayCompletionSound: 0
+  CompletionSound: 7
+  CompletionNotificationDuration: 0
+  Action: 6
+  Description: "\u041F\u0440\u0430\u0432\u044B\u0439 \u0441\u0442\u0438\u043A \u0443\u043F\u0440\u0430\u0432\u043B\u044F\u0435\u0442
+    \u043D\u0430\u043A\u043B\u043E\u043D\u043E\u043C. \u041E\u0442\u043A\u043B\u043E\u043D\u0438
+    \u0435\u0433\u043E \u0432\u043F\u0435\u0440\u0451\u0434 \u0438 \u043F\u0440\u043E\u043B\u0435\u0442\u0430\u0439
+    \u0432\u043F\u0435\u0440\u0451\u0434 \u0445\u043E\u0442\u044F \u0431\u044B 1
+    \u043C\u0435\u0442\u0440 \u043E\u0442\u043D\u043E\u0441\u0438\u0442\u0435\u043B\u044C\u043D\u043E
+    \u043D\u043E\u0441\u0430 \u0434\u0440\u043E\u043D\u0430. \u041B\u0435\u0432\u044B\u043C
+    \u0441\u0442\u0438\u043A\u043E\u043C \u043F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0439
+    \u0432\u044B\u0441\u043E\u0442\u0443."
+  MessageDuration: 36
+  TargetAltitude: 5
+  Distance: 1
+  TurnDegrees: 20
+--- !u!114 &-7949047779815798372
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab30afe7c26aa274cb086149e7012595, type: 3}
+  m_Name: StartMotors
+  m_EditorClassIdentifier: Assembly-CSharp::FlightTutorialStepData
+  ControllerButtonAction: {fileID: 8743393784135371996}
+  MenuButtonHints: []
+  legacyControllerButtonHint: 0
+  ObjectiveNotificationDuration: 10
+  CompletionMessage: 
+  PlayCompletionSound: 0
+  CompletionSound: 7
+  CompletionNotificationDuration: 0
+  Action: 1
+  Description: "\u0414\u043B\u044F \u043D\u0430\u0447\u0430\u043B\u0430 \u0437\u0430\u043F\u0443\u0441\u0442\u0438
+    \u043C\u043E\u0442\u043E\u0440\u044B: \u043E\u0434\u043D\u043E\u0432\u0440\u0435\u043C\u0435\u043D\u043D\u043E
+    \u043D\u0430\u0436\u043C\u0438 \u043B\u0435\u0432\u044B\u0439 \u0438 \u043F\u0440\u0430\u0432\u044B\u0439
+    Trigger \u2014 \u043E\u0431\u0430 \u0442\u0440\u0438\u0433\u0433\u0435\u0440\u0430
+    \u043F\u043E\u0434 \u0443\u043A\u0430\u0437\u0430\u0442\u0435\u043B\u044C\u043D\u044B\u043C\u0438
+    \u043F\u0430\u043B\u044C\u0446\u0430\u043C\u0438. \u0415\u0441\u043B\u0438 \u043C\u043E\u0442\u043E\u0440\u044B
+    \u0443\u0436\u0435 \u0440\u0430\u0431\u043E\u0442\u0430\u044E\u0442, \u043F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u043C."
+  MessageDuration: 36
+  TargetAltitude: 5
+  Distance: 1
+  TurnDegrees: 20
+--- !u!114 &-7123943880566027554
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc1515ab76e54f068e2f2207940fab32, type: 3}
+  m_Name: RightThumbstickTutorialHint
+  m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.InputActionReference
+  m_Asset: {fileID: -944628639613478452, guid: b53d95ddeb43f394d8a5613f9eef2495, type: 3}
+  m_ActionId: 3e530333-9a48-4eaa-8c34-5ae01516769e
+--- !u!114 &-6766419017350024919
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab30afe7c26aa274cb086149e7012595, type: 3}
+  m_Name: Right
+  m_EditorClassIdentifier: Assembly-CSharp::FlightTutorialStepData
+  ControllerButtonAction: {fileID: 11400000, guid: a0c25aa532919b94eac4549c23d4529c, type: 2}
+  MenuButtonHints: []
+  legacyControllerButtonHint: 0
+  ObjectiveNotificationDuration: 10
+  CompletionMessage: 
+  PlayCompletionSound: 0
+  CompletionSound: 7
+  CompletionNotificationDuration: 0
+  Action: 9
+  Description: "\u041E\u0442\u043A\u043B\u043E\u043D\u0438 \u043F\u0440\u0430\u0432\u044B\u0439
+    \u0441\u0442\u0438\u043A \u0432\u043F\u0440\u0430\u0432\u043E \u0438 \u0441\u043C\u0435\u0441\u0442\u0438
+    \u0434\u0440\u043E\u043D \u0432\u043F\u0440\u0430\u0432\u043E \u0445\u043E\u0442\u044F
+    \u0431\u044B \u043D\u0430 1 \u043C\u0435\u0442\u0440. \u041E\u0442\u043B\u0438\u0447\u043D\u043E,
+    \u0442\u044B \u043E\u0441\u0432\u043E\u0438\u043B \u0432\u0441\u0435 \u043D\u0430\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u044F
+    \u0441\u0442\u0438\u043A\u043E\u0432!"
+  MessageDuration: 36
+  TargetAltitude: 5
+  Distance: 1
+  TurnDegrees: 20
+--- !u!114 &-5773447002868121392
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab30afe7c26aa274cb086149e7012595, type: 3}
+  m_Name: YawLeft
+  m_EditorClassIdentifier: Assembly-CSharp::FlightTutorialStepData
+  ControllerButtonAction: {fileID: 11400000, guid: 85bb2ce5c30c823449ed05fcd694acdb, type: 2}
+  MenuButtonHints: []
+  legacyControllerButtonHint: 0
+  ObjectiveNotificationDuration: 10
+  CompletionMessage: 
+  PlayCompletionSound: 0
+  CompletionSound: 7
+  CompletionNotificationDuration: 0
+  Action: 4
+  Description: "\u041E\u0442\u043A\u043B\u043E\u043D\u0438 \u043B\u0435\u0432\u044B\u0439
+    \u0441\u0442\u0438\u043A \u0432\u043B\u0435\u0432\u043E \u0438 \u0440\u0430\u0437\u0432\u0435\u0440\u043D\u0438
+    \u0434\u0440\u043E\u043D \u0432\u043B\u0435\u0432\u043E \u043D\u0430 20\xB0.
+    \u042D\u0442\u043E \u043F\u043E\u0432\u043E\u0440\u043E\u0442 \u0432\u043E\u043A\u0440\u0443\u0433
+    \u0432\u0435\u0440\u0442\u0438\u043A\u0430\u043B\u044C\u043D\u043E\u0439 \u043E\u0441\u0438.
+    \u0422\u044F\u0433\u0443 \u043F\u0440\u043E\u0434\u043E\u043B\u0436\u0430\u0439
+    \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u0438\u0440\u043E\u0432\u0430\u0442\u044C
+    \u0442\u0435\u043C \u0436\u0435 \u0441\u0442\u0438\u043A\u043E\u043C."
+  MessageDuration: 36
+  TargetAltitude: 5
+  Distance: 1
+  TurnDegrees: 20
+--- !u!114 &-2638415663284423309
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab30afe7c26aa274cb086149e7012595, type: 3}
+  m_Name: Left
+  m_EditorClassIdentifier: Assembly-CSharp::FlightTutorialStepData
+  ControllerButtonAction: {fileID: 11400000, guid: a0c25aa532919b94eac4549c23d4529c, type: 2}
+  MenuButtonHints: []
+  legacyControllerButtonHint: 0
+  ObjectiveNotificationDuration: 10
+  CompletionMessage: 
+  PlayCompletionSound: 0
+  CompletionSound: 7
+  CompletionNotificationDuration: 0
+  Action: 8
+  Description: "\u041E\u0442\u043A\u043B\u043E\u043D\u0438 \u043F\u0440\u0430\u0432\u044B\u0439
+    \u0441\u0442\u0438\u043A \u0432\u043B\u0435\u0432\u043E \u0438 \u0441\u043C\u0435\u0441\u0442\u0438
+    \u0434\u0440\u043E\u043D \u0432\u043B\u0435\u0432\u043E \u0445\u043E\u0442\u044F
+    \u0431\u044B \u043D\u0430 1 \u043C\u0435\u0442\u0440 \u043E\u0442\u043D\u043E\u0441\u0438\u0442\u0435\u043B\u044C\u043D\u043E
+    \u0435\u0433\u043E \u043D\u043E\u0441\u0430. \u042D\u0442\u043E \u0431\u043E\u043A\u043E\u0432\u043E\u0435
+    \u0434\u0432\u0438\u0436\u0435\u043D\u0438\u0435, \u0430 \u043D\u0435 \u0440\u0430\u0437\u0432\u043E\u0440\u043E\u0442."
+  MessageDuration: 36
+  TargetAltitude: 5
+  Distance: 1
+  TurnDegrees: 20
+--- !u!114 &-2134355925357904087
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab30afe7c26aa274cb086149e7012595, type: 3}
+  m_Name: ControlModes
+  m_EditorClassIdentifier: Assembly-CSharp::FlightTutorialStepData
+  ControllerButtonAction: {fileID: -7123943880566027554}
+  MenuButtonHints:
+  - Flight.Settings
+  - Flight.Modes
+  - Flight.Mode
+  legacyControllerButtonHint: 0
+  ObjectiveNotificationDuration: 35
+  CompletionMessage: 
+  PlayCompletionSound: 0
+  CompletionSound: 7
+  CompletionNotificationDuration: 0
+  Action: 0
+  Description: "\u041C\u044B \u043D\u0430\u0447\u0430\u043B\u0438 \u0432 \u0440\u0435\u0436\u0438\u043C\u0435
+    Angle \u2014 \u0443\u043F\u0440\u043E\u0449\u0451\u043D\u043D\u043E\u043C: \u0441\u0442\u0438\u043A
+    \u0437\u0430\u0434\u0430\u0451\u0442 \u043D\u0430\u043A\u043B\u043E\u043D, \u0443\u0433\u043E\u043B
+    \u043E\u0433\u0440\u0430\u043D\u0438\u0447\u0435\u043D, \u0430 \u043F\u0440\u0438
+    \u043E\u0442\u043F\u0443\u0441\u043A\u0430\u043D\u0438\u0438 \u0441\u0442\u0438\u043A\u0430
+    \u0434\u0440\u043E\u043D \u0432\u044B\u0440\u0430\u0432\u043D\u0438\u0432\u0430\u0435\u0442\u0441\u044F.
+    \u0412\u044B\u0441\u043E\u0442\u0443 \u0438 \u0441\u043A\u043E\u0440\u043E\u0441\u0442\u044C
+    \u0432\u0441\u0451 \u0440\u0430\u0432\u043D\u043E \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u0438\u0440\u0443\u0435\u0448\u044C
+    \u0442\u044B.\n\nHorizon: \u0432\u044B\u0440\u0430\u0432\u043D\u0438\u0432\u0430\u043D\u0438\u0435
+    \u043E\u043A\u043E\u043B\u043E \u0446\u0435\u043D\u0442\u0440\u0430 \u0441\u0442\u0438\u043A\u0430,
+    \u043F\u0440\u0438 \u0441\u0438\u043B\u044C\u043D\u043E\u043C \u043E\u0442\u043A\u043B\u043E\u043D\u0435\u043D\u0438\u0438
+    \u2014 \u0431\u043E\u043B\u0435\u0435 \u0441\u0432\u043E\u0431\u043E\u0434\u043D\u043E\u0435
+    \u0432\u0440\u0430\u0449\u0435\u043D\u0438\u0435.\n\nAcro Trainer: \u0441\u0442\u0438\u043A
+    \u0437\u0430\u0434\u0430\u0451\u0442 \u0441\u043A\u043E\u0440\u043E\u0441\u0442\u044C
+    \u0432\u0440\u0430\u0449\u0435\u043D\u0438\u044F, \u043D\u043E \u0434\u0435\u0439\u0441\u0442\u0432\u0443\u0435\u0442
+    \u043E\u0433\u0440\u0430\u043D\u0438\u0447\u0435\u043D\u0438\u0435 \u043D\u0430\u043A\u043B\u043E\u043D\u0430.\n\nAcro:
+    \u0431\u0435\u0437 \u0430\u0432\u0442\u043E\u0432\u044B\u0440\u0430\u0432\u043D\u0438\u0432\u0430\u043D\u0438\u044F
+    \u0438 \u043E\u0433\u0440\u0430\u043D\u0438\u0447\u0435\u043D\u0438\u044F \u043D\u0430\u043A\u043B\u043E\u043D\u0430,
+    \u0434\u043B\u044F \u043E\u043F\u044B\u0442\u043D\u044B\u0445 \u043F\u0438\u043B\u043E\u0442\u043E\u0432.
+    \u0420\u0435\u0436\u0438\u043C \u0432\u044B\u0431\u0438\u0440\u0430\u0435\u0442\u0441\u044F
+    \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445 \xAB\u0420\u0435\u0436\u0438\u043C
+    \u043F\u043E\u043B\u0451\u0442\u0430\xBB \u0438\u043B\u0438 \u043D\u0430\u0436\u0430\u0442\u0438\u0435\u043C
+    \u043F\u0440\u0430\u0432\u043E\u0433\u043E \u0441\u0442\u0438\u043A\u0430."
+  MessageDuration: 36
+  TargetAltitude: 5
+  Distance: 1
+  TurnDegrees: 20
+--- !u!114 &-722416779597621245
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab30afe7c26aa274cb086149e7012595, type: 3}
+  m_Name: Welcome
+  m_EditorClassIdentifier: Assembly-CSharp::FlightTutorialStepData
+  ControllerButtonAction: {fileID: 0}
+  MenuButtonHints: []
+  legacyControllerButtonHint: 0
+  ObjectiveNotificationDuration: 10
+  CompletionMessage: 
+  PlayCompletionSound: 0
+  CompletionSound: 7
+  CompletionNotificationDuration: 0
+  Action: 0
+  Description: "\u041F\u0440\u0438\u0432\u0435\u0442\u0441\u0442\u0432\u0443\u044E
+    \u0442\u0435\u0431\u044F \u0432 \u043E\u0431\u0443\u0447\u0435\u043D\u0438\u0438
+    \u043F\u043E\u043B\u0451\u0442\u0443! \u041D\u0430\u0447\u043D\u0451\u043C \u0441
+    \u043E\u0441\u043D\u043E\u0432\u043D\u044B\u0445 \u0434\u0432\u0438\u0436\u0435\u043D\u0438\u0439
+    \u0434\u0440\u043E\u043D\u0430."
+  MessageDuration: 8
+  TargetAltitude: 5
+  Distance: 1
+  TurnDegrees: 20
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e34192c793fbf924e8256e3cb670dcc0, type: 3}
+  m_Name: FlightTutorial
+  m_EditorClassIdentifier: Assembly-CSharp::MissionDefinition
+  MissionId: FlightTutorial
+  MissionName: "\u041E\u0431\u0443\u0447\u0435\u043D\u0438\u0435 \u043F\u043E\u043B\u0451\u0442\u0443"
+  Briefing: 
+  BriefingNotificationDuration: 0
+  Requirements:
+    MinMotorCount: 0
+    MinPropellerCount: 0
+    RequireBattery: 0
+    RequireFrame: 0
+    RequireCamera: 0
+    MinFlightTimeMinutes: 0
+    MinThrustToWeightRatio: 0
+    MaxCenterOfMassOffset: 0
+    CheckCollisions: 0
+  Steps:
+  - {fileID: -722416779597621245}
+  - {fileID: -7949047779815798372}
+  - {fileID: 6712841264422662999}
+  - {fileID: 9220892116019718178}
+  - {fileID: -5773447002868121392}
+  - {fileID: 3098895475426860024}
+  - {fileID: -8025973734849881290}
+  - {fileID: 3860894688346253317}
+  - {fileID: -2638415663284423309}
+  - {fileID: -6766419017350024919}
+  - {fileID: -2134355925357904087}
+  FlightTimeLimit: 0
+  CompletionMessage: "\u041E\u0431\u0443\u0447\u0435\u043D\u0438\u0435 \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043D\u043E!
+    \u041F\u043E\u043F\u0440\u043E\u0431\u0443\u0439 \u043F\u043E\u043B\u0435\u0442\u0430\u0442\u044C
+    \u0441\u0430\u043C\u043E\u0441\u0442\u043E\u044F\u0442\u0435\u043B\u044C\u043D\u043E
+    \u0438\u043B\u0438 \u0443\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0439 Menu
+    \u043D\u0430 \u043B\u0435\u0432\u043E\u043C \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u043B\u0435\u0440\u0435
+    \u0438 \u0432\u044B\u0431\u0435\u0440\u0438 \xAB\u041C\u0438\u0441\u0441\u0438\u0438\xBB.
+    \u041F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u044C \u043E\u0431\u0443\u0447\u0435\u043D\u0438\u0435
+    \u0438 \u043E\u0442\u043A\u0440\u044B\u0442\u044C \u0442\u0435\u043A\u0441\u0442\u043E\u0432\u044B\u0435
+    \u043F\u043E\u0434\u0441\u043A\u0430\u0437\u043A\u0438 \u043C\u043E\u0436\u043D\u043E
+    \u0432 \u043F\u0443\u043D\u043A\u0442\u0435 \xAB\u041E\u0431\u0443\u0447\u0435\u043D\u0438\u0435\xBB.
+    \u041A\u043D\u043E\u043F\u043A\u0438 \u043C\u0435\u043D\u044E \u043D\u0430\u0436\u0438\u043C\u0430\u044E\u0442\u0441\u044F
+    \u043F\u0440\u0430\u0432\u044B\u043C Trigger."
+  PlayCompletionSound: 1
+  CompletionSound: 8
+  CompletionNotificationDuration: 14
+--- !u!114 &3098895475426860024
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab30afe7c26aa274cb086149e7012595, type: 3}
+  m_Name: YawRight
+  m_EditorClassIdentifier: Assembly-CSharp::FlightTutorialStepData
+  ControllerButtonAction: {fileID: 11400000, guid: 85bb2ce5c30c823449ed05fcd694acdb, type: 2}
+  MenuButtonHints: []
+  legacyControllerButtonHint: 0
+  ObjectiveNotificationDuration: 10
+  CompletionMessage: 
+  PlayCompletionSound: 0
+  CompletionSound: 7
+  CompletionNotificationDuration: 0
+  Action: 5
+  Description: "\u0422\u0435\u043F\u0435\u0440\u044C \u043E\u0442\u043A\u043B\u043E\u043D\u0438
+    \u043B\u0435\u0432\u044B\u0439 \u0441\u0442\u0438\u043A \u0432\u043F\u0440\u0430\u0432\u043E
+    \u0438 \u0440\u0430\u0437\u0432\u0435\u0440\u043D\u0438 \u0434\u0440\u043E\u043D
+    \u0432\u043F\u0440\u0430\u0432\u043E \u043D\u0430 20\xB0."
+  MessageDuration: 36
+  TargetAltitude: 5
+  Distance: 1
+  TurnDegrees: 20
+--- !u!114 &3860894688346253317
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab30afe7c26aa274cb086149e7012595, type: 3}
+  m_Name: Backward
+  m_EditorClassIdentifier: Assembly-CSharp::FlightTutorialStepData
+  ControllerButtonAction: {fileID: 11400000, guid: a0c25aa532919b94eac4549c23d4529c, type: 2}
+  MenuButtonHints: []
+  legacyControllerButtonHint: 0
+  ObjectiveNotificationDuration: 10
+  CompletionMessage: 
+  PlayCompletionSound: 0
+  CompletionSound: 7
+  CompletionNotificationDuration: 0
+  Action: 7
+  Description: "\u041E\u0442\u043A\u043B\u043E\u043D\u0438 \u043F\u0440\u0430\u0432\u044B\u0439
+    \u0441\u0442\u0438\u043A \u043D\u0430\u0437\u0430\u0434 \u0438 \u043F\u0440\u043E\u043B\u0435\u0442\u0430\u0439
+    \u043D\u0430\u0437\u0430\u0434 \u0445\u043E\u0442\u044F \u0431\u044B 1 \u043C\u0435\u0442\u0440.
+    \u041F\u043E\u0441\u043B\u0435 \u043C\u0430\u043D\u0451\u0432\u0440\u0430 \u043F\u043B\u0430\u0432\u043D\u043E
+    \u0432\u0435\u0440\u043D\u0438 \u0441\u0442\u0438\u043A \u043A \u0446\u0435\u043D\u0442\u0440\u0443."
+  MessageDuration: 36
+  TargetAltitude: 5
+  Distance: 1
+  TurnDegrees: 20
+--- !u!114 &6712841264422662999
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab30afe7c26aa274cb086149e7012595, type: 3}
+  m_Name: Altitude
+  m_EditorClassIdentifier: Assembly-CSharp::FlightTutorialStepData
+  ControllerButtonAction: {fileID: 11400000, guid: 85bb2ce5c30c823449ed05fcd694acdb, type: 2}
+  MenuButtonHints: []
+  legacyControllerButtonHint: 0
+  ObjectiveNotificationDuration: 16
+  CompletionMessage: 
+  PlayCompletionSound: 0
+  CompletionSound: 7
+  CompletionNotificationDuration: 0
+  Action: 2
+  Description: "\u041E\u0442\u043B\u0438\u0447\u043D\u043E! \u0422\u0435\u043F\u0435\u0440\u044C
+    \u043D\u0430\u0431\u0435\u0440\u0451\u043C \u0432\u044B\u0441\u043E\u0442\u0443
+    5 \u043C\u0435\u0442\u0440\u043E\u0432 \u043E\u0442 \u0442\u043E\u0447\u043A\u0438
+    \u0432\u0437\u043B\u0451\u0442\u0430. \u0421\u0442\u0438\u043A \u043D\u0430 \u043B\u0435\u0432\u043E\u043C
+    \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u043B\u0435\u0440\u0435 \u0432\u0432\u0435\u0440\u0445
+    \u0438 \u0432\u043D\u0438\u0437 \u043C\u0435\u043D\u044F\u0435\u0442 \u0442\u044F\u0433\u0443
+    \u043C\u043E\u0442\u043E\u0440\u043E\u0432: \u0434\u0440\u043E\u043D \u0432\u0437\u043B\u0435\u0442\u0430\u0435\u0442
+    \u0438 \u043E\u043F\u0443\u0441\u043A\u0430\u0435\u0442\u0441\u044F. \u0423\u0447\u0442\u0438:
+    \u0441\u043D\u0438\u0436\u0430\u0435\u0442\u0441\u044F \u043E\u043D \u043D\u0430\u043C\u043D\u043E\u0433\u043E
+    \u0431\u044B\u0441\u0442\u0440\u0435\u0435, \u043F\u043E\u044D\u0442\u043E\u043C\u0443
+    \u0443\u043F\u0440\u0430\u0432\u043B\u044F\u0439 \u0442\u044F\u0433\u043E\u0439
+    \u043F\u043B\u0430\u0432\u043D\u043E."
+  MessageDuration: 36
+  TargetAltitude: 5
+  Distance: 1
+  TurnDegrees: 20
+--- !u!114 &8743393784135371996
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc1515ab76e54f068e2f2207940fab32, type: 3}
+  m_Name: StartMotorsHint
+  m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.InputActionReference
+  m_Asset: {fileID: -944628639613478452, guid: c348712bda248c246b8c49b3db54643f, type: 3}
+  m_ActionId: 9459624e-d4cd-436d-8a95-701addab8782
+--- !u!114 &9220892116019718178
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab30afe7c26aa274cb086149e7012595, type: 3}
+  m_Name: Descend
+  m_EditorClassIdentifier: Assembly-CSharp::FlightTutorialStepData
+  ControllerButtonAction: {fileID: 11400000, guid: 85bb2ce5c30c823449ed05fcd694acdb, type: 2}
+  MenuButtonHints: []
+  legacyControllerButtonHint: 0
+  ObjectiveNotificationDuration: 10
+  CompletionMessage: 
+  PlayCompletionSound: 0
+  CompletionSound: 7
+  CompletionNotificationDuration: 0
+  Action: 3
+  Description: "\u0422\u0435\u043F\u0435\u0440\u044C \u043F\u043B\u0430\u0432\u043D\u043E
+    \u043E\u043F\u0443\u0441\u0442\u0438 \u043B\u0435\u0432\u044B\u0439 \u0441\u0442\u0438\u043A
+    \u0432\u043D\u0438\u0437 \u0438 \u0441\u043D\u0438\u0437\u044C\u0441\u044F \u043D\u0430
+    1 \u043C\u0435\u0442\u0440. \u041D\u0435 \u0443\u0431\u0438\u0440\u0430\u0439
+    \u0442\u044F\u0433\u0443 \u0440\u0435\u0437\u043A\u043E \u0438 \u0441\u043B\u0435\u0434\u0438
+    \u0437\u0430 \u0437\u0435\u043C\u043B\u0451\u0439. \u0417\u0430\u0442\u0435\u043C
+    \u0441\u043D\u043E\u0432\u0430 \u0434\u043E\u0431\u0430\u0432\u044C \u0442\u044F\u0433\u0443,
+    \u0447\u0442\u043E\u0431\u044B \u043F\u0440\u0435\u043A\u0440\u0430\u0442\u0438\u0442\u044C
+    \u0441\u043D\u0438\u0436\u0435\u043D\u0438\u0435."
+  MessageDuration: 36
+  TargetAltitude: 5
+  Distance: 1
+  TurnDegrees: 20

@@ -21,7 +21,7 @@ public class MenuPartCreationView : MonoBehaviour
     private IEventBus _eventBus;
 
     [Inject]
-    public void Construct(IEventBus eventBus)
+    public void Construct(IEventBus eventBus, MenuButtonHintService hints = null)
     {
         _eventBus = eventBus;
         if (entries == null) return;
@@ -31,6 +31,7 @@ public class MenuPartCreationView : MonoBehaviour
             var hover = entry.button.GetComponent<PartInfoPreviewHover>();
             if (hover == null) hover = entry.button.gameObject.AddComponent<PartInfoPreviewHover>();
             hover.Configure(entry.config, eventBus);
+            if (hints != null) MenuButtonHintView.Attach(entry.button, "Part." + entry.config.PartType, hints);
             if (entry.button.TryGetComponent<MenuTooltip>(out var tooltip)) tooltip.enabled = false;
         }
     }

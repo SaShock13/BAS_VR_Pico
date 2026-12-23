@@ -10,6 +10,7 @@ public sealed class AssemblyEnvironmentBootstrap : MonoBehaviour
     [SerializeField] private Transform playerRoot;
 
     private TaskCompletionSource<bool> _preparation;
+    public bool IsReady { get; private set; }
 
     private void Awake()
     {
@@ -67,6 +68,7 @@ public sealed class AssemblyEnvironmentBootstrap : MonoBehaviour
             AssemblyEnvironmentSession.EnvironmentId = entry.id;
             if (LightmapSettings.lightProbes != null && LightmapSettings.lightProbes.count > 0)
                 LightProbes.Tetrahedralize();
+            IsReady = true;
             _preparation?.TrySetResult(true);
         }
         catch (Exception exception)

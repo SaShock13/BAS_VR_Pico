@@ -19,6 +19,8 @@ public sealed class FlightMenuView : MonoBehaviour
     [SerializeField] private RectTransform _settingsPage;
     [SerializeField] private RectTransform _modePage;
     [SerializeField] private RectTransform _developerPage;
+    [SerializeField] private RectTransform _missionPage;
+    [SerializeField] private RectTransform _tutorialPage;
     [SerializeField] private Button developerButton, developerBackButton;
     [SerializeField] private Toggle acceleratedBatteryToggle;
     [SerializeField, Min(0f)] private float menuDistance = 1.45f;
@@ -138,6 +140,17 @@ public sealed class FlightMenuView : MonoBehaviour
         gameObject.SetActive(true);
     }
     public void ReturnToAssembly() => _bus.Publish(new ReturnToAssemblyRequest());
+    public void OpenMissions()
+    {
+        if (!_crashed && _missionPage != null) ShowPage(_missionPage);
+    }
+    public void CloseMissions() => ShowPage(null);
+    public void OpenTutorials() { if (!_crashed && _tutorialPage != null) ShowPage(_tutorialPage); }
+    public void CloseTutorials() => ShowPage(null);
+    public void StartTutorial()
+    {
+        OpenTutorials();
+    }
 
     private void PlaceInFrontOfCamera()
     {
@@ -233,6 +246,8 @@ public sealed class FlightMenuView : MonoBehaviour
         _hudPage.gameObject.SetActive(page == _hudPage);
         _modePage.gameObject.SetActive(page == _modePage);
         if (_developerPage != null) _developerPage.gameObject.SetActive(page == _developerPage);
+        if (_missionPage != null) _missionPage.gameObject.SetActive(page == _missionPage);
+        if (_tutorialPage != null) _tutorialPage.gameObject.SetActive(page == _tutorialPage);
     }
 
     private void ShowConfirmation(bool visible) => SetMainButtonsVisible(!visible);

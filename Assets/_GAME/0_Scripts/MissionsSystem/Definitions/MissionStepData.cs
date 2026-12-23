@@ -8,6 +8,10 @@ public abstract class MissionStepData : ScriptableObject
     [Tooltip("Highlight the XR controller button(s) bound to this action. Leave empty to disable.")]
     public InputActionReference ControllerButtonAction;
 
+    [Header("Menu button hints")]
+    [Tooltip("IDs of menu controls to blink during this step, including controls on panels opened later.")]
+    public string[] MenuButtonHints = System.Array.Empty<string>();
+
     [SerializeField, HideInInspector, FormerlySerializedAs("ControllerButtonHint")]
     private ControllerButtonHintId legacyControllerButtonHint;
 
@@ -26,4 +30,10 @@ public abstract class MissionStepData : ScriptableObject
 
     public abstract MissionStep CreateStep(
         SceneMissionBinder binder);
+
+    public string WithControllerNames(string description)
+    {
+        var names = ControllerButtonNames.Describe(ControllerButtonAction != null ? ControllerButtonAction.action : null);
+        return string.IsNullOrEmpty(names) ? description : description + "\nКонтроллер: " + names + ".";
+    }
 }

@@ -18,6 +18,7 @@ public sealed class SparrowControllerModels : MonoBehaviour
     private const string Preference = "ControllerAppearance";
     private static SparrowControllerCatalog catalog;
     public static event Action Changed;
+    public static event Action<Transform> ModelChanged;
     public static string Selected => PlayerPrefs.GetString(Preference, "standard");
     public static string Title => Current?.title ?? "Стандартные";
     private static Variant Current => catalog ? Array.Find(catalog.variants, option => option.id == Selected) : null;
@@ -72,6 +73,7 @@ public sealed class SparrowControllerModels : MonoBehaviour
 
     private void Restore()
     {
+        bool changed = model || hidden != null;
         if (stockAnimator) stockAnimator.cullingMode = previousCulling;
         stockAnimator = null;
         if (hidden != null)
@@ -82,6 +84,7 @@ public sealed class SparrowControllerModels : MonoBehaviour
         hidden = null;
         stock = null;
         links.Clear();
+        if (changed) ModelChanged?.Invoke(transform);
     }
 
     private void LateUpdate()
@@ -169,6 +172,7 @@ public sealed class SparrowControllerModels : MonoBehaviour
                 localPosition = target.localPosition, localRotation = target.localRotation
             });
         }
+        ModelChanged?.Invoke(transform);
         return true;
     }
 }

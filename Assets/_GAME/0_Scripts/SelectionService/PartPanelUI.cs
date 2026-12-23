@@ -50,6 +50,15 @@ public class PartPanelUI : MonoBehaviour
     private TMP_Text _detailsToggleLabel;
     private TMP_Text _description;
     private TMP_Text _characteristics;
+    private GameObject _wiringPage;
+    private TMP_Text _wiringText;
+    private Button _nextWire;
+    private Button _disconnectWire;
+    private IDisposable _wiringSubscription;
+    private readonly List<string> _connectedParts = new();
+    private int _wireIndex;
+    private IPartConfigRepository _partConfigs;
+    private MenuButtonHintView _appearanceHint;
     private readonly HashSet<MonoBehaviour> _customEditors = new();
 
     // Specialized editors share the existing properties area without subscription-order races.
@@ -63,7 +72,8 @@ public class PartPanelUI : MonoBehaviour
     [Inject]
     public void Construct(InspectorService inspector, PartTransformAdjustmentService partAdjustment,
         IVisualPresetRepository presetRepository, IMaterialRegistry materialsRepository,
-        IEventBus eventBus, Clean_AssemblySystem assembly, PartViewRegistry views)
+        IEventBus eventBus, Clean_AssemblySystem assembly, PartViewRegistry views,
+        IPartConfigRepository partConfigs)
     {
         _inspector = inspector;
         _partAdjustment = partAdjustment;
@@ -72,6 +82,7 @@ public class PartPanelUI : MonoBehaviour
         _eventBus = eventBus;
         _assembly = assembly;
         _views = views;
+        _partConfigs = partConfigs;
 
         var infoPanel = name.transform.parent;
         _appearance = infoPanel.Find("Appearance")?.gameObject;
@@ -80,9 +91,12 @@ public class PartPanelUI : MonoBehaviour
         if (_detailsToggle != null && _details != null && _appearance != null)
         {
             _detailsToggleLabel = _detailsToggle.GetComponentInChildren<TMP_Text>(true);
+            _appearanceHint = _detailsToggle.GetComponent<MenuButtonHintView>();
             _description = _details.transform.Find("Description").GetComponent<TMP_Text>();
             _characteristics = _details.transform.Find("Characteristics").GetComponent<TMP_Text>();
             _detailsToggle.onClick.AddListener(ToggleDetails);
+            CreateWiringPage();
+            _wiringSubscription = _eventBus.Subscribe<ElectricalWiringChangedEvent>(_ => RefreshWiring());
         }
 
         RefreshPresets();
@@ -112,6 +126,7 @@ public class PartPanelUI : MonoBehaviour
     private void OnDestroy()
     {
         if (_inspector == null) return;
+        _wiringSubscription?.Dispose();
         if (_detailsToggle != null) _detailsToggle.onClick.RemoveListener(ToggleDetails);
         _presetRepository.Changed -= RefreshPresets;
         _inspector.Updated -= OnUpdated;
@@ -264,7 +279,12 @@ public class PartPanelUI : MonoBehaviour
             _description.text = vm.Description;
             _characteristics.text = string.IsNullOrWhiteSpace(vm.Characteristics)
                 ? "Характеристики отсутствуют." : vm.Characteristics;
-            if (changedPart) ShowDetails(true);
+            if (changedPart)
+            {
+                _wireIndex = 0;
+                ShowDetails(true);
+            }
+            RefreshWiring();
         }
         material.text = vm.Material;
         colorButtonImage.color = vm.Color;
@@ -279,14 +299,96 @@ public class PartPanelUI : MonoBehaviour
             emptyState.SetActive(false);
     }
 
-    private void ToggleDetails() => ShowDetails(!_details.activeSelf);
+    private void ToggleDetails()
+    {
+        if (_details.activeSelf && SupportsWiring())
+        {
+            _details.SetActive(false);
+            _wiringPage.SetActive(true);
+            _detailsToggleLabel.text = "Внешний вид";
+            if (_appearanceHint != null) _appearanceHint.SetAvailable(true);
+            RefreshWiring();
+            return;
+        }
+        ShowDetails(_appearance.activeSelf);
+    }
+
+    private bool SupportsWiring() => _wiringPage != null && TryGetPart(out var part) &&
+        ElectricalWire.Supports(part.Type);
 
     private void ShowDetails(bool show)
     {
         _appearance.SetActive(!show);
         _details.SetActive(show);
-        _detailsToggleLabel.text = show ? "Внешний вид" : "О детали";
+        if (_appearanceHint != null) _appearanceHint.SetAvailable(show);
+        if (_wiringPage != null) _wiringPage.SetActive(false);
+        _detailsToggleLabel.text = show ? (SupportsWiring() ? "Подключения" : "Внешний вид") : "О детали";
         if (show) _colorPicker.gameObject.SetActive(false);
+    }
+
+    private void CreateWiringPage()
+    {
+        _wiringPage = Instantiate(_details, _details.transform.parent, false);
+        _wiringPage.name = "ElectricalConnections";
+        _wiringText = _wiringPage.transform.Find("Description").GetComponent<TMP_Text>();
+        _wiringText.richText = false;
+        _wiringPage.transform.Find("Characteristics").gameObject.SetActive(false);
+        _nextWire = MakeWiringButton("Следующее", -2.1f, () =>
+        {
+            if (_connectedParts.Count < 2) return;
+            _wireIndex = (_wireIndex + 1) % _connectedParts.Count;
+            RefreshWiring();
+        });
+        _disconnectWire = MakeWiringButton("Отсоединить", -3.8f, DisconnectShownWire);
+        _wiringPage.SetActive(false);
+    }
+
+    private Button MakeWiringButton(string title, float vertical, UnityEngine.Events.UnityAction action)
+    {
+        var button = Instantiate(_detailsToggle, _wiringPage.transform, false);
+        button.name = title;
+        var rect = (RectTransform)button.transform;
+        rect.anchoredPosition = new Vector2(10.2f, vertical);
+        button.GetComponentInChildren<TMP_Text>(true).text = title;
+        if (button.TryGetComponent<MenuTooltip>(out var tooltip)) tooltip.Configure(title);
+        button.onClick = new Button.ButtonClickedEvent();
+        button.onClick.AddListener(action);
+        return button;
+    }
+
+    private void RefreshWiring()
+    {
+        if (_wiringPage == null || !_wiringPage.activeSelf) return;
+        _connectedParts.Clear();
+        foreach (var wire in _assembly.ElectricalWires)
+        {
+            var other = wire.OtherPart(_selectedPartInstanceId);
+            if (other != null && _assembly.TryGetPartDomainState(other, out _))
+                _connectedParts.Add(other);
+        }
+
+        _wireIndex = Mathf.Clamp(_wireIndex, 0, Mathf.Max(0, _connectedParts.Count - 1));
+        _nextWire.gameObject.SetActive(_connectedParts.Count > 1);
+        _disconnectWire.gameObject.SetActive(_connectedParts.Count > 0);
+        _wiringText.text = "Нет подключений";
+        if (_connectedParts.Count == 0) return;
+
+        if (_assembly.TryGetPartDomainState(_connectedParts[_wireIndex], out var part))
+        {
+            var title = PartInfoText.Title(_partConfigs.Get(part.PartId));
+            _wiringText.text = $"Подключено к\n{title}\n{_wireIndex + 1} из {_connectedParts.Count}";
+        }
+    }
+
+    private void DisconnectShownWire()
+    {
+        if (_wireIndex >= _connectedParts.Count) return;
+        _eventBus.Publish(new ElectricalWireRequest
+        {
+            FirstPartId = _selectedPartInstanceId,
+            SecondPartId = _connectedParts[_wireIndex],
+            Disconnect = true
+        });
     }
 
     private void Hide()

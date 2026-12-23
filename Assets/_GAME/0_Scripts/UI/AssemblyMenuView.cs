@@ -1,5 +1,8 @@
+using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using Zenject;
 
 public class AssemblyMenuView : MonoBehaviour
 {
@@ -9,6 +12,40 @@ public class AssemblyMenuView : MonoBehaviour
     [SerializeField] private Button next;
     [SerializeField] private ObjectRowManager[] rows;
     private int selected;
+    private IDisposable _wireToolState;
+    private MenuButtonHintView[] _categoryHints;
+
+    [Inject]
+    private void AddWireButton(IEventBus bus, MenuButtonHintService hints)
+    {
+        _categoryHints = new MenuButtonHintView[categories.Length];
+        for (int i = 0; i < categories.Length; i++)
+        {
+            _categoryHints[i] = MenuButtonHintView.Attach(categories[i], "Category." + categories[i].name, hints);
+            _categoryHints[i].SetAvailable(i != selected);
+        }
+        if (next == null || next.transform.parent is not RectTransform menu) return;
+        var wire = Instantiate(next, menu, false);
+        wire.name = "Wire";
+        var rect = (RectTransform)wire.transform;
+        rect.anchorMin = rect.anchorMax = Vector2.one;
+        rect.anchoredPosition = new Vector2(-137, -49);
+        rect.sizeDelta = new Vector2(250, 72);
+        var label = wire.GetComponentInChildren<TMP_Text>(true);
+        var textRect = label.rectTransform;
+        textRect.anchorMin = Vector2.zero;
+        textRect.anchorMax = Vector2.one;
+        textRect.offsetMin = textRect.offsetMax = Vector2.zero;
+        label.text = "Провод";
+        if (wire.TryGetComponent<MenuTooltip>(out var tooltip))
+            tooltip.Configure("Взять универсальный провод или отменить подключение.");
+        wire.onClick = new Button.ButtonClickedEvent();
+        wire.onClick.AddListener(() => bus.Publish(new ToggleElectricalWireToolRequest()));
+        _wireToolState = bus.Subscribe<ElectricalWireToolChangedEvent>(state =>
+            label.text = state.Active ? "Отменить провод" : "Провод");
+    }
+
+    private void OnDestroy() => _wireToolState?.Dispose();
 
     private void Awake()
     {
@@ -26,6 +63,8 @@ public class AssemblyMenuView : MonoBehaviour
     {
         if (index < 0 || index >= categories.Length) return;
         selected = index;
+        if (_categoryHints != null)
+            for (int i = 0; i < _categoryHints.Length; i++) _categoryHints[i].SetAvailable(i != selected);
         for (int i = 0; i < groups.Length; i++) groups[i].SetActive(i == index);
         if (rows != null && index < rows.Length && rows[index] != null) rows[index].RefreshLayout();
     }

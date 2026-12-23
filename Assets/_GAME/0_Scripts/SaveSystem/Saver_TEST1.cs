@@ -10,6 +10,7 @@ public class Saver_TEST1 : MonoBehaviour
     private Clean_AssemblySystem _assembly;
     private INotificationService _notifications;
     private InputAction _save, _load;
+    private InputAction _undo, _redo;
     private bool _busy;
     private IDisposable _portalSubscription;
     [Inject]
@@ -26,14 +27,16 @@ public class Saver_TEST1 : MonoBehaviour
     {
         _save = new InputAction("Save active assembly", InputActionType.Button);
         _load = new InputAction("Reload active assembly", InputActionType.Button);
-        _save.AddBinding("<XRController>{LeftHand}/secondaryButton");
-        _load.AddBinding("<XRController>{RightHand}/secondaryButton");
+        _undo = new InputAction("Undo assembly edit", InputActionType.Button, "<XRController>{LeftHand}/secondaryButton");
+        _redo = new InputAction("Redo assembly edit", InputActionType.Button, "<XRController>{RightHand}/secondaryButton");
 #if UNITY_EDITOR
         _save.AddBinding("<Keyboard>/f5");
         _load.AddBinding("<Keyboard>/f9");
 #endif
         _save.performed += OnSave;
         _load.performed += OnLoad;
+        _undo.performed += _ => { if (!_busy) _assembly?.Undo(); };
+        _redo.performed += _ => { if (!_busy) _assembly?.Redo(); };
     }
     private async void Start()
     {
@@ -41,9 +44,9 @@ public class Saver_TEST1 : MonoBehaviour
         if (string.IsNullOrEmpty(AssemblyProjectSession.ActiveId)) return;
         await Restore();
     }
-    private void OnEnable() { _save.Enable(); _load.Enable(); }
-    private void OnDisable() { _save.Disable(); _load.Disable(); }
-    private void OnDestroy() { _portalSubscription?.Dispose(); _save.Dispose(); _load.Dispose(); }
+    private void OnEnable() { _save.Enable(); _load.Enable(); _undo.Enable(); _redo.Enable(); }
+    private void OnDisable() { _save.Disable(); _load.Disable(); _undo.Disable(); _redo.Disable(); }
+    private void OnDestroy() { _portalSubscription?.Dispose(); _save.Dispose(); _load.Dispose(); _undo.Dispose(); _redo.Dispose(); }
     private void OnSave(InputAction.CallbackContext _) { SaveActive(); }
     private void OnLoad(InputAction.CallbackContext _) { ReloadActive(); }
     public void SaveActive()

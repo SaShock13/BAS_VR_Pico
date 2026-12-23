@@ -11,16 +11,45 @@ public sealed class GraphicsSettingsPageView : MonoBehaviour
     [SerializeField] private float controllerChoiceY = -213f;
 
     private TMP_Text controllerLabel;
+    private Toggle wiringToggle;
 
     private void OnEnable()
     {
         if (!controllerLabel) AddControllerChoice();
+        if (!wiringToggle) AddWiringToggle();
         RefreshControllerChoice();
+        RefreshWiringToggle();
         SparrowControllerModels.Changed += RefreshControllerChoice;
+        DroneValidationSettings.Changed += RefreshWiringToggle;
         CloseGraphics();
     }
 
-    private void OnDisable() => SparrowControllerModels.Changed -= RefreshControllerChoice;
+    private void OnDisable()
+    {
+        SparrowControllerModels.Changed -= RefreshControllerChoice;
+        DroneValidationSettings.Changed -= RefreshWiringToggle;
+    }
+
+    private void AddWiringToggle()
+    {
+        if (!developerPage || !graphicsPage) return;
+        var template = graphicsPage.GetComponentInChildren<Toggle>(true);
+        if (!template) return;
+
+        wiringToggle = Instantiate(template, developerPage.transform, false);
+        wiringToggle.name = "WiringValidation";
+        var rect = (RectTransform)wiringToggle.transform;
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, .5f);
+        rect.anchoredPosition = new Vector2(0, -48);
+        wiringToggle.GetComponentInChildren<TMP_Text>(true).text = "Система проводки";
+        wiringToggle.onValueChanged = new Toggle.ToggleEvent();
+        wiringToggle.onValueChanged.AddListener(DroneValidationSettings.SetWiringValidation);
+    }
+
+    private void RefreshWiringToggle()
+    {
+        if (wiringToggle) wiringToggle.SetIsOnWithoutNotify(DroneValidationSettings.WiringValidation);
+    }
 
     private void AddControllerChoice()
     {

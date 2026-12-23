@@ -43,6 +43,10 @@ public sealed class DroneValidationStateService : IInitializable, IDisposable
             if (_presentation != null) _presentation.ReturnDrone();
         }));
         _subscriptions.Add(_bus.Subscribe<DronesRebuiltEvent>(_ => Invalidate()));
+        _subscriptions.Add(_bus.Subscribe<ElectricalWiringChangedEvent>(_ =>
+        {
+            if (DroneValidationSettings.CheckElectricalConnections) Invalidate();
+        }));
         _subscriptions.Add(_bus.Subscribe<AssemblyGeometryChangedEvent>(_ => Invalidate()));
         _subscriptions.Add(_bus.Subscribe<PartVisualChangedEvent>(_ => Invalidate()));
     }
@@ -56,9 +60,14 @@ public sealed class DroneValidationStateService : IInitializable, IDisposable
             _notifications.Warning("Не удалось проверить дрон. Выберите загруженный дрон и повторите валидацию.");
             return;
         }
-        _presentation = DronePreflightPresentation.Open(_assembly, request.DroneId, result, request.PresentationFont);
+        var droneId = request.DroneId;
+        _presentation = DronePreflightPresentation.Open(_assembly, droneId, result,
+            request.PresentationFont, () =>
+            {
+                if (result.IsReady && GetResult(droneId) == result)
+                    _bus.Publish(new ManualDroneValidationPassedEvent(droneId));
+            });
         if (_presentation == null) ShowValidationResult(result);
-        if (result.IsReady) _bus.Publish(new ManualDroneValidationPassedEvent(request.DroneId));
     }
 
     public bool MeetsMissionRequirements(string droneId, DroneRequirements requirements)

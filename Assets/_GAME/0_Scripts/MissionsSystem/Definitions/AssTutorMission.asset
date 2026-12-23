@@ -12,9 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0d4f3db6a97c24549af79f6c583a4034, type: 3}
   m_Name: InstallArms
   m_EditorClassIdentifier: Assembly-CSharp::AssemblyTutorialStepData
-  ControllerButtonAction: {fileID: 0}
+  ControllerButtonAction: {fileID: 11400000, guid: 4c1960f7e075526418967e3d7ed31099, type: 2}
+  MenuButtonHints:
+  - Category.Frame
+  - Part.Arm
   legacyControllerButtonHint: 0
-  ObjectiveNotificationDuration: 5
+  ObjectiveNotificationDuration: 12
   CompletionMessage: 
   PlayCompletionSound: 0
   CompletionSound: 7
@@ -23,7 +26,11 @@ MonoBehaviour:
   PartType: 12
   RequiredCount: 4
   Description: "\u0423\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0435 \u0447\u0435\u0442\u044B\u0440\u0435
-    \u043B\u0443\u0447\u0430 \u043D\u0430 \u043D\u0438\u0436\u043D\u044E\u044E \u043F\u043B\u0430\u0441\u0442\u0438\u043D\u0443."
+    \u043B\u0443\u0447\u0430 \u043D\u0430 \u043D\u0438\u0436\u043D\u044E\u044E \u043F\u043B\u0430\u0441\u0442\u0438\u043D\u0443.
+    \u0417\u0430\u0445\u0432\u0430\u0442\u0438 \u0434\u0435\u0442\u0430\u043B\u044C
+    \u043A\u043D\u043E\u043F\u043A\u043E\u0439 Grip (\u0431\u043E\u043A\u043E\u0432\u0430\u044F
+    \u043A\u043D\u043E\u043F\u043A\u0430) \u0438 \u043E\u0442\u043F\u0443\u0441\u0442\u0438
+    Grip \u0443 \u043A\u0440\u0435\u043F\u043B\u0435\u043D\u0438\u044F."
 --- !u!114 &-8246204707234554791
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -36,9 +43,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0d4f3db6a97c24549af79f6c583a4034, type: 3}
   m_Name: InstallBattery
   m_EditorClassIdentifier: Assembly-CSharp::AssemblyTutorialStepData
-  ControllerButtonAction: {fileID: 0}
+  ControllerButtonAction: {fileID: 11400000, guid: 4c1960f7e075526418967e3d7ed31099, type: 2}
+  MenuButtonHints:
+  - Category.Other
+  - Part.Battery
   legacyControllerButtonHint: 0
-  ObjectiveNotificationDuration: 5
+  ObjectiveNotificationDuration: 12
   CompletionMessage: 
   PlayCompletionSound: 0
   CompletionSound: 7
@@ -46,7 +56,11 @@ MonoBehaviour:
   Action: 1
   PartType: 6
   RequiredCount: 1
-  Description: "\u0423\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0435 \u0430\u043A\u043A\u0443\u043C\u0443\u043B\u044F\u0442\u043E\u0440."
+  Description: "\u0423\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0435 \u0430\u043A\u043A\u0443\u043C\u0443\u043B\u044F\u0442\u043E\u0440.
+    \u0417\u0430\u0445\u0432\u0430\u0442\u0438 \u0434\u0435\u0442\u0430\u043B\u044C
+    \u043A\u043D\u043E\u043F\u043A\u043E\u0439 Grip (\u0431\u043E\u043A\u043E\u0432\u0430\u044F
+    \u043A\u043D\u043E\u043F\u043A\u0430) \u0438 \u043E\u0442\u043F\u0443\u0441\u0442\u0438
+    Grip \u0443 \u043A\u0440\u0435\u043F\u043B\u0435\u043D\u0438\u044F."
 --- !u!114 &-6098199786622367111
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -59,9 +73,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0d4f3db6a97c24549af79f6c583a4034, type: 3}
   m_Name: InstallTopPlate
   m_EditorClassIdentifier: Assembly-CSharp::AssemblyTutorialStepData
-  ControllerButtonAction: {fileID: 0}
+  ControllerButtonAction: {fileID: 11400000, guid: 4c1960f7e075526418967e3d7ed31099, type: 2}
+  MenuButtonHints:
+  - Category.Frame
+  - Part.TopPlate
   legacyControllerButtonHint: 0
-  ObjectiveNotificationDuration: 5
+  ObjectiveNotificationDuration: 12
   CompletionMessage: 
   PlayCompletionSound: 0
   CompletionSound: 7
@@ -71,7 +88,10 @@ MonoBehaviour:
   RequiredCount: 1
   Description: "\u0423\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0435 \u0432\u0435\u0440\u0445\u043D\u044E\u044E
     \u043F\u043B\u0430\u0441\u0442\u0438\u043D\u0443 \u0441 \u0430\u043D\u0442\u0435\u043D\u043D\u043E\u0439
-    \u043D\u0430 \u0440\u0430\u043C\u0443."
+    \u043D\u0430 \u0440\u0430\u043C\u0443. \u0417\u0430\u0445\u0432\u0430\u0442\u0438
+    \u0434\u0435\u0442\u0430\u043B\u044C \u043A\u043D\u043E\u043F\u043A\u043E\u0439
+    Grip (\u0431\u043E\u043A\u043E\u0432\u0430\u044F \u043A\u043D\u043E\u043F\u043A\u0430)
+    \u0438 \u043E\u0442\u043F\u0443\u0441\u0442\u0438 Grip \u0443 \u043A\u0440\u0435\u043F\u043B\u0435\u043D\u0438\u044F."
 --- !u!114 &-3257882277074551977
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -84,9 +104,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0d4f3db6a97c24549af79f6c583a4034, type: 3}
   m_Name: InstallRadioReceiver
   m_EditorClassIdentifier: Assembly-CSharp::AssemblyTutorialStepData
-  ControllerButtonAction: {fileID: 0}
+  ControllerButtonAction: {fileID: 11400000, guid: 4c1960f7e075526418967e3d7ed31099, type: 2}
+  MenuButtonHints:
+  - Category.Other
+  - Part.RadioReceiver
   legacyControllerButtonHint: 0
-  ObjectiveNotificationDuration: 5
+  ObjectiveNotificationDuration: 12
   CompletionMessage: 
   PlayCompletionSound: 0
   CompletionSound: 7
@@ -96,7 +119,25 @@ MonoBehaviour:
   RequiredCount: 1
   Description: "\u0423\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0435 \u0440\u0430\u0434\u0438\u043E\u043F\u0440\u0438\u0451\u043C\u043D\u0438\u043A
     \u0432 \u0437\u043E\u043D\u0443 \u043A\u0440\u0435\u043F\u043B\u0435\u043D\u0438\u044F
-    \u043D\u0430 \u043D\u0438\u0436\u043D\u0435\u0439 \u043F\u043B\u0430\u0441\u0442\u0438\u043D\u0435."
+    \u043D\u0430 \u043D\u0438\u0436\u043D\u0435\u0439 \u043F\u043B\u0430\u0441\u0442\u0438\u043D\u0435.
+    \u0417\u0430\u0445\u0432\u0430\u0442\u0438 \u0434\u0435\u0442\u0430\u043B\u044C
+    \u043A\u043D\u043E\u043F\u043A\u043E\u0439 Grip (\u0431\u043E\u043A\u043E\u0432\u0430\u044F
+    \u043A\u043D\u043E\u043F\u043A\u0430) \u0438 \u043E\u0442\u043F\u0443\u0441\u0442\u0438
+    Grip \u0443 \u043A\u0440\u0435\u043F\u043B\u0435\u043D\u0438\u044F."
+--- !u!114 &-3236430843963674947
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc1515ab76e54f068e2f2207940fab32, type: 3}
+  m_Name: LeftGripTutorialHint
+  m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.InputActionReference
+  m_Asset: {fileID: -944628639613478452, guid: b53d95ddeb43f394d8a5613f9eef2495, type: 3}
+  m_ActionId: 687c8d4f-12f3-4f56-b0d3-b7a67b828306
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -110,11 +151,21 @@ MonoBehaviour:
   m_Name: AssTutorMission
   m_EditorClassIdentifier: Assembly-CSharp::MissionDefinition
   MissionId: 777
-  MissionName: "\u041E\u0431\u0443\u0447\u0435\u043D\u0438\u0435"
-  Briefing: "\u0421\u043E\u0431\u0435\u0440\u0438\u0442\u0435 \u0443\u0447\u0435\u0431\u043D\u044B\u0439
-    \u0434\u0440\u043E\u043D \u0438 \u043F\u0440\u043E\u0439\u0434\u0438\u0442\u0435
-    \u0432\u0430\u043B\u0438\u0434\u0430\u0446\u0438\u044E. \u0422\u0435\u043A\u0443\u0449\u0438\u0439
-    \u0448\u0430\u0433 \u0443\u043A\u0430\u0437\u0430\u043D \u043D\u0430 \u043F\u043B\u0430\u043D\u0448\u0435\u0442\u0435."
+  MissionName: "\u041E\u0431\u0443\u0447\u0435\u043D\u0438\u0435 \u0441\u0431\u043E\u0440\u043A\u0435"
+  Briefing: "\u0421\u043E\u0431\u0435\u0440\u0438 \u0443\u0447\u0435\u0431\u043D\u044B\u0439
+    \u0434\u0440\u043E\u043D \u0438 \u043F\u0440\u043E\u0439\u0434\u0438 \u0432\u0430\u043B\u0438\u0434\u0430\u0446\u0438\u044E.
+    \u041A\u043E\u0440\u043E\u0442\u043A\u043E\u0435 \u043D\u0430\u0436\u0430\u0442\u0438\u0435
+    Menu \u043D\u0430 \u043B\u0435\u0432\u043E\u043C \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u043B\u0435\u0440\u0435
+    \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442 \u0434\u0435\u0442\u0430\u043B\u0438;
+    \u0443\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435 Menu \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442
+    \u0441\u0438\u0441\u0442\u0435\u043C\u043D\u043E\u0435 \u043C\u0435\u043D\u044E.
+    \u041A\u043D\u043E\u043F\u043A\u0438 \u0438\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441\u0430
+    \u043D\u0430\u0436\u0438\u043C\u0430\u0439 \u043B\u0443\u0447\u043E\u043C \u0438
+    \u043F\u0440\u0430\u0432\u044B\u043C Trigger \u2014 \u0442\u0440\u0438\u0433\u0433\u0435\u0440\u043E\u043C
+    \u043F\u043E\u0434 \u0443\u043A\u0430\u0437\u0430\u0442\u0435\u043B\u044C\u043D\u044B\u043C
+    \u043F\u0430\u043B\u044C\u0446\u0435\u043C. Y \u0441\u043B\u0435\u0432\u0430
+    \u2014 \u043E\u0442\u043C\u0435\u043D\u0438\u0442\u044C \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0435,
+    B \u0441\u043F\u0440\u0430\u0432\u0430 \u2014 \u043F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u044C."
   BriefingNotificationDuration: 0
   Requirements:
     MinMotorCount: 0
@@ -157,9 +208,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0d4f3db6a97c24549af79f6c583a4034, type: 3}
   m_Name: InstallMotors
   m_EditorClassIdentifier: Assembly-CSharp::AssemblyTutorialStepData
-  ControllerButtonAction: {fileID: 0}
+  ControllerButtonAction: {fileID: 11400000, guid: 4c1960f7e075526418967e3d7ed31099, type: 2}
+  MenuButtonHints:
+  - Category.Motors
+  - Part.Motor
   legacyControllerButtonHint: 0
-  ObjectiveNotificationDuration: 5
+  ObjectiveNotificationDuration: 12
   CompletionMessage: 
   PlayCompletionSound: 0
   CompletionSound: 7
@@ -169,7 +223,10 @@ MonoBehaviour:
   RequiredCount: 4
   Description: "\u0423\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0435 \u043F\u043E
     \u043E\u0434\u043D\u043E\u043C\u0443 \u043C\u043E\u0442\u043E\u0440\u0443 \u043D\u0430
-    \u043A\u0430\u0436\u0434\u044B\u0439 \u043B\u0443\u0447."
+    \u043A\u0430\u0436\u0434\u044B\u0439 \u043B\u0443\u0447. \u0417\u0430\u0445\u0432\u0430\u0442\u0438
+    \u0434\u0435\u0442\u0430\u043B\u044C \u043A\u043D\u043E\u043F\u043A\u043E\u0439
+    Grip (\u0431\u043E\u043A\u043E\u0432\u0430\u044F \u043A\u043D\u043E\u043F\u043A\u0430)
+    \u0438 \u043E\u0442\u043F\u0443\u0441\u0442\u0438 Grip \u0443 \u043A\u0440\u0435\u043F\u043B\u0435\u043D\u0438\u044F."
 --- !u!114 &1039786244961458597
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -182,9 +239,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0d4f3db6a97c24549af79f6c583a4034, type: 3}
   m_Name: ValidateDrone
   m_EditorClassIdentifier: Assembly-CSharp::AssemblyTutorialStepData
-  ControllerButtonAction: {fileID: 0}
+  ControllerButtonAction: {fileID: 6139433042867411580}
+  MenuButtonHints:
+  - Drone.Validate
   legacyControllerButtonHint: 0
-  ObjectiveNotificationDuration: 10
+  ObjectiveNotificationDuration: 12
   CompletionMessage: 
   PlayCompletionSound: 0
   CompletionSound: 7
@@ -192,13 +251,15 @@ MonoBehaviour:
   Action: 2
   PartType: 9
   RequiredCount: 1
-  Description: "\u041F\u0435\u0440\u0435\u0434 \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u043E\u0439
-    \u043C\u043E\u0436\u043D\u043E \u0434\u043E\u0431\u0430\u0432\u0438\u0442\u044C
-    \u043A\u043E\u0440\u043F\u0443\u0441, \u0437\u0430\u0449\u0438\u0442\u044B, \u0432\u0438\u0434\u0435\u043E\u0441\u0438\u0441\u0442\u0435\u043C\u0443
-    \u0438 \u0434\u0440\u0443\u0433\u0438\u0435 \u0434\u0435\u0442\u0430\u043B\u0438.
-    \u0418\u043B\u0438 \u0441\u0440\u0430\u0437\u0443 \u0432\u044B\u0431\u0435\u0440\u0438\u0442\u0435
-    \xAB\u0412\u0430\u043B\u0438\u0434\u0430\u0446\u0438\u044F\xBB \u043D\u0430 \u043F\u0430\u043D\u0435\u043B\u0438
-    \u0434\u0440\u043E\u043D\u0430."
+  Description: "\u041D\u0430\u0432\u0435\u0434\u0438 \u043B\u0443\u0447 \u043D\u0430
+    \u043D\u0438\u0436\u043D\u044E\u044E \u043F\u043B\u0430\u0441\u0442\u0438\u043D\u0443
+    \u0434\u0440\u043E\u043D\u0430 \u0438 \u043D\u0430\u0436\u043C\u0438 \u043F\u0440\u0430\u0432\u044B\u0439
+    Trigger. \u041D\u0430 \u043F\u0430\u043D\u0435\u043B\u0438 \u0434\u0440\u043E\u043D\u0430
+    \u0432\u044B\u0431\u0435\u0440\u0438 \xAB\u0412\u0430\u043B\u0438\u0434\u0430\u0446\u0438\u044F\xBB
+    \u0442\u0435\u043C \u0436\u0435 Trigger. \u0415\u0441\u043B\u0438 \u043D\u0430\u0439\u0434\u0435\u043D\u044B
+    \u043E\u0448\u0438\u0431\u043A\u0438, \u0438\u0441\u043F\u0440\u0430\u0432\u044C
+    \u0438\u0445 \u0438 \u043F\u0440\u043E\u0432\u0435\u0440\u044C \u0434\u0440\u043E\u043D
+    \u0435\u0449\u0451 \u0440\u0430\u0437."
 --- !u!114 &1729575214744512424
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -211,9 +272,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0d4f3db6a97c24549af79f6c583a4034, type: 3}
   m_Name: InstallFlightController
   m_EditorClassIdentifier: Assembly-CSharp::AssemblyTutorialStepData
-  ControllerButtonAction: {fileID: 0}
+  ControllerButtonAction: {fileID: 11400000, guid: 4c1960f7e075526418967e3d7ed31099, type: 2}
+  MenuButtonHints:
+  - Category.Other
+  - Part.FlyController
   legacyControllerButtonHint: 0
-  ObjectiveNotificationDuration: 5
+  ObjectiveNotificationDuration: 12
   CompletionMessage: 
   PlayCompletionSound: 0
   CompletionSound: 7
@@ -222,7 +286,10 @@ MonoBehaviour:
   PartType: 5
   RequiredCount: 1
   Description: "\u0423\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0435 \u043F\u043E\u043B\u0451\u0442\u043D\u044B\u0439
-    \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u043B\u0435\u0440."
+    \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u043B\u0435\u0440. \u0417\u0430\u0445\u0432\u0430\u0442\u0438
+    \u0434\u0435\u0442\u0430\u043B\u044C \u043A\u043D\u043E\u043F\u043A\u043E\u0439
+    Grip (\u0431\u043E\u043A\u043E\u0432\u0430\u044F \u043A\u043D\u043E\u043F\u043A\u0430)
+    \u0438 \u043E\u0442\u043F\u0443\u0441\u0442\u0438 Grip \u0443 \u043A\u0440\u0435\u043F\u043B\u0435\u043D\u0438\u044F."
 --- !u!114 &2879979947469258837
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -235,9 +302,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0d4f3db6a97c24549af79f6c583a4034, type: 3}
   m_Name: InstallPropellers
   m_EditorClassIdentifier: Assembly-CSharp::AssemblyTutorialStepData
-  ControllerButtonAction: {fileID: 0}
+  ControllerButtonAction: {fileID: 11400000, guid: 4c1960f7e075526418967e3d7ed31099, type: 2}
+  MenuButtonHints:
+  - Category.Propeller
+  - Part.Propeller
   legacyControllerButtonHint: 0
-  ObjectiveNotificationDuration: 5
+  ObjectiveNotificationDuration: 12
   CompletionMessage: 
   PlayCompletionSound: 0
   CompletionSound: 7
@@ -247,7 +317,11 @@ MonoBehaviour:
   RequiredCount: 4
   Description: "\u0423\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0435 \u043F\u043E
     \u043E\u0434\u043D\u043E\u043C\u0443 \u043F\u0440\u043E\u043F\u0435\u043B\u043B\u0435\u0440\u0443
-    \u043D\u0430 \u043A\u0430\u0436\u0434\u044B\u0439 \u043C\u043E\u0442\u043E\u0440."
+    \u043D\u0430 \u043A\u0430\u0436\u0434\u044B\u0439 \u043C\u043E\u0442\u043E\u0440.
+    \u0417\u0430\u0445\u0432\u0430\u0442\u0438 \u0434\u0435\u0442\u0430\u043B\u044C
+    \u043A\u043D\u043E\u043F\u043A\u043E\u0439 Grip (\u0431\u043E\u043A\u043E\u0432\u0430\u044F
+    \u043A\u043D\u043E\u043F\u043A\u0430) \u0438 \u043E\u0442\u043F\u0443\u0441\u0442\u0438
+    Grip \u0443 \u043A\u0440\u0435\u043F\u043B\u0435\u043D\u0438\u044F."
 --- !u!114 &4686945603953881144
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -260,9 +334,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0d4f3db6a97c24549af79f6c583a4034, type: 3}
   m_Name: GrabBottomPlate
   m_EditorClassIdentifier: Assembly-CSharp::AssemblyTutorialStepData
-  ControllerButtonAction: {fileID: 0}
+  ControllerButtonAction: {fileID: 11400000, guid: e4a3ddc31dbda8143b16bc6b73b189bd, type: 2}
+  MenuButtonHints:
+  - Category.Frame
+  - Part.BottomPlate
   legacyControllerButtonHint: 0
-  ObjectiveNotificationDuration: 5
+  ObjectiveNotificationDuration: 12
   CompletionMessage: 
   PlayCompletionSound: 0
   CompletionSound: 7
@@ -270,10 +347,42 @@ MonoBehaviour:
   Action: 0
   PartType: 9
   RequiredCount: 1
-  Description: "\u0412\u043E\u0437\u044C\u043C\u0438\u0442\u0435 \u043D\u0438\u0436\u043D\u044E\u044E
-    \u043F\u043B\u0430\u0441\u0442\u0438\u043D\u0443 \u0440\u0430\u043C\u044B. \u0415\u0451
-    \u043C\u043E\u0436\u043D\u043E \u0432\u044B\u0431\u0440\u0430\u0442\u044C \u0432
-    \u043C\u0435\u043D\u044E \u0434\u0435\u0442\u0430\u043B\u0435\u0439."
+  Description: "\u041E\u0442\u043A\u0440\u043E\u0439 \u0434\u0435\u0442\u0430\u043B\u0438
+    \u043A\u043D\u043E\u043F\u043A\u043E\u0439 Menu \u043D\u0430 \u043B\u0435\u0432\u043E\u043C
+    \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u043B\u0435\u0440\u0435. \u0412\u044B\u0431\u0435\u0440\u0438
+    \u043D\u0438\u0436\u043D\u044E\u044E \u043F\u043B\u0430\u0441\u0442\u0438\u043D\u0443
+    \u043F\u0440\u0430\u0432\u044B\u043C Trigger (\u0443\u043A\u0430\u0437\u0430\u0442\u0435\u043B\u044C\u043D\u044B\u0439
+    \u043F\u0430\u043B\u0435\u0446). \u0412\u043E\u0437\u044C\u043C\u0438 \u0435\u0451,
+    \u0437\u0430\u0436\u0430\u0432 Grip \u2014 \u0431\u043E\u043A\u043E\u0432\u0443\u044E
+    \u043A\u043D\u043E\u043F\u043A\u0443 \u0437\u0430\u0445\u0432\u0430\u0442\u0430."
+--- !u!114 &5274342266503994666
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc1515ab76e54f068e2f2207940fab32, type: 3}
+  m_Name: PartsMenuTutorialHint
+  m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.InputActionReference
+  m_Asset: {fileID: -944628639613478452, guid: b53d95ddeb43f394d8a5613f9eef2495, type: 3}
+  m_ActionId: 7ac15be0-f8a9-472a-a299-0d7bcde12f7f
+--- !u!114 &6139433042867411580
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc1515ab76e54f068e2f2207940fab32, type: 3}
+  m_Name: RightTriggerTutorialHint
+  m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.InputActionReference
+  m_Asset: {fileID: -944628639613478452, guid: b53d95ddeb43f394d8a5613f9eef2495, type: 3}
+  m_ActionId: 15196ce2-144f-4723-865f-7bf8b341f6a5
 --- !u!114 &8101377130439903187
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -286,9 +395,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0d4f3db6a97c24549af79f6c583a4034, type: 3}
   m_Name: InstallFourInOneEsc
   m_EditorClassIdentifier: Assembly-CSharp::AssemblyTutorialStepData
-  ControllerButtonAction: {fileID: 0}
+  ControllerButtonAction: {fileID: 11400000, guid: 4c1960f7e075526418967e3d7ed31099, type: 2}
+  MenuButtonHints:
+  - Category.Other
+  - Part.Esc
   legacyControllerButtonHint: 0
-  ObjectiveNotificationDuration: 5
+  ObjectiveNotificationDuration: 12
   CompletionMessage: 
   PlayCompletionSound: 0
   CompletionSound: 7
@@ -298,7 +410,11 @@ MonoBehaviour:
   RequiredCount: 1
   Description: "\u0423\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0435 \u043E\u0434\u0438\u043D
     ESC 4 \u0432 1 \u0432 \u043A\u0440\u0435\u043F\u043B\u0435\u043D\u0438\u0435
-    \u043D\u0430 \u043D\u0438\u0436\u043D\u0435\u0439 \u043F\u043B\u0430\u0441\u0442\u0438\u043D\u0435."
+    \u043D\u0430 \u043D\u0438\u0436\u043D\u0435\u0439 \u043F\u043B\u0430\u0441\u0442\u0438\u043D\u0435.
+    \u0417\u0430\u0445\u0432\u0430\u0442\u0438 \u0434\u0435\u0442\u0430\u043B\u044C
+    \u043A\u043D\u043E\u043F\u043A\u043E\u0439 Grip (\u0431\u043E\u043A\u043E\u0432\u0430\u044F
+    \u043A\u043D\u043E\u043F\u043A\u0430) \u0438 \u043E\u0442\u043F\u0443\u0441\u0442\u0438
+    Grip \u0443 \u043A\u0440\u0435\u043F\u043B\u0435\u043D\u0438\u044F."
 --- !u!114 &9095338886214604460
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -311,9 +427,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0d4f3db6a97c24549af79f6c583a4034, type: 3}
   m_Name: InstallRadioAntenna
   m_EditorClassIdentifier: Assembly-CSharp::AssemblyTutorialStepData
-  ControllerButtonAction: {fileID: 0}
+  ControllerButtonAction: {fileID: 11400000, guid: 4c1960f7e075526418967e3d7ed31099, type: 2}
+  MenuButtonHints:
+  - Category.Other
+  - Part.RadioAntenna
   legacyControllerButtonHint: 0
-  ObjectiveNotificationDuration: 5
+  ObjectiveNotificationDuration: 12
   CompletionMessage: 
   PlayCompletionSound: 0
   CompletionSound: 7
@@ -323,4 +442,8 @@ MonoBehaviour:
   RequiredCount: 1
   Description: "\u0412\u043E\u0437\u044C\u043C\u0438\u0442\u0435 \u0432\u0435\u0440\u0445\u043D\u044E\u044E
     \u043F\u043B\u0430\u0441\u0442\u0438\u043D\u0443 \u0438 \u0443\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0435
-    \u043D\u0430 \u043D\u0435\u0451 \u0430\u043D\u0442\u0435\u043D\u043D\u0443 \u043F\u0440\u0438\u0451\u043C\u043D\u0438\u043A\u0430."
+    \u043D\u0430 \u043D\u0435\u0451 \u0430\u043D\u0442\u0435\u043D\u043D\u0443 \u043F\u0440\u0438\u0451\u043C\u043D\u0438\u043A\u0430.
+    \u0417\u0430\u0445\u0432\u0430\u0442\u0438 \u0434\u0435\u0442\u0430\u043B\u044C
+    \u043A\u043D\u043E\u043F\u043A\u043E\u0439 Grip (\u0431\u043E\u043A\u043E\u0432\u0430\u044F
+    \u043A\u043D\u043E\u043F\u043A\u0430) \u0438 \u043E\u0442\u043F\u0443\u0441\u0442\u0438
+    Grip \u0443 \u043A\u0440\u0435\u043F\u043B\u0435\u043D\u0438\u044F."

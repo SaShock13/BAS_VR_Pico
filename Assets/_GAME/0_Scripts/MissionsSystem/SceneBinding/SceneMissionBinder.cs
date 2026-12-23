@@ -16,6 +16,8 @@ public class SceneMissionBinder : MonoBehaviour
     [Inject] public Clean_AssemblySystem _AssemblySystem;
     [Inject] public IHintScenarioController _hintScenario;
     [Inject] public IPartConfigRepository PartConfigs;
+    [Inject] public PartViewRegistry PartViews;
+    public FlightTutorialTelemetry FlightTutorial { get; set; }
 
     [SerializeField]
     private List<MissionPoint> missionPoints = new();

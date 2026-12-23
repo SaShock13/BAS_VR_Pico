@@ -26,8 +26,12 @@ public class FlightSceneBootsttrap : MonoBehaviour
     private LineRenderer[] _controllerRays;
     [SerializeField] private MissionController missionController;
     [SerializeField] private SceneMissionBinder missionBinder;
+    [SerializeField] private MissionDefinition flightTutorial;
+    [Inject] private FlightTutorialService _tutorial;
+    private Coroutine _tutorialStartup;
     [SerializeField, Min(0f)] private float thirdPersonDampingSeconds = 0.18f;
     private Clean_AssemblySystem _assemblySystem;
+    private ElectricalWirePresentation _wirePresentation;
     private DronePhysicsStatsBuilder _physicsBuilder;
     private INotificationService _notifications;
     private IEventBus _events;
@@ -106,6 +110,9 @@ public class FlightSceneBootsttrap : MonoBehaviour
 
     private void OnDisable()
     {
+        if (_tutorialStartup != null) StopCoroutine(_tutorialStartup);
+        _tutorialStartup = null;
+        _tutorial?.Unbind();
         if (missionController != null) missionController.TimedFlightEnded -= OnTimedFlightEnded;
         _motorEffects?.Stop();
         _input.ViewChangeRequested -= ChangeView;
@@ -155,7 +162,9 @@ public class FlightSceneBootsttrap : MonoBehaviour
         float rear = 0f;
         foreach (var renderer in drone.GetComponentsInChildren<MeshRenderer>())
         {
-            if (!renderer.enabled) continue;
+            if (!renderer.enabled &&
+                renderer.GetComponentInParent<DronePartView>()?.IsGeometryRendererEnabled(renderer) != true)
+                continue;
             var bounds = renderer.bounds;
             float center = Vector3.Dot(bounds.center - drone.position, forward);
             float extent = Vector3.Dot(bounds.extents,
@@ -445,12 +454,13 @@ public class FlightSceneBootsttrap : MonoBehaviour
 
     [Inject]
     public void Construct(Clean_AssemblySystem assemblySystem, DronePhysicsStatsBuilder physicsBuilder,
-        INotificationService notifications, IEventBus events)
+        INotificationService notifications, IEventBus events, ElectricalWirePresentation wirePresentation)
     {
         _assemblySystem = assemblySystem;
         _physicsBuilder = physicsBuilder;
         _notifications = notifications;
         _events = events;
+        _wirePresentation = wirePresentation;
         _menuPauseSubscription = events.Subscribe<PauseStateChangedEvent>(OnFlightPauseChanged);
     }
 
@@ -590,6 +600,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
 
     private async Task SpawnDrone(FlightEnvironmentContext environment, Pose groundPose)
     {
+        _wirePresentation.PrepareForFlight();
         var root = await _assemblySystem.SpawnAssembly(FlightSession.Drone, groundPose.position, true);
         if (this == null || root == null) return;
         root.rotation = groundPose.rotation;
@@ -607,6 +618,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
         await System.Threading.Tasks.Task.Yield();
         if (this == null || root == null) return;
         var views = root.GetComponentsInChildren<DronePartView>(true);
+        BodyInteriorVisibility.Apply(views, _assemblySystem);
         if (body != null)
         {
             var damage = root.gameObject.AddComponent<FlightDamage>();
@@ -620,7 +632,8 @@ public class FlightSceneBootsttrap : MonoBehaviour
             if (_assemblySystem.GetPartDomainState(view.InstanceId)?.Type == PartType.Propeller)
                 propellers.Add(view);
         _motorEffects = new FlightMotorEffects(root.transform, _input, droneEngineSound, propellers);
-        if (FlightSession.Mission != null)
+        _tutorial.Configure(flightTutorial, missionController, missionBinder, _input, body, spawnHeight);
+        if (FlightSession.Mission != null && !_tutorial.AutoStartPending)
         {
             if (environment.missionStart == null)
                 throw new InvalidOperationException("The flight environment has no mission start zone.");
@@ -652,6 +665,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
         {
             root.gameObject.AddComponent<ArcadeFlightController>().Initialize(body, _input, arcadeFlightSettings, data);
             SetupHud(body, data.Battery, spawnHeight);
+            ScheduleFlightTutorial();
             return;
         }
         simulation.Initialize(data, motors, _input);
@@ -659,6 +673,20 @@ public class FlightSceneBootsttrap : MonoBehaviour
         _flightController.Initialize(_input, simulation, body);
         _flightController.enabled = true;
         SetupHud(body, data.Battery, spawnHeight);
+        ScheduleFlightTutorial();
+    }
+
+    private void ScheduleFlightTutorial()
+    {
+        if (_tutorial.AutoStartPending)
+            _tutorialStartup = StartCoroutine(StartFlightTutorialAfterDelay());
+    }
+
+    private System.Collections.IEnumerator StartFlightTutorialAfterDelay()
+    {
+        yield return new WaitForSeconds(5f);
+        _tutorialStartup = null;
+        if (!_flightCrashed && !_batteryRundownPower.HasValue) _tutorial.TryAutoStart();
     }
 
     private System.Collections.IEnumerator RunDownBattery(Transform drone, Rigidbody body, DronePhysicsSimulation simulation)
@@ -722,6 +750,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
     private void OnTimedFlightEnded(bool completed, float seconds)
     {
         if (_flightCrashed || _batteryRundownPower.HasValue || _viewDrone == null) return;
+        _tutorial.EndFlight();
         if (completed)
         {
             if (_viewDrone.TryGetComponent<FlightDamage>(out var damage)) damage.Disarm();

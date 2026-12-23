@@ -133,10 +133,15 @@ public class MissionRuntime
         var action = data != null && CurrentStep != null && !CurrentStep.IsCompleted
             && data.ControllerButtonAction != null ? data.ControllerButtonAction.action : null;
         _eventBus?.Publish(new ControllerButtonHintRequest(action));
+        _eventBus?.Publish(new MenuButtonHintRequest(CurrentStep != null && !CurrentStep.IsCompleted
+            ? data?.MenuButtonHints : null));
     }
 
-    private void HideControllerButtonHint() =>
+    private void HideControllerButtonHint()
+    {
         _eventBus?.Publish(new ControllerButtonHintRequest(null));
+        _eventBus?.Publish(new MenuButtonHintRequest(null));
+    }
 
     public void Pause()
     {
@@ -167,6 +172,7 @@ public class MissionRuntime
 
     private void Complete()
     {
+        HideControllerButtonHint();
         State = MissionState.Completed;
         MissionEvents.TargetChanged?.Invoke(null);
         MissionEvents.MissionCompleted?.Invoke(_definition.MissionName);
@@ -221,7 +227,7 @@ public class MissionRuntime
         (
             _definition.MissionName,
             _definition.Briefing,
-            CurrentStep.Description,
+            stepData != null ? stepData.WithControllerNames(CurrentStep.Description) : CurrentStep.Description,
             _currentStepIndex,
             _steps.Count,
             stepData != null ? stepData.ObjectiveNotificationDuration : 0f

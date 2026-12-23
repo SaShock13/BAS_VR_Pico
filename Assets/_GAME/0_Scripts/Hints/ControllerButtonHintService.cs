@@ -9,12 +9,13 @@ public sealed class ControllerButtonHintService : IControllerButtonHintService, 
     private IDisposable _menuSubscription;
     private InputAction _action;
     private InputAction _menuAction;
+    private uint _menuMask;
     private uint _requested;
     private bool _partsMenuVisible;
     public event Action<ControllerButtonHintId> Changed;
 
-    private uint CurrentMask => _partsMenuVisible && _action != null && _menuAction != null
-        && _action.id == _menuAction.id ? 0u : _requested;
+    private uint CurrentMask => _partsMenuVisible
+        ? _requested & ~_menuMask : _requested;
     public ControllerButtonHintId CurrentButton => ControllerButtonActionResolver.First(CurrentMask);
     public bool IsHighlighted(ControllerButtonHintId button) =>
         (CurrentMask & ControllerButtonActionResolver.Mask(button)) != 0;
@@ -37,6 +38,8 @@ public sealed class ControllerButtonHintService : IControllerButtonHintService, 
             uint previous = CurrentMask;
             _partsMenuVisible = menu.IsVisible;
             _menuAction = menu.MenuAction;
+            _menuMask = _menuAction != null ? ControllerButtonActionResolver.Resolve(_menuAction)
+                : ControllerButtonActionResolver.Mask(ControllerButtonHintId.PartsMenu);
             NotifyChanged(previous);
         });
         InputSystem.onActionChange += OnActionChange;
@@ -44,15 +47,22 @@ public sealed class ControllerButtonHintService : IControllerButtonHintService, 
 
     private void OnActionChange(object changed, InputActionChange change)
     {
-        if (_action == null || change != InputActionChange.BoundControlsChanged)
+        if (change != InputActionChange.BoundControlsChanged)
             return;
-        var map = _action.actionMap;
-        if (!ReferenceEquals(changed, _action) && !ReferenceEquals(changed, map)
-            && !(map != null && ReferenceEquals(changed, map.asset)))
+        if (!Affects(_action, changed) && !Affects(_menuAction, changed))
             return;
         uint previous = CurrentMask;
         _requested = ControllerButtonActionResolver.Resolve(_action);
+        if (_menuAction != null) _menuMask = ControllerButtonActionResolver.Resolve(_menuAction);
         NotifyChanged(previous);
+    }
+
+    private static bool Affects(InputAction action, object changed)
+    {
+        if (action == null) return false;
+        var map = action.actionMap;
+        return ReferenceEquals(changed, action) || (map != null &&
+            (ReferenceEquals(changed, map) || ReferenceEquals(changed, map.asset)));
     }
 
     private void NotifyChanged(uint previous)
@@ -70,6 +80,7 @@ public sealed class ControllerButtonHintService : IControllerButtonHintService, 
         uint previous = CurrentMask;
         _action = _menuAction = null;
         _requested = 0;
+        _menuMask = 0;
         _partsMenuVisible = false;
         NotifyChanged(previous);
     }

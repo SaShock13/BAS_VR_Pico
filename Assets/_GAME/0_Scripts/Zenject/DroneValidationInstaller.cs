@@ -47,6 +47,7 @@ public class DroneValidationInstaller : MonoInstaller
 
         container.Bind<VideoSystemValidator>()
             .AsSingle();
+        container.Bind<ElectricalWiringValidator>().AsSingle();
         container.Bind<DroneReadinessService>()
             .AsSingle();
     }

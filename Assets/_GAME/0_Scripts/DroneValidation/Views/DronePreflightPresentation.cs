@@ -26,7 +26,7 @@ public sealed class DronePreflightPresentation : MonoBehaviour
     private const float TurntableDegreesPerSecond = 24f;
 
     internal static DronePreflightPresentation Open(Clean_AssemblySystem assembly, string droneId,
-        DroneReadinessResult result, TMP_FontAsset font)
+        DroneReadinessResult result, TMP_FontAsset font, Action onPresented)
     {
         var source = assembly.GetViewById(droneId);
         var camera = Camera.main;
@@ -74,7 +74,7 @@ public sealed class DronePreflightPresentation : MonoBehaviour
 
             view._parts = parts;
             foreach (var part in parts) part.IsInPreflightPresentation = true;
-            view.StartCoroutine(view.Present(center - right * 0.34f, result));
+            view.StartCoroutine(view.Present(center - right * 0.34f, result, onPresented));
             view.StartCoroutine(view.TrackPresentation());
             return view;
         }
@@ -148,7 +148,7 @@ public sealed class DronePreflightPresentation : MonoBehaviour
         return label;
     }
 
-    private IEnumerator Present(Vector3 target, DroneReadinessResult result)
+    private IEnumerator Present(Vector3 target, DroneReadinessResult result, Action onPresented)
     {
         _checks.text = "Подготовка к проверке…";
         yield return Move(target, GetPreviewScale(), _preview.rotation);
@@ -172,6 +172,7 @@ public sealed class DronePreflightPresentation : MonoBehaviour
             ? new Color(0.53f, 0.93f, 0.67f)
             : new Color(1f, 0.76f, 0.39f);
         _confirm.gameObject.SetActive(true);
+        onPresented?.Invoke();
     }
 
     private float GetPreviewScale()

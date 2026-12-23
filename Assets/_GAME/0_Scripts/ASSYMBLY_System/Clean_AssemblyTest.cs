@@ -39,6 +39,7 @@ public class Clean_AssemblyTest : MonoBehaviour
     private ValidateEffectsSystem _validateEffects;
 
     private Clean_AssemblySystem _assemblySystem;
+    private ElectricalWireTool _wireTool;
     [Inject] private InspectorService _inspector;
     [Inject] private DroneValidationStateService _validationState;
     private PartViewRegistry _views;
@@ -70,7 +71,8 @@ public class Clean_AssemblyTest : MonoBehaviour
         ValidateEffectsSystem validateEffects,
         DroneFocusEffect focusEffect,
         PartViewRegistry views,
-        Clean_AssemblySystem assemblySystem
+        Clean_AssemblySystem assemblySystem,
+        ElectricalWirePresentation wirePresentation
         )
     {
 
@@ -89,6 +91,9 @@ public class Clean_AssemblyTest : MonoBehaviour
         _focusEffect = focusEffect;
         _views = views;
         _assemblySystem = assemblySystem;
+        _wireTool = gameObject.AddComponent<ElectricalWireTool>();
+        _wireTool.Configure(assemblySystem, views, eventBus, notifications, wirePresentation,
+            _leftInteractor, _rightInteractor);
     }
 
     private void Awake()
@@ -208,12 +213,14 @@ public class Clean_AssemblyTest : MonoBehaviour
 
     private void OnLeftTrigger(InputAction.CallbackContext ctx)
     {
+        if (_wireTool != null && _wireTool.TryHandleTrigger(_leftInteractor, ControllerHand.Left)) return;
         TrySelect(_leftInteractor, ControllerHand.Left);
     }
     
 
     private void OnRightTrigger(InputAction.CallbackContext ctx)
     {
+        if (_wireTool != null && _wireTool.TryHandleTrigger(_rightInteractor, ControllerHand.Right)) return;
         TrySelect(_rightInteractor, ControllerHand.Right);
     }
 

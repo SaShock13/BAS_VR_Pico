@@ -9,6 +9,7 @@ public class MissionContext
     public float ElapsedMissionTime;
     public MissionDefinition Definition;
     public string TutorialDroneId;
+    public string TutorialBodyId;
     public System.Action CompletionNotificationDismissed;
     public System.Action CompletionNotificationCancelled;
 }

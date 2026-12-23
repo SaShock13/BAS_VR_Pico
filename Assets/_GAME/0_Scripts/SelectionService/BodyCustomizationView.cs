@@ -26,11 +26,17 @@ public sealed class BodyCustomizationView : MonoBehaviour
     private bool _showGizmo, _showContent;
     private float _nextText;
     private IDisposable _changed, _grabbed;
+    private MenuButtonHintService _menuHints;
+    private MenuButtonHintView[] _hintViews;
 
     [Inject]
-    public void Construct(InspectorService inspector, BodyCustomizationService service, IEventBus bus)
+    public void Construct(InspectorService inspector, BodyCustomizationService service, IEventBus bus,
+        MenuButtonHintService menuHints = null)
     {
         _inspector = inspector; _service = service; _bus = bus;
+        _menuHints = menuHints;
+        _hintViews = controls.GetComponentsInChildren<MenuButtonHintView>(true);
+        if (_menuHints != null) _menuHints.Changed += RefreshHints;
         foreach (var handle in handles) handle.Configure(this);
         inspector.Updated += OnInspected; inspector.Cleared += Clear;
         _changed = bus.Subscribe<BodyCustomizationChangedEvent>(OnChanged);
@@ -40,6 +46,7 @@ public sealed class BodyCustomizationView : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (_menuHints != null) _menuHints.Changed -= RefreshHints;
         if (_inspector != null) { _inspector.Updated -= OnInspected; _inspector.Cleared -= Clear; }
         _changed?.Dispose(); _grabbed?.Dispose();
         if (partPanel != null) partPanel.SetCustomEditorActive(this, false, standardSections);
@@ -71,11 +78,19 @@ public sealed class BodyCustomizationView : MonoBehaviour
         Refresh();
     }
 
-    public void ToggleProperties() { _showContent = !_showContent; if (!_showContent) HideGizmo(); SetSections(); }
+    public void ToggleProperties()
+    {
+        _showContent = !_showContent;
+        if (!_showContent) HideGizmo();
+        SetSections();
+        if (!_showContent && _session != null)
+            _bus.Publish(new PartMaterialPanelOpenedEvent { InstanceId = _session.Part.InstanceId, Timestamp = DateTime.UtcNow });
+    }
     private void SetSections()
     {
         if (content != null) content.SetActive(_showContent);
         if (partPanel != null) partPanel.SetCustomEditorActive(this, _session != null && _showContent, standardSections);
+        RefreshHints();
     }
 
     public void Whole() => SetRegion(BodyEditRegion.Whole);
@@ -116,6 +131,35 @@ public sealed class BodyCustomizationView : MonoBehaviour
         string region = _region == BodyEditRegion.Whole ? "Весь корпус" : _region == BodyEditRegion.Nose ? "Нос (+Z)" : _region == BodyEditRegion.Middle ? "Середина" : "Хвост (−Z)";
         title.text = region + (_mode == BodyEditMode.Scale ? " • размер ±5%" : _mode == BodyEditMode.Move ? " • сдвиг ±1 мм" : " • поворот ±1°");
         for (int i = 0; i < handleFilters.Length; i++) handleFilters[i].sharedMesh = handleMeshes[(int)_mode];
+        RefreshHints();
+    }
+
+    private void RefreshHints()
+    {
+        if (_menuHints == null || _hintViews == null) return;
+        bool material = _menuHints.IsHighlighted("Part.Material") || _menuHints.IsHighlighted("Part.Color")
+            || _menuHints.IsHighlighted("Part.Smoothness") || _menuHints.IsHighlighted("Part.Metallic");
+        bool shape = _menuHints.IsHighlighted("Body.ScaleMode") || _menuHints.IsHighlighted("Body.MoveMode")
+            || _menuHints.IsHighlighted("Body.RotateMode");
+        bool regionReady = !_menuHints.IsHighlighted("Body.Nose") || _region == BodyEditRegion.Nose;
+        regionReady &= !_menuHints.IsHighlighted("Body.Whole") || _region == BodyEditRegion.Whole;
+        bool modeReady = (!_menuHints.IsHighlighted("Body.ScaleMode") || _mode == BodyEditMode.Scale)
+            && (!_menuHints.IsHighlighted("Body.MoveMode") || _mode == BodyEditMode.Move)
+            && (!_menuHints.IsHighlighted("Body.RotateMode") || _mode == BodyEditMode.Rotate);
+        foreach (var view in _hintViews)
+        {
+            bool available = view.TargetId switch
+            {
+                "Body.ToggleProperties" => material || !shape ? _showContent : !_showContent,
+                "Body.Whole" => _showContent && _region != BodyEditRegion.Whole,
+                "Body.Nose" => _showContent && _region != BodyEditRegion.Nose,
+                "Body.ScaleMode" => _showContent && regionReady && _mode != BodyEditMode.Scale,
+                "Body.MoveMode" => _showContent && regionReady && _mode != BodyEditMode.Move,
+                "Body.RotateMode" => _showContent && regionReady && _mode != BodyEditMode.Rotate,
+                _ => _showContent && regionReady && modeReady
+            };
+            view.SetAvailable(available);
+        }
     }
 
     private void Step(int axis, float sign)

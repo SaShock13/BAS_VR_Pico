@@ -1,4 +1,4 @@
-﻿
+
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -133,6 +133,8 @@ public class PartViewRegistry : IInitializable
         _views[instanceId] = view;
         _partViews[instanceId] = view.GetComponent<DronePartView>();
     }
+
+    internal Dictionary<string, DronePartView>.ValueCollection AllPartViews => _partViews.Values;
 
     internal IEnumerable<GameObject> GetAllGOs()
     {

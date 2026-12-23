@@ -7,6 +7,8 @@ public class EventBusInstaller : MonoInstaller
     [SerializeField] private AssemblyEnvironmentCatalog assemblyEnvironmentCatalog;
     [SerializeField] private bool installFlightMenu;
     [SerializeField] private SFXLibrary sfxLibrary;
+    [SerializeField] private bool installPhotoStudio;
+    [SerializeField] private TutorialCatalog tutorialCatalog;
 
     public override void InstallBindings()
     {
@@ -17,12 +19,22 @@ public class EventBusInstaller : MonoInstaller
 
         Container.BindInitializableExecutionOrder<IEventBus>(-100); 
         Container.Bind<INotificationService>().To<NotificationService>().AsSingle();
+        if (tutorialCatalog != null)
+        {
+            Container.BindInstance(tutorialCatalog);
+            Container.BindInterfacesAndSelfTo<TutorialNavigationService>().AsSingle().WithArguments(gameObject.scene);
+        }
         Container.BindInterfacesAndSelfTo<HandTrackingWarning>().AsSingle();
         Container.BindInterfacesTo<QuitGameService>().AsSingle();
         Container.BindInterfacesTo<RenderDistanceSettings>().AsSingle().WithArguments(gameObject.scene);
         Container.BindInterfacesTo<DroneCameraSettings>().AsSingle();
         Container.BindInterfacesTo<HapticFeedbackService>().AsSingle();
         Container.BindInterfacesTo<MenuHapticFeedback>().AsSingle().WithArguments(gameObject.scene);
+        if (installPhotoStudio)
+        {
+            Container.Bind<PhotoStudioView>().FromComponentInHierarchy().AsSingle();
+            Container.BindInterfacesTo<PhotoStudioService>().AsSingle();
+        }
         if (sfxLibrary != null)
         {
             Container.BindInstance(sfxLibrary);
@@ -30,7 +42,10 @@ public class EventBusInstaller : MonoInstaller
             Container.BindInterfacesTo<SFXService>().AsSingle();
         }
         if (installFlightMenu)
+        {
             Container.BindInterfacesTo<FlightMenuService>().AsSingle();
+            Container.BindInterfacesAndSelfTo<FlightTutorialService>().AsSingle();
+        }
         if (installMenuNavigation)
         {
             if (assemblyEnvironmentCatalog != null) Container.BindInstance(assemblyEnvironmentCatalog);

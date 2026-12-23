@@ -12,6 +12,7 @@ public class MissionController : MonoBehaviour  /// todo UI сделать ил�
     private float _startRadiusSquared;
     public event System.Action<bool, float> TimedFlightEnded;
     public MissionWorldMarker WorldMarker => worldMarker;
+    public Transform PlayerTransform => player;
     public Transform FlightTarget => _armedMission != null ? _startZone :
         State == MissionState.Running ? _runtime.CurrentStep?.Target : null;
     public int RemainingFlightSeconds => State == MissionState.Running && _runtime.FlightTimeLimit > 0f

@@ -31,12 +31,13 @@ public sealed class ControllerButtonPressVisual : MonoBehaviour
             _properties = new MaterialPropertyBlock();
     }
 
-    public void Bind(Transform bone)
+    public void Bind(Transform bone, Mesh surface = null)
     {
         Unbind();
         if (bone == null)
             return;
         Prepare();
+        if (surface != null) GetComponent<MeshFilter>().sharedMesh = surface;
         _bone = bone;
         _startedAt = Time.unscaledTime;
         var parentScale = transform.parent != null ? transform.parent.lossyScale : Vector3.one;

@@ -1,0 +1,515 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0ee7b2e6f5fcc104bbad6e104892c58a, type: 3}
+  m_Name: TutorialCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::TutorialCatalog
+  Assembly: {fileID: 11400000, guid: 9b44f17b8ec35cb47a23412e9b6b45bc, type: 2}
+  Customization: {fileID: 11400000, guid: c3f340a018940d44a99ff04c0447f057, type: 2}
+  Flight: {fileID: 11400000, guid: d6216231841cff9439ec6a1b28290380, type: 2}
+  FlightEnvironments: {fileID: 11400000, guid: 1d9de3585ab3396448df6ae10e8b9dc0, type: 2}
+  DemoDrone:
+    Version: 2
+    Parts:
+    - InstanceId: tutorial-frame
+      PartId: newparts/BottomPlate/R1_FrameBottomPlate
+      Type: 9
+      LifecycleState: 1
+      AttachedSocketId: 
+      AttachedZoneId: 
+      AttachedPartId: 
+      VisualProperties:
+        Color: {r: 0.2, g: 0.55, b: 0.65, a: 1}
+        MaterialAddress: 
+        MaterialId: DefaultPlasticMaterial
+        Smoothness: 0.4
+        Metallic: 0
+      HasArmCoverOffset: 0
+      ArmCoverOffset: 0
+      PropellerCoverYaw: 0
+      HasBodyCustomization: 0
+      BodyCustomization:
+        Scale: {x: 0, y: 0, z: 0}
+        Offset: {x: 0, y: 0, z: 0}
+        EulerAngles: {x: 0, y: 0, z: 0}
+        NoseScale: {x: 0, y: 0, z: 0}
+        MiddleScale: {x: 0, y: 0, z: 0}
+        TailScale: {x: 0, y: 0, z: 0}
+      Transform:
+        LocalPosition: {x: 0, y: 0, z: 0}
+        LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+        HasLocalScale: 1
+        LocalScale: {x: 1, y: 1, z: 1}
+    - InstanceId: tutorial-arm0
+      PartId: newparts/Arm/R1_Frame_Arm5
+      Type: 12
+      LifecycleState: 2
+      AttachedSocketId: mount/Arm/0
+      AttachedZoneId: 
+      AttachedPartId: tutorial-frame
+      VisualProperties:
+        Color: {r: 0.2, g: 0.55, b: 0.65, a: 1}
+        MaterialAddress: 
+        MaterialId: DefaultPlasticMaterial
+        Smoothness: 0.4
+        Metallic: 0
+      HasArmCoverOffset: 0
+      ArmCoverOffset: 0
+      PropellerCoverYaw: 0
+      HasBodyCustomization: 0
+      BodyCustomization:
+        Scale: {x: 0, y: 0, z: 0}
+        Offset: {x: 0, y: 0, z: 0}
+        EulerAngles: {x: 0, y: 0, z: 0}
+        NoseScale: {x: 0, y: 0, z: 0}
+        MiddleScale: {x: 0, y: 0, z: 0}
+        TailScale: {x: 0, y: 0, z: 0}
+      Transform:
+        LocalPosition: {x: 0, y: 0, z: 0}
+        LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+        HasLocalScale: 1
+        LocalScale: {x: 1, y: 1, z: 1}
+    - InstanceId: tutorial-motor0
+      PartId: newparts/Motor/BFM ECO II 2306 2400KV
+      Type: 2
+      LifecycleState: 2
+      AttachedSocketId: mount/Motor/0
+      AttachedZoneId: 
+      AttachedPartId: tutorial-arm0
+      VisualProperties:
+        Color: {r: 0.2, g: 0.55, b: 0.65, a: 1}
+        MaterialAddress: 
+        MaterialId: DefaultPlasticMaterial
+        Smoothness: 0.4
+        Metallic: 0
+      HasArmCoverOffset: 0
+      ArmCoverOffset: 0
+      PropellerCoverYaw: 0
+      HasBodyCustomization: 0
+      BodyCustomization:
+        Scale: {x: 0, y: 0, z: 0}
+        Offset: {x: 0, y: 0, z: 0}
+        EulerAngles: {x: 0, y: 0, z: 0}
+        NoseScale: {x: 0, y: 0, z: 0}
+        MiddleScale: {x: 0, y: 0, z: 0}
+        TailScale: {x: 0, y: 0, z: 0}
+      Transform:
+        LocalPosition: {x: 0, y: 0, z: 0}
+        LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+        HasLocalScale: 1
+        LocalScale: {x: 1, y: 1, z: 1}
+    - InstanceId: tutorial-prop0
+      PartId: newparts/Propellers/D6Propeller
+      Type: 3
+      LifecycleState: 2
+      AttachedSocketId: mount/Propeller/0
+      AttachedZoneId: 
+      AttachedPartId: tutorial-motor0
+      VisualProperties:
+        Color: {r: 0.2, g: 0.55, b: 0.65, a: 1}
+        MaterialAddress: 
+        MaterialId: DefaultPlasticMaterial
+        Smoothness: 0.4
+        Metallic: 0
+      HasArmCoverOffset: 0
+      ArmCoverOffset: 0
+      PropellerCoverYaw: 0
+      HasBodyCustomization: 0
+      BodyCustomization:
+        Scale: {x: 0, y: 0, z: 0}
+        Offset: {x: 0, y: 0, z: 0}
+        EulerAngles: {x: 0, y: 0, z: 0}
+        NoseScale: {x: 0, y: 0, z: 0}
+        MiddleScale: {x: 0, y: 0, z: 0}
+        TailScale: {x: 0, y: 0, z: 0}
+      Transform:
+        LocalPosition: {x: 0, y: 0, z: 0}
+        LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+        HasLocalScale: 1
+        LocalScale: {x: 1, y: 1, z: 1}
+    - InstanceId: tutorial-arm1
+      PartId: newparts/Arm/R1_Frame_Arm5
+      Type: 12
+      LifecycleState: 2
+      AttachedSocketId: mount/Arm/2
+      AttachedZoneId: 
+      AttachedPartId: tutorial-frame
+      VisualProperties:
+        Color: {r: 0.2, g: 0.55, b: 0.65, a: 1}
+        MaterialAddress: 
+        MaterialId: DefaultPlasticMaterial
+        Smoothness: 0.4
+        Metallic: 0
+      HasArmCoverOffset: 0
+      ArmCoverOffset: 0
+      PropellerCoverYaw: 0
+      HasBodyCustomization: 0
+      BodyCustomization:
+        Scale: {x: 0, y: 0, z: 0}
+        Offset: {x: 0, y: 0, z: 0}
+        EulerAngles: {x: 0, y: 0, z: 0}
+        NoseScale: {x: 0, y: 0, z: 0}
+        MiddleScale: {x: 0, y: 0, z: 0}
+        TailScale: {x: 0, y: 0, z: 0}
+      Transform:
+        LocalPosition: {x: 0, y: 0, z: -0}
+        LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+        HasLocalScale: 1
+        LocalScale: {x: 1, y: 1, z: 1}
+    - InstanceId: tutorial-motor1
+      PartId: newparts/Motor/BFM ECO II 2306 2400KV
+      Type: 2
+      LifecycleState: 2
+      AttachedSocketId: mount/Motor/0
+      AttachedZoneId: 
+      AttachedPartId: tutorial-arm1
+      VisualProperties:
+        Color: {r: 0.2, g: 0.55, b: 0.65, a: 1}
+        MaterialAddress: 
+        MaterialId: DefaultPlasticMaterial
+        Smoothness: 0.4
+        Metallic: 0
+      HasArmCoverOffset: 0
+      ArmCoverOffset: 0
+      PropellerCoverYaw: 0
+      HasBodyCustomization: 0
+      BodyCustomization:
+        Scale: {x: 0, y: 0, z: 0}
+        Offset: {x: 0, y: 0, z: 0}
+        EulerAngles: {x: 0, y: 0, z: 0}
+        NoseScale: {x: 0, y: 0, z: 0}
+        MiddleScale: {x: 0, y: 0, z: 0}
+        TailScale: {x: 0, y: 0, z: 0}
+      Transform:
+        LocalPosition: {x: 0, y: 0, z: 0}
+        LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+        HasLocalScale: 1
+        LocalScale: {x: 1, y: 1, z: 1}
+    - InstanceId: tutorial-prop1
+      PartId: newparts/Propellers/D6Propeller
+      Type: 3
+      LifecycleState: 2
+      AttachedSocketId: mount/Propeller/0
+      AttachedZoneId: 
+      AttachedPartId: tutorial-motor1
+      VisualProperties:
+        Color: {r: 0.2, g: 0.55, b: 0.65, a: 1}
+        MaterialAddress: 
+        MaterialId: DefaultPlasticMaterial
+        Smoothness: 0.4
+        Metallic: 0
+      HasArmCoverOffset: 0
+      ArmCoverOffset: 0
+      PropellerCoverYaw: 0
+      HasBodyCustomization: 0
+      BodyCustomization:
+        Scale: {x: 0, y: 0, z: 0}
+        Offset: {x: 0, y: 0, z: 0}
+        EulerAngles: {x: 0, y: 0, z: 0}
+        NoseScale: {x: 0, y: 0, z: 0}
+        MiddleScale: {x: 0, y: 0, z: 0}
+        TailScale: {x: 0, y: 0, z: 0}
+      Transform:
+        LocalPosition: {x: 0, y: 0, z: 0}
+        LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+        HasLocalScale: 1
+        LocalScale: {x: 1, y: 1, z: 1}
+    - InstanceId: tutorial-arm2
+      PartId: newparts/Arm/R1_Frame_Arm5
+      Type: 12
+      LifecycleState: 2
+      AttachedSocketId: mount/Arm/3
+      AttachedZoneId: 
+      AttachedPartId: tutorial-frame
+      VisualProperties:
+        Color: {r: 0.2, g: 0.55, b: 0.65, a: 1}
+        MaterialAddress: 
+        MaterialId: DefaultPlasticMaterial
+        Smoothness: 0.4
+        Metallic: 0
+      HasArmCoverOffset: 0
+      ArmCoverOffset: 0
+      PropellerCoverYaw: 0
+      HasBodyCustomization: 0
+      BodyCustomization:
+        Scale: {x: 0, y: 0, z: 0}
+        Offset: {x: 0, y: 0, z: 0}
+        EulerAngles: {x: 0, y: 0, z: 0}
+        NoseScale: {x: 0, y: 0, z: 0}
+        MiddleScale: {x: 0, y: 0, z: 0}
+        TailScale: {x: 0, y: 0, z: 0}
+      Transform:
+        LocalPosition: {x: 0, y: 0, z: 0}
+        LocalRotation: {x: 0, y: 0, z: 0, w: 1.0000001}
+        HasLocalScale: 1
+        LocalScale: {x: 1, y: 1, z: 1}
+    - InstanceId: tutorial-motor2
+      PartId: newparts/Motor/BFM ECO II 2306 2400KV
+      Type: 2
+      LifecycleState: 2
+      AttachedSocketId: mount/Motor/0
+      AttachedZoneId: 
+      AttachedPartId: tutorial-arm2
+      VisualProperties:
+        Color: {r: 0.2, g: 0.55, b: 0.65, a: 1}
+        MaterialAddress: 
+        MaterialId: DefaultPlasticMaterial
+        Smoothness: 0.4
+        Metallic: 0
+      HasArmCoverOffset: 0
+      ArmCoverOffset: 0
+      PropellerCoverYaw: 0
+      HasBodyCustomization: 0
+      BodyCustomization:
+        Scale: {x: 0, y: 0, z: 0}
+        Offset: {x: 0, y: 0, z: 0}
+        EulerAngles: {x: 0, y: 0, z: 0}
+        NoseScale: {x: 0, y: 0, z: 0}
+        MiddleScale: {x: 0, y: 0, z: 0}
+        TailScale: {x: 0, y: 0, z: 0}
+      Transform:
+        LocalPosition: {x: 0, y: 0, z: 0}
+        LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+        HasLocalScale: 1
+        LocalScale: {x: 1, y: 1, z: 1}
+    - InstanceId: tutorial-prop2
+      PartId: newparts/Propellers/D6Propeller
+      Type: 3
+      LifecycleState: 2
+      AttachedSocketId: mount/Propeller/0
+      AttachedZoneId: 
+      AttachedPartId: tutorial-motor2
+      VisualProperties:
+        Color: {r: 0.2, g: 0.55, b: 0.65, a: 1}
+        MaterialAddress: 
+        MaterialId: DefaultPlasticMaterial
+        Smoothness: 0.4
+        Metallic: 0
+      HasArmCoverOffset: 0
+      ArmCoverOffset: 0
+      PropellerCoverYaw: 0
+      HasBodyCustomization: 0
+      BodyCustomization:
+        Scale: {x: 0, y: 0, z: 0}
+        Offset: {x: 0, y: 0, z: 0}
+        EulerAngles: {x: 0, y: 0, z: 0}
+        NoseScale: {x: 0, y: 0, z: 0}
+        MiddleScale: {x: 0, y: 0, z: 0}
+        TailScale: {x: 0, y: 0, z: 0}
+      Transform:
+        LocalPosition: {x: 0, y: 0, z: 0}
+        LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+        HasLocalScale: 1
+        LocalScale: {x: 1, y: 1, z: 1}
+    - InstanceId: tutorial-arm3
+      PartId: newparts/Arm/R1_Frame_Arm5
+      Type: 12
+      LifecycleState: 2
+      AttachedSocketId: mount/Arm/4
+      AttachedZoneId: 
+      AttachedPartId: tutorial-frame
+      VisualProperties:
+        Color: {r: 0.2, g: 0.55, b: 0.65, a: 1}
+        MaterialAddress: 
+        MaterialId: DefaultPlasticMaterial
+        Smoothness: 0.4
+        Metallic: 0
+      HasArmCoverOffset: 0
+      ArmCoverOffset: 0
+      PropellerCoverYaw: 0
+      HasBodyCustomization: 0
+      BodyCustomization:
+        Scale: {x: 0, y: 0, z: 0}
+        Offset: {x: 0, y: 0, z: 0}
+        EulerAngles: {x: 0, y: 0, z: 0}
+        NoseScale: {x: 0, y: 0, z: 0}
+        MiddleScale: {x: 0, y: 0, z: 0}
+        TailScale: {x: 0, y: 0, z: 0}
+      Transform:
+        LocalPosition: {x: 0, y: 0, z: 0}
+        LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+        HasLocalScale: 1
+        LocalScale: {x: 1, y: 1, z: 1}
+    - InstanceId: tutorial-motor3
+      PartId: newparts/Motor/BFM ECO II 2306 2400KV
+      Type: 2
+      LifecycleState: 2
+      AttachedSocketId: mount/Motor/0
+      AttachedZoneId: 
+      AttachedPartId: tutorial-arm3
+      VisualProperties:
+        Color: {r: 0.2, g: 0.55, b: 0.65, a: 1}
+        MaterialAddress: 
+        MaterialId: DefaultPlasticMaterial
+        Smoothness: 0.4
+        Metallic: 0
+      HasArmCoverOffset: 0
+      ArmCoverOffset: 0
+      PropellerCoverYaw: 0
+      HasBodyCustomization: 0
+      BodyCustomization:
+        Scale: {x: 0, y: 0, z: 0}
+        Offset: {x: 0, y: 0, z: 0}
+        EulerAngles: {x: 0, y: 0, z: 0}
+        NoseScale: {x: 0, y: 0, z: 0}
+        MiddleScale: {x: 0, y: 0, z: 0}
+        TailScale: {x: 0, y: 0, z: 0}
+      Transform:
+        LocalPosition: {x: 0, y: 0, z: 0}
+        LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+        HasLocalScale: 1
+        LocalScale: {x: 1, y: 1, z: 1}
+    - InstanceId: tutorial-prop3
+      PartId: newparts/Propellers/D6Propeller
+      Type: 3
+      LifecycleState: 2
+      AttachedSocketId: mount/Propeller/0
+      AttachedZoneId: 
+      AttachedPartId: tutorial-motor3
+      VisualProperties:
+        Color: {r: 0.2, g: 0.55, b: 0.65, a: 1}
+        MaterialAddress: 
+        MaterialId: DefaultPlasticMaterial
+        Smoothness: 0.4
+        Metallic: 0
+      HasArmCoverOffset: 0
+      ArmCoverOffset: 0
+      PropellerCoverYaw: 0
+      HasBodyCustomization: 0
+      BodyCustomization:
+        Scale: {x: 0, y: 0, z: 0}
+        Offset: {x: 0, y: 0, z: 0}
+        EulerAngles: {x: 0, y: 0, z: 0}
+        NoseScale: {x: 0, y: 0, z: 0}
+        MiddleScale: {x: 0, y: 0, z: 0}
+        TailScale: {x: 0, y: 0, z: 0}
+      Transform:
+        LocalPosition: {x: 0, y: 0, z: 0}
+        LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+        HasLocalScale: 1
+        LocalScale: {x: 1, y: 1, z: 1}
+    - InstanceId: tutorial-battery
+      PartId: newparts/Battery/Battery_LiIon
+      Type: 6
+      LifecycleState: 2
+      AttachedSocketId: 
+      AttachedZoneId: zone/bottom
+      AttachedPartId: tutorial-frame
+      VisualProperties:
+        Color: {r: 0.2, g: 0.55, b: 0.65, a: 1}
+        MaterialAddress: 
+        MaterialId: DefaultPlasticMaterial
+        Smoothness: 0.4
+        Metallic: 0
+      HasArmCoverOffset: 0
+      ArmCoverOffset: 0
+      PropellerCoverYaw: 0
+      HasBodyCustomization: 0
+      BodyCustomization:
+        Scale: {x: 0, y: 0, z: 0}
+        Offset: {x: 0, y: 0, z: 0}
+        EulerAngles: {x: 0, y: 0, z: 0}
+        NoseScale: {x: 0, y: 0, z: 0}
+        MiddleScale: {x: 0, y: 0, z: 0}
+        TailScale: {x: 0, y: 0, z: 0}
+      Transform:
+        LocalPosition: {x: 0, y: 0, z: 0}
+        LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+        HasLocalScale: 1
+        LocalScale: {x: 1, y: 1, z: 1}
+    - InstanceId: tutorial-controller
+      PartId: newparts/Tech/FlyghtController
+      Type: 5
+      LifecycleState: 2
+      AttachedSocketId: mount/FlyController/4
+      AttachedZoneId: 
+      AttachedPartId: tutorial-frame
+      VisualProperties:
+        Color: {r: 0.2, g: 0.55, b: 0.65, a: 1}
+        MaterialAddress: 
+        MaterialId: DefaultPlasticMaterial
+        Smoothness: 0.4
+        Metallic: 0
+      HasArmCoverOffset: 0
+      ArmCoverOffset: 0
+      PropellerCoverYaw: 0
+      HasBodyCustomization: 0
+      BodyCustomization:
+        Scale: {x: 0, y: 0, z: 0}
+        Offset: {x: 0, y: 0, z: 0}
+        EulerAngles: {x: 0, y: 0, z: 0}
+        NoseScale: {x: 0, y: 0, z: 0}
+        MiddleScale: {x: 0, y: 0, z: 0}
+        TailScale: {x: 0, y: 0, z: 0}
+      Transform:
+        LocalPosition: {x: 0, y: 0, z: 0}
+        LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+        HasLocalScale: 1
+        LocalScale: {x: 1, y: 1, z: 1}
+    - InstanceId: tutorial-esc
+      PartId: newparts/Esc/ESC_20x20
+      Type: 13
+      LifecycleState: 2
+      AttachedSocketId: mount/Esc/0
+      AttachedZoneId: 
+      AttachedPartId: tutorial-frame
+      VisualProperties:
+        Color: {r: 0.2, g: 0.55, b: 0.65, a: 1}
+        MaterialAddress: 
+        MaterialId: DefaultPlasticMaterial
+        Smoothness: 0.4
+        Metallic: 0
+      HasArmCoverOffset: 0
+      ArmCoverOffset: 0
+      PropellerCoverYaw: 0
+      HasBodyCustomization: 0
+      BodyCustomization:
+        Scale: {x: 0, y: 0, z: 0}
+        Offset: {x: 0, y: 0, z: 0}
+        EulerAngles: {x: 0, y: 0, z: 0}
+        NoseScale: {x: 0, y: 0, z: 0}
+        MiddleScale: {x: 0, y: 0, z: 0}
+        TailScale: {x: 0, y: 0, z: 0}
+      Transform:
+        LocalPosition: {x: 0, y: 0, z: 0}
+        LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+        HasLocalScale: 1
+        LocalScale: {x: 1, y: 1, z: 1}
+    - InstanceId: tutorial-top
+      PartId: newparts/TopPlate/R1_FrameTopPlate
+      Type: 10
+      LifecycleState: 2
+      AttachedSocketId: mount/TopPlate/1
+      AttachedZoneId: 
+      AttachedPartId: tutorial-frame
+      VisualProperties:
+        Color: {r: 0.2, g: 0.55, b: 0.65, a: 1}
+        MaterialAddress: 
+        MaterialId: DefaultPlasticMaterial
+        Smoothness: 0.4
+        Metallic: 0
+      HasArmCoverOffset: 0
+      ArmCoverOffset: 0
+      PropellerCoverYaw: 0
+      HasBodyCustomization: 0
+      BodyCustomization:
+        Scale: {x: 0, y: 0, z: 0}
+        Offset: {x: 0, y: 0, z: 0}
+        EulerAngles: {x: 0, y: 0, z: 0}
+        NoseScale: {x: 0, y: 0, z: 0}
+        MiddleScale: {x: 0, y: 0, z: 0}
+        TailScale: {x: 0, y: 0, z: 0}
+      Transform:
+        LocalPosition: {x: 0, y: 0, z: 0}
+        LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+        HasLocalScale: 1
+        LocalScale: {x: 1, y: 1, z: 1}
+    Wires: []

@@ -36,9 +36,11 @@ public class AssemblyInstaller : MonoInstaller
         Container.Bind<ISelectionService>().To<SelectionService>().AsSingle();
 
         Container.BindInterfacesAndSelfTo<Clean_AssemblySystem>().AsSingle();
+        Container.BindInterfacesAndSelfTo<ElectricalWirePresentation>().AsSingle().WithArguments(gameObject.scene);
         DroneValidationInstaller.InstallValidationBindings(Container);
         Container.BindInterfacesTo<FlightLaunchService>().AsSingle()
             .WithArguments(launchStoredDrones);
+        Container.BindInterfacesTo<PhotoSessionService>().AsSingle().WithArguments(launchStoredDrones);
         Container.BindInterfacesAndSelfTo<AssemblyGrabModeService>().AsSingle();
         Container.BindInterfacesAndSelfTo<PartHighlightService>().AsSingle();
         if (partHoverInfoPrefab != null && partInfoViewer != null)

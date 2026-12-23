@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using UnityEngine;
 
 /// <summary>
@@ -11,7 +12,7 @@ public class UndoRedoService
     private int _currentIndex = -1;
 
     private readonly Func<AssemblySaveData> _capture;
-    private readonly Action<AssemblySaveData> _restore;
+    private readonly Func<AssemblySaveData, Task> _restore;
 
     private bool _isRestoring;
 
@@ -19,7 +20,7 @@ public class UndoRedoService
 
     public UndoRedoService(
         Func<AssemblySaveData> capture,
-        Action<AssemblySaveData> restore)
+        Func<AssemblySaveData, Task> restore)
     {
         _capture = capture ?? throw new ArgumentNullException(nameof(capture));
         _restore = restore ?? throw new ArgumentNullException(nameof(restore));
@@ -74,17 +75,7 @@ public class UndoRedoService
     // =========================
     public void Undo()
     {
-        if (!CanUndo)
-            return;
-        Debug.Log($"------Undo snapshot {this}");
-        _isRestoring = true;
-
-        _currentIndex--;
-        var snapshot = Clone(_history[_currentIndex]);
-
-        _restore(snapshot);
-
-        _isRestoring = false;
+        if (CanUndo) RestoreAt(_currentIndex - 1);
     }
 
     // =========================
@@ -92,24 +83,32 @@ public class UndoRedoService
     // =========================
     public void Redo()
     {
-        if (!CanRedo)
-            return;
-        Debug.Log($"------------Redo snapshot {this}");
+        if (CanRedo) RestoreAt(_currentIndex + 1);
+    }
+
+    private async void RestoreAt(int index)
+    {
         _isRestoring = true;
-
-        _currentIndex++;
-        var snapshot = Clone(_history[_currentIndex]);
-
-        _restore(snapshot);
-
-        _isRestoring = false;
+        try
+        {
+            await _restore(Clone(_history[index]));
+            _currentIndex = index;
+        }
+        catch (Exception exception)
+        {
+            Debug.LogException(exception);
+        }
+        finally
+        {
+            _isRestoring = false;
+        }
     }
 
     // =========================
     // HELPERS
     // =========================
-    public bool CanUndo => _currentIndex > 0;
-    public bool CanRedo => _currentIndex < _history.Count - 1;
+    public bool CanUndo => !_isRestoring && _currentIndex > 0;
+    public bool CanRedo => !_isRestoring && _currentIndex < _history.Count - 1;
 
     private AssemblySaveData Clone(AssemblySaveData data)
     {

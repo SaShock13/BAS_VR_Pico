@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using Zenject;
 
 public class MissionBootstrapTest : MonoBehaviour
 {
@@ -12,21 +13,32 @@ public class MissionBootstrapTest : MonoBehaviour
 
     [SerializeField] private InputActionReference startMissionAction;
     [SerializeField] private bool startTutorialOnLoad;
+    [SerializeField] private AssemblyEnvironmentBootstrap assemblyEnvironment;
 
     private InputAction _startAction;
     private bool _enabledAction;
     private Coroutine _startup;
+    [Inject(Optional = true)] private TutorialNavigationService _tutorialNavigation;
 
     private void Start()
     {
-        if (startTutorialOnLoad)
+        if (gameObject.scene.path != MenuNavigationService.ConstructorScenePath) return;
+        _tutorialNavigation?.ConfigureAssembly(controller, binder);
+        if (startTutorialOnLoad || TutorialSession.Pending.HasValue)
             _startup = StartCoroutine(StartTutorialAfterDelay());
     }
 
     private IEnumerator StartTutorialAfterDelay()
     {
+        while (assemblyEnvironment != null && !assemblyEnvironment.IsReady)
+            yield return null;
         yield return new WaitForSecondsRealtime(5f);
         _startup = null;
+        if (TutorialSession.Pending.HasValue)
+        {
+            _tutorialNavigation?.StartPendingAssembly();
+            yield break;
+        }
         if (TutorialStartupSettings.Enabled && controller != null && controller.State == MissionState.Inactive)
             StartTestMission();
     }
