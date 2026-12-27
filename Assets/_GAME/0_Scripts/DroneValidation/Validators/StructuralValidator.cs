@@ -179,7 +179,7 @@ public sealed class StructuralValidator
                 result.Messages.Add(
                     new ValidationMessage(
                         ValidationSeverity.Error,
-                        $"На моторе {motor.PartId} отсутствует пропеллер"));
+                        $"На моторе «{PartInfoText.Title(_configs.Get(motor.PartId))}» отсутствует пропеллер"));
             }
         }
 

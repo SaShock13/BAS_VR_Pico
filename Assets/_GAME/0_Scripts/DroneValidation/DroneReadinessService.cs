@@ -1,6 +1,7 @@
 public sealed class DroneReadinessService
 {
     private readonly StructuralValidator _structural;
+    private readonly PropellerGeometryValidator _geometry;
     private readonly ElectricalWiringValidator _electrical;
     private readonly VideoSystemValidator _videoSystem;
 
@@ -12,9 +13,10 @@ public sealed class DroneReadinessService
         StructuralValidator structural,
         VideoSystemValidator videoSystem,
         DronePhysicsStatsBuilder statsBuilder,
-        DroneValidationService flight, ElectricalWiringValidator electrical)
+        DroneValidationService flight, ElectricalWiringValidator electrical, PropellerGeometryValidator geometry)
     {
         _structural = structural;
+        _geometry = geometry;
         _videoSystem = videoSystem;
         _statsBuilder = statsBuilder;
         _flight = flight;
@@ -28,9 +30,11 @@ public sealed class DroneReadinessService
         {
             IsReady = structuralResult.IsPassed,
             TotalScore = structuralResult.Score,
-            Groups = { structuralResult, _videoSystem.Validate(context) }
+            Groups = { structuralResult }
         };
-        if (!AddElectricalCheck(context, result))
+        AddVideoSystemCheck(context, result);
+        bool geometryPassed = AddGeometryCheck(context, result);
+        if (!AddElectricalCheck(context, result) || !geometryPassed)
         {
             result.IsReady = false;
             result.TotalScore = 0;
@@ -47,8 +51,9 @@ public sealed class DroneReadinessService
             _structural.Validate(context);
 
         result.Groups.Add(structuralResult);
-        result.Groups.Add(_videoSystem.Validate(context));
+        AddVideoSystemCheck(context, result);
 
+        bool geometryPassed = AddGeometryCheck(context, result);
         bool electricalPassed = AddElectricalCheck(context, result);
         if (!structuralResult.IsPassed)
         {
@@ -66,11 +71,33 @@ public sealed class DroneReadinessService
         result.Groups.AddRange(
             flightResult.Groups);
 
-        result.TotalScore = electricalPassed ? flightResult.TotalScore : 0;
+        result.TotalScore = electricalPassed && geometryPassed ? flightResult.TotalScore : 0;
 
-        result.IsReady = electricalPassed && flightResult.IsReady;
+        result.IsReady = electricalPassed && geometryPassed && flightResult.IsReady;
 
         return result;
+    }
+
+    private void AddVideoSystemCheck(DroneValidationContext context, DroneReadinessResult result)
+    {
+        foreach (var part in context.Parts)
+        {
+            if (part.LifecycleState != PartLifecycleState.Installed &&
+                part.InstanceId != context.Drone.InstanceId) continue;
+            if (part.Type != PartType.Camera && part.Type != PartType.VideoUnit &&
+                part.Type != PartType.VideoAntenna) continue;
+
+            result.Groups.Add(_videoSystem.Validate(context));
+            return;
+        }
+    }
+
+    private bool AddGeometryCheck(DroneValidationContext context, DroneReadinessResult result)
+    {
+        if (!DroneValidationSettings.GeometryValidation) return true;
+        var geometry = _geometry.Validate(context);
+        result.Groups.Add(geometry);
+        return geometry.IsPassed;
     }
 
     private bool AddElectricalCheck(DroneValidationContext context, DroneReadinessResult result)

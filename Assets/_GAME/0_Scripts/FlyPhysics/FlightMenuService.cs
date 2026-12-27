@@ -106,19 +106,23 @@ public sealed class FlightMenuService : IInitializable, IDisposable
             _notifications?.Warning("Не удалось проверить текущий дрон для миссии.");
             return;
         }
-        if (!_validation.MeetsMissionRequirements(droneId, entry.mission.Requirements)) return;
+        if (entry.freeFlight ? !_validation.ValidateForFlight(droneId) :
+            !_validation.MeetsMissionRequirements(droneId, entry.mission.Requirements)) return;
         _tutorial?.CancelAutoStart();
 
         var previousMission = FlightSession.Mission;
         var previousEnvironment = FlightSession.EnvironmentId;
         bool previousSkipTutorial = FlightSession.SkipTutorialAutoStart;
-        FlightSession.Mission = entry.mission;
+        bool previousFreeFlight = FlightSession.FreeFlightSelected;
+        FlightSession.Mission = entry.freeFlight ? null : entry.mission;
+        FlightSession.FreeFlightSelected = entry.freeFlight;
         FlightSession.EnvironmentId = environment.id;
         FlightSession.SkipTutorialAutoStart = true;
         if (Restart(_catalog.coreScenePath)) return;
         FlightSession.Mission = previousMission;
         FlightSession.EnvironmentId = previousEnvironment;
         FlightSession.SkipTutorialAutoStart = previousSkipTutorial;
+        FlightSession.FreeFlightSelected = previousFreeFlight;
     }
 
     private void TogglePause()

@@ -1,10 +1,10 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using UnityEngine;
 
 /// <summary>
-/// Сервис истории Снапшотов. todo Отмена повтор действия через загрузку сцены целиком.  Возможнопотом стоит переделать на стэк команд для оптиимизации
+/// Bounded snapshot history; restoration is supplied by the assembly system.
 /// </summary>
 public class UndoRedoService
 {
@@ -47,7 +47,6 @@ public class UndoRedoService
             return;
 
         var snapshot = Clone(_capture());
-        Debug.Log($"zzzzzzzzzzzRecord _capture {_capture != null}");
 
         // если мы сделали undo и потом новое действие → обрезаем redo
         if (_currentIndex < _history.Count - 1)
@@ -55,19 +54,16 @@ public class UndoRedoService
             _history.RemoveRange(_currentIndex + 1, _history.Count - _currentIndex - 1);
         }
 
-        Debug.Log($"zzzzzzzzRecord _history {_history != null}");
         _history.Add(snapshot);
         _currentIndex++;
 
         // ограничение истории
         if (_history.Count > MaxHistory)
         {
-            Debug.Log($"zzzzzzzzz_history.Count > MaxHistory {this}");
             _history.RemoveAt(0);
             _currentIndex--;
         }
 
-        Debug.Log($"Record Finished {this}");
     }
 
     // =========================
@@ -114,7 +110,9 @@ public class UndoRedoService
     {
 
 
-        var json = JsonUtility.ToJson(data);
-        return JsonUtility.FromJson<AssemblySaveData>(json);
+        var copy = new AssemblySaveData { Version = data.Version };
+        foreach (var part in data.Parts) copy.Parts.Add(part.Copy());
+        if (data.Wires != null) copy.Wires.AddRange(data.Wires);
+        return copy;
     }
 }

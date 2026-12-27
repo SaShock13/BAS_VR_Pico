@@ -105,6 +105,8 @@ public class FlightSceneBootsttrap : MonoBehaviour
         _heldScreen.sizeDelta = heldScreenSize;
     }
     private IDisposable _menuPauseSubscription;
+    private IDisposable _tutorialPanelSubscription;
+    private bool _tutorialPanelInteractive;
     private FlightView _viewBeforePause;
     private bool _menuPaused;
 
@@ -134,6 +136,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
             _flightBattery.Depleted -= _batteryDepleted;
         if (_pilotVisual != null) Destroy(_pilotVisual);
         _menuPauseSubscription?.Dispose();
+        _tutorialPanelSubscription?.Dispose();
         _renderDistanceSettings?.UnregisterCamera(_droneCamera);
         _renderDistanceSettings?.UnregisterCamera(_feedCamera);
         if (_heldController != null) SetHeldControllerVisible(false);
@@ -238,7 +241,6 @@ public class FlightSceneBootsttrap : MonoBehaviour
             _playerListener.enabled = false;
             _droneListener.enabled = true;
             _droneCamera.enabled = true;
-            SetInterfaceCamera(_droneCamera);
         }
         _view = next;
         UpdatePilotVisibility();
@@ -246,6 +248,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
         if (next == FlightView.ThirdPerson)
             _thirdPersonHeading = Quaternion.Euler(0f, _viewDrone.eulerAngles.y, 0f);
         UpdateDroneCameraPose(true);
+        SetInterfaceCamera(_droneCamera);
         _hud?.SetView(_droneCamera, next == FlightView.FirstPerson
             ? FlightHud.View.FirstPerson : FlightHud.View.ThirdPerson);
         _hud?.SetVisible(true);
@@ -422,6 +425,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
             if (canvas != null) canvas.worldCamera = camera;
 
         if (_toastView != null) _toastView.SetViewer(camera);
+        _events?.Publish(new TutorialViewerChangedEvent { Viewer = camera });
     }
 
     private void RestorePlayerView()
@@ -462,13 +466,18 @@ public class FlightSceneBootsttrap : MonoBehaviour
         _events = events;
         _wirePresentation = wirePresentation;
         _menuPauseSubscription = events.Subscribe<PauseStateChangedEvent>(OnFlightPauseChanged);
+        _tutorialPanelSubscription = events.Subscribe<TutorialPanelInteractionChangedEvent>(e =>
+        {
+            _tutorialPanelInteractive = e.Interactive;
+            SetControllerRaysVisible(_menuPaused || _tutorialPanelInteractive || _flightCrashed);
+        });
     }
 
     private void OnFlightPauseChanged(PauseStateChangedEvent state)
     {
         if (_flightCrashed || state.PausedState != AppState.Flight || state.IsPaused == _menuPaused) return;
         _menuPaused = state.IsPaused;
-        SetControllerRaysVisible(_menuPaused);
+        SetControllerRaysVisible(_menuPaused || _tutorialPanelInteractive);
         SetHeldControllerVisible(!state.IsPaused && _view == FlightView.Player);
         if (_menuPaused)
         {
@@ -527,7 +536,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
     private async void Start()
     {
         _controllerRays = playerRoot.GetComponentsInChildren<LineRenderer>(true);
-        SetControllerRaysVisible(_menuPaused);
+        SetControllerRaysVisible(_menuPaused || _tutorialPanelInteractive);
         _flightController.enabled = false;
         try
         {

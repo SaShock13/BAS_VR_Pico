@@ -20,16 +20,20 @@ public sealed class FlightEnvironmentCatalog : ScriptableObject
     {
         public MissionDefinition mission;
         public string environmentId;
+        public bool freeFlight;
+        public string Id => freeFlight ? "free-flight" : mission?.MissionId;
+        public string Title => freeFlight ? "Свободный полёт" : mission?.MissionName;
     }
 
     [SerializeField] private List<MissionEntry> missions = new();
     public IReadOnlyList<MissionEntry> Missions => missions;
     public MissionEntry FindMission(string id) =>
-        missions.Find(entry => entry?.mission != null && entry.mission.MissionId == id);
+        string.IsNullOrEmpty(id) ? null : missions.Find(entry => entry != null && entry.Id == id);
 
     public bool IsAvailableFlightMission(MissionEntry entry)
     {
         var mission = entry?.mission;
+        if (entry != null && entry.freeFlight) return Find(entry.environmentId) != null;
         if (mission == null || Find(entry.environmentId) == null || mission.Steps == null || mission.Steps.Count == 0)
             return false;
         foreach (var step in mission.Steps)

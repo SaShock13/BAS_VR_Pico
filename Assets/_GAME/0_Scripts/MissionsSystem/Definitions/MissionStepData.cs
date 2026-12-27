@@ -31,7 +31,7 @@ public abstract class MissionStepData : ScriptableObject
     public abstract MissionStep CreateStep(
         SceneMissionBinder binder);
 
-    public string WithControllerNames(string description)
+    public virtual string WithControllerNames(string description)
     {
         var names = ControllerButtonNames.Describe(ControllerButtonAction != null ? ControllerButtonAction.action : null);
         return string.IsNullOrEmpty(names) ? description : description + "\nКонтроллер: " + names + ".";

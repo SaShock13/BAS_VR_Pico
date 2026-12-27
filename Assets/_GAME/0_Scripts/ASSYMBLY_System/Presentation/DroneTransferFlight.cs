@@ -89,6 +89,7 @@ public sealed class DroneTransferFlight : MonoBehaviour
             copy.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             copy.receiveShadows = renderer.receiveShadows;
             copy.renderingLayerMask = renderer.renderingLayerMask;
+            part?.SuspendGeometryErrorTint();
             renderer.GetPropertyBlock(properties);
             copy.SetPropertyBlock(properties);
             for (int i = 0; i < materials.Length; i++)
@@ -96,6 +97,8 @@ public sealed class DroneTransferFlight : MonoBehaviour
                 renderer.GetPropertyBlock(properties, i);
                 if (!properties.isEmpty) copy.SetPropertyBlock(properties, i);
             }
+            part?.RegisterGeometryPreview(copy);
+            part?.ResumeGeometryErrorTint();
             copied = true;
         }
         return copied;

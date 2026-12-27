@@ -8,6 +8,7 @@ public static class FlightSession
     public static string EnvironmentId;
     public static MissionDefinition Mission;
     internal static bool SkipTutorialAutoStart;
+    internal static bool FreeFlightSelected;
     public static AssemblySaveData Drone;
     public static string DroneName;
     public static DronePhysicsData Physics;

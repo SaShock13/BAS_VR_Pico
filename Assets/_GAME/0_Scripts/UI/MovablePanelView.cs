@@ -62,7 +62,7 @@ public sealed class MovablePanelView : MonoBehaviour
         if (grab.isSelected && grab.interactionManager == null) return;
         while (grab.isSelected)
             grab.interactionManager.SelectCancel(grab.interactorsSelecting[0], grab);
-        transform.SetParent(defaultParent, false);
+        if (transform.parent != defaultParent) transform.SetParent(defaultParent, false);
         transform.SetLocalPositionAndRotation(defaultPosition, defaultRotation);
         transform.localScale = defaultScale;
         body.position = transform.position;

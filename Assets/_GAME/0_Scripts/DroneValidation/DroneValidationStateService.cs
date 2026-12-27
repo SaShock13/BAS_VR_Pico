@@ -18,6 +18,7 @@ public sealed class DroneValidationStateService : IInitializable, IDisposable
     private readonly Clean_AssemblySystem _assembly;
     private readonly IPartConfigRepository _configs;
     private readonly DroneReadinessService _readiness;
+    private readonly GeometryCollisionHighlightService _geometryHighlights;
     private readonly INotificationService _notifications;
     private readonly Dictionary<string, DroneReadinessResult> _results = new();
     private readonly List<IDisposable> _subscriptions = new();
@@ -25,12 +26,13 @@ public sealed class DroneValidationStateService : IInitializable, IDisposable
     private DronePreflightPresentation _presentation;
 
     public DroneValidationStateService(IEventBus bus, Clean_AssemblySystem assembly,
-        IPartConfigRepository configs, DroneReadinessService readiness, INotificationService notifications)
+        IPartConfigRepository configs, DroneReadinessService readiness, INotificationService notifications, [InjectOptional] GeometryCollisionHighlightService geometryHighlights = null)
     {
         _bus = bus;
         _assembly = assembly;
         _configs = configs;
         _readiness = readiness;
+        _geometryHighlights = geometryHighlights;
         _notifications = notifications;
     }
 
@@ -66,8 +68,16 @@ public sealed class DroneValidationStateService : IInitializable, IDisposable
             {
                 if (result.IsReady && GetResult(droneId) == result)
                     _bus.Publish(new ManualDroneValidationPassedEvent(droneId));
+            }, () => _geometryHighlights?.Clear(droneId), step =>
+            {
+                if (step.GeometryCollisions.Count > 0)
+                    _geometryHighlights?.Show(droneId, result);
             });
-        if (_presentation == null) ShowValidationResult(result);
+        if (_presentation == null)
+        {
+            _geometryHighlights?.Clear(droneId);
+            ShowValidationResult(result);
+        }
     }
 
     public bool MeetsMissionRequirements(string droneId, DroneRequirements requirements)

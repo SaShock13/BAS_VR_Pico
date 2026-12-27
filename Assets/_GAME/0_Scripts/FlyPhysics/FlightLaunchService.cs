@@ -87,7 +87,13 @@ public sealed class FlightLaunchService : IInitializable, IDisposable
             return;
         }
         var entry = _catalog.FindMission(missionId);
-        if (entry != null && !_validation.MeetsMissionRequirements(drone.InstanceId, entry.mission.Requirements))
+        if (!_catalog.IsAvailableFlightMission(entry))
+        {
+            _notifications.Warning("Полётная миссия недоступна.");
+            return;
+        }
+        if (entry.freeFlight ? !_validation.ValidateForFlight(drone.InstanceId) :
+            !_validation.MeetsMissionRequirements(drone.InstanceId, entry.mission.Requirements))
             return;
         var environment = entry == null ? null : _catalog.Find(entry.environmentId);
         if (environment == null || !UnityEngine.Application.CanStreamedLevelBeLoaded(environment.scenePath)
@@ -97,7 +103,8 @@ public sealed class FlightLaunchService : IInitializable, IDisposable
             return;
         }
         FlightSession.EnvironmentId = environment.id;
-        FlightSession.Mission = entry.mission;
+        FlightSession.Mission = entry.freeFlight ? null : entry.mission;
+        FlightSession.FreeFlightSelected = entry.freeFlight;
         FlightSession.Drone = stored ?? _assembly.BuildSaveDataForDrone(drone.InstanceId);
         FlightSession.DroneName = _assembly.GetDroneName(drone.InstanceId);
         FlightSession.Physics = null;

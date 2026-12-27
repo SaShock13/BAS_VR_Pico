@@ -79,7 +79,7 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery, IDisposable
 
         _undoRedo = new UndoRedoService(
                    capture: BuildSaveData,
-                   restore: async data => await InternalLoad(data, true, true));
+                   restore: RestoreHistoryAsync);
 
         _undoRedo.Initialize();
 
@@ -199,7 +199,7 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery, IDisposable
     private void OnPartChanged(object _)
     {
 
-        Debug.Log($"_undoRedo {_undoRedo!= null}");
+
         _undoRedo.Record();
 
     }
@@ -610,7 +610,7 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery, IDisposable
 
     public void RebuildDrones() /// todo Оптимизировать .Сделать кэш для быстрого поиска
     {
-        Debug.Log($"0000000RebuildDrones ");  // todo Имя дрона Всегда новое получается. Но нужно чтобы назвать дрон и закрепить это имя!!
+
 
         _drones.Clear();
         _droneComputed.Clear();
@@ -618,6 +618,14 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery, IDisposable
         foreach (var part in _parts.Values)
             part.DroneId = null;
 
+        _childrenByParent.Clear();
+        foreach (var part in _parts.Values)
+        {
+            if (string.IsNullOrEmpty(part.AttachedPartInstanceId)) continue;
+            if (!_childrenByParent.TryGetValue(part.AttachedPartInstanceId, out var children))
+                _childrenByParent.Add(part.AttachedPartInstanceId, children = new List<PartDomainState>());
+            children.Add(part);
+        }
         HashSet<string> visited = new();
 
         int autoNameIndex = 0;
@@ -626,7 +634,7 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery, IDisposable
         {
 
 
-            Debug.Log($"00000000 Check part.InstanceId {part.InstanceId}");
+
             // A detached bottom plate is the stable drone root.
             if (part.Type != DroneAssemblyRules.RootPartType)
                 continue;
@@ -664,10 +672,10 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery, IDisposable
 
             RecalculateComputed(drone);
 
-            DebugDrone(drone);
+
         }
 
-        Debug.Log($"0000000=== FOUND {_drones.Count} DRONES ===");
+
         _eventBus.Publish(new DronesRebuiltEvent());
     }
 
@@ -701,6 +709,8 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery, IDisposable
         return computed;
     }
 
+    private readonly Dictionary<string, List<PartDomainState>> _childrenByParent = new();
+
     private void BuildDroneRecursive(
         PartDomainState rootPart,
         DroneDomainState drone,
@@ -713,17 +723,8 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery, IDisposable
 
         drone.partInstanseIds.Add(rootPart.InstanceId);
 
-        foreach (var part in _parts.Values)
-        {
-            if (part.AttachedPartInstanceId ==
-                rootPart.InstanceId)
-            {
-                BuildDroneRecursive(
-                    part,
-                    drone,
-                    visited);
-            }
-        }
+        if (_childrenByParent.TryGetValue(rootPart.InstanceId, out var children))
+            foreach (var child in children) BuildDroneRecursive(child, drone, visited);
     }
 
     #endregion
@@ -1198,10 +1199,8 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery, IDisposable
 
             DronePartView view;
 
-            var found = _viewRegistry.TryGet(state.InstanceId, out view);
-
-            if (found) Debug.Log($"view found {state.InstanceId} {found} {view.name}");
-            else Debug.Log($"View with ID {state.InstanceId} NOT found ");
+            if (!_viewRegistry.TryGet(state.InstanceId, out view))
+                throw new InvalidOperationException("Missing loaded part view: " + state.InstanceId);
 
             var data = PartMapper.ToSaveData(state, view.transform);
 
@@ -1345,14 +1344,110 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery, IDisposable
     }
 
 
-    /// <summary>
-    /// Внутренний метод загрузки деталей из сохранения
-    /// </summary>
-    /// <param name="saveData"></param>
-    /// <param name="clearBeforeLoad"></param>
-    /// <param name="postInitialize"></param>
-    /// <returns></returns>
-    /// <exception cref="ArgumentNullException"></exception>
+    // History retains live objects and only changes properties that differ.
+    private async Task RestoreHistoryAsync(AssemblySaveData target)
+    {
+        var current = BuildSaveData().Parts.ToDictionary(p => p.InstanceId);
+        var desired = target.Parts.ToDictionary(p => p.InstanceId);
+        var removed = new HashSet<string>();
+        foreach (var old in current.Values)
+            if (!desired.TryGetValue(old.InstanceId, out var next) ||
+                old.PartId != next.PartId || old.Type != next.Type)
+                removed.Add(old.InstanceId);
+
+        var created = new Dictionary<string, PartDomainState>();
+        foreach (var next in target.Parts)
+            if (!current.ContainsKey(next.InstanceId) || removed.Contains(next.InstanceId))
+                created.Add(next.InstanceId, PartMapper.ToDomain(next));
+
+        var moved = new HashSet<string>();
+        foreach (var next in target.Parts)
+        {
+            if (created.ContainsKey(next.InstanceId)) { moved.Add(next.InstanceId); continue; }
+            var old = current[next.InstanceId];
+            if (!SameMount(old, next) ||
+                (!string.IsNullOrEmpty(old.AttachedPartId) && removed.Contains(old.AttachedPartId)))
+            {
+                moved.Add(next.InstanceId);
+                if (_viewRegistry.TryGet(next.InstanceId, out var view)) view.Detach();
+            }
+        }
+        foreach (var id in removed)
+        {
+            if (_viewRegistry.TryGet(id, out var view))
+            {
+                UnregisterZoneOwner(view);
+                view.gameObject.SetActive(false);
+            }
+            _viewRegistry.Remove(id);
+            _parts.Remove(id);
+        }
+        await CreateViews(created);
+        BindDomain(created);
+
+        bool topology = removed.Count > 0 || created.Count > 0 || moved.Count > 0;
+        bool geometry = topology;
+        bool standoffs = topology;
+        var visuals = new List<PartSaveData>();
+        foreach (var next in target.Parts)
+        {
+            bool fresh = created.ContainsKey(next.InstanceId);
+            current.TryGetValue(next.InstanceId, out var old);
+            var view = GetViewById(next.InstanceId);
+            bool pose = fresh || moved.Contains(next.InstanceId) || !SameTransform(old.Transform, next.Transform);
+            bool shape = fresh || old.HasBodyCustomization != next.HasBodyCustomization ||
+                !old.BodyCustomization.Equals(next.BodyCustomization);
+            bool visual = fresh || !old.VisualProperties.Equals(next.VisualProperties);
+            bool metadata = fresh || old.ArmCoverOffset != next.ArmCoverOffset ||
+                old.PropellerCoverYaw != next.PropellerCoverYaw;
+            if (fresh || moved.Contains(next.InstanceId) || shape || visual || metadata)
+            {
+                var domain = PartMapper.ToDomain(next);
+                domain.isLoaded = true;
+                if (_parts.TryGetValue(next.InstanceId, out var previous)) domain.DroneId = previous.DroneId;
+                _parts[next.InstanceId] = domain;
+            }
+            if (pose) PartMapper.ApplyPose(next, view, _viewRegistry);
+            if (shape && view.TryGetComponent<CustomizableBody>(out var body))
+            {
+                body.ApplyShape(next.HasBodyCustomization ? next.BodyCustomization.Clamped() : BodyCustomizationState.Default);
+                body.CommitGeometry();
+            }
+            if (visual)
+            {
+                if (topology) view.ApplyVisualCommitted(next.VisualProperties);
+                visuals.Add(next);
+            }
+            standoffs |= pose && (next.Type == PartType.TopPlate || next.Type == DroneAssemblyRules.RootPartType) &&
+                (next.LifecycleState == PartLifecycleState.Installed || fresh ||
+                 (old.Transform != null && next.Transform != null && !old.Transform.LocalScale.Equals(next.Transform.LocalScale)));
+            geometry |= pose || shape;
+        }
+        if (standoffs)
+            foreach (var next in target.Parts)
+                if (next.Type == PartType.TopPlate) GetViewById(next.InstanceId).RefreshPlateStandoffs();
+
+        bool wiring = !_electricalWires.SequenceEqual(target.Wires ?? new List<ElectricalWire>());
+        _electricalWires.Clear();
+        RestoreElectricalWires(target, _parts);
+        // One final notification rebuilds routing and wires from the finished state.
+        if (topology) RebuildDrones();
+        else if (geometry || wiring) _eventBus.Publish(new AssemblyGeometryChangedEvent());
+        if (wiring) _eventBus.Publish(new ElectricalWiringChangedEvent());
+        if (!topology)
+            foreach (var next in visuals)
+                _eventBus.Publish(new PartVisualChangedEvent(next.InstanceId, next.VisualProperties));
+    }
+
+    private static bool SameMount(PartSaveData a, PartSaveData b) =>
+        a.LifecycleState == b.LifecycleState && a.AttachedPartId == b.AttachedPartId &&
+        a.AttachedSocketId == b.AttachedSocketId && a.AttachedZoneId == b.AttachedZoneId;
+
+    private static bool SameTransform(TransformSaveData a, TransformSaveData b) =>
+        a == null || b == null ? a == b :
+        a.LocalPosition.Equals(b.LocalPosition) && a.LocalRotation.Equals(b.LocalRotation) &&
+        a.HasLocalScale == b.HasLocalScale && a.LocalScale.Equals(b.LocalScale);
+
     private async Awaitable InternalLoad(
     AssemblySaveData saveData,
     bool clearBeforeLoad,
@@ -1375,7 +1470,6 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery, IDisposable
         ApplyState(saveData, views);
         RerootLegacyAssemblies(domains, views);
         RestoreElectricalWires(saveData, domains);
-        _eventBus.Publish(new ElectricalWiringChangedEvent());
         foreach (var domain in domains.Values)
         {
             if (domain.Type == PartType.TopPlate)
@@ -1386,6 +1480,7 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery, IDisposable
         {
             PostInitialize();
         }
+        else _eventBus.Publish(new ElectricalWiringChangedEvent());
     }
 
     private AssemblySaveData CloneSave(
@@ -1420,9 +1515,9 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery, IDisposable
 
     public void ClearCurrentAssembly()
     {
-        _eventBus.Publish(new AssemblyGeometryChangedEvent());
         foreach (var view in _viewRegistry.GetAllGOs())
         {
+            view.SetActive(false);
             UnityEngine.Object.Destroy(view);
         }
 
@@ -1441,7 +1536,7 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery, IDisposable
         {
             var domain = PartMapper.ToDomain(partData);
 
-            Debug.Log($"!!!!!!!!Color of {domain.InstanceId} is  {domain.VisualProperties.Color} LOADED");
+
             result.Add(domain.InstanceId, domain);
         }
 
@@ -1463,10 +1558,13 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery, IDisposable
 
             var view = go.GetComponent<DronePartView>();
             if (view == null)
+            {
                 view = go.AddComponent<DronePartView>();
+                // This runtime component did not exist during prefab injection.
+                _container.Inject(view);
+            }
 
-            // Zenject Зависимости прокидывает
-            _container.InjectGameObject(go);
+            // Factory already injects the prefab hierarchy.
 
             view.Init(domain.InstanceId, _eventBus, config.HasConstantMaterial);
 
@@ -1496,7 +1594,7 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery, IDisposable
             var view = views[partData.InstanceId];
 
 
-            Debug.Log($"1111partData color  {partData.VisualProperties.Color}");
+
 
             PartMapper.ApplyToView(partData, view, _viewRegistry);
         }

@@ -75,7 +75,7 @@ public class AddressablesPrefabService
             rotation,
             parent);
 
-        _container.InjectGameObject(instance);  // todo это нужно или нет?
+        // InstantiatePrefab already injects the complete hierarchy.
 
         return instance;
     }

@@ -13,6 +13,7 @@ public class AssemblyMenuView : MonoBehaviour
     [SerializeField] private ObjectRowManager[] rows;
     private int selected;
     private IDisposable _wireToolState;
+    private Button _wireButton;
     private MenuButtonHintView[] _categoryHints;
 
     [Inject]
@@ -26,6 +27,7 @@ public class AssemblyMenuView : MonoBehaviour
         }
         if (next == null || next.transform.parent is not RectTransform menu) return;
         var wire = Instantiate(next, menu, false);
+        _wireButton = wire;
         wire.name = "Wire";
         var rect = (RectTransform)wire.transform;
         rect.anchorMin = rect.anchorMax = Vector2.one;
@@ -43,6 +45,21 @@ public class AssemblyMenuView : MonoBehaviour
         wire.onClick.AddListener(() => bus.Publish(new ToggleElectricalWireToolRequest()));
         _wireToolState = bus.Subscribe<ElectricalWireToolChangedEvent>(state =>
             label.text = state.Active ? "Отменить провод" : "Провод");
+        RefreshWireButton();
+    }
+
+    private void OnEnable()
+    {
+        DroneValidationSettings.Changed += RefreshWireButton;
+        RefreshWireButton();
+    }
+
+    private void OnDisable() => DroneValidationSettings.Changed -= RefreshWireButton;
+
+    private void RefreshWireButton()
+    {
+        if (_wireButton != null)
+            _wireButton.gameObject.SetActive(DroneValidationSettings.WiringValidation);
     }
 
     private void OnDestroy() => _wireToolState?.Dispose();

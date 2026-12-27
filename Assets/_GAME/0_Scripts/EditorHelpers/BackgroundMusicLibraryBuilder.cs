@@ -9,6 +9,49 @@ using UnityEditor.AddressableAssets;
 
 public static class BackgroundMusicLibraryBuilder
 {
+    private static readonly string[] MusicFolders =
+        { "Assets/_GAME/Audio/Music", "Assets/_GAME/Audio/OnlyDevelopment_Music" };
+
+    [MenuItem("Tools/BAS VR/Configure Music Streaming")]
+    public static void ConfigureStreaming()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+            throw new InvalidOperationException("Configure music import outside Play Mode.");
+        int changed = 0;
+        foreach (var guid in AssetDatabase.FindAssets("t:AudioClip", MusicFolders))
+            if (ConfigureStreaming(AssetDatabase.GUIDToAssetPath(guid))) changed++;
+        Debug.Log("Music streaming configured; updated clips: " + changed);
+    }
+
+    private static bool ConfigureStreaming(string path)
+    {
+        var importer = AssetImporter.GetAtPath(path) as AudioImporter;
+        if (importer == null) throw new InvalidOperationException("Missing music importer: " + path);
+        bool changed = false;
+        var samples = importer.defaultSampleSettings;
+        if (samples.loadType != AudioClipLoadType.Streaming || !samples.preloadAudioData)
+        {
+            samples.loadType = AudioClipLoadType.Streaming;
+            samples.preloadAudioData = true;
+            importer.defaultSampleSettings = samples;
+            changed = true;
+        }
+        // Existing platform overrides must not restore synchronous full-song decoding.
+        foreach (string platform in new[] { "Android", "Standalone" })
+        {
+            if (!importer.ContainsSampleSettingsOverride(platform)) continue;
+            samples = importer.GetOverrideSampleSettings(platform);
+            if (samples.loadType == AudioClipLoadType.Streaming && samples.preloadAudioData) continue;
+            samples.loadType = AudioClipLoadType.Streaming;
+            samples.preloadAudioData = true;
+            importer.SetOverrideSampleSettings(platform, samples);
+            changed = true;
+        }
+        if (!importer.loadInBackground) { importer.loadInBackground = true; changed = true; }
+        if (changed) importer.SaveAndReimport();
+        return changed;
+    }
+
     [MenuItem("Tools/BAS VR/Rebuild Music Library")]
     public static void Rebuild()
     {
@@ -37,6 +80,7 @@ public static class BackgroundMusicLibraryBuilder
         names = new string[paths.Length];
         for (int i = 0; i < paths.Length; i++)
         {
+            ConfigureStreaming(paths[i]);
             string guid = AssetDatabase.AssetPathToGUID(paths[i]);
             var entry = settings.FindAssetEntry(guid) ?? settings.CreateOrMoveEntry(guid, settings.DefaultGroup);
             keys[i] = entry.address;

@@ -5,6 +5,7 @@ public static class MissionEvents
 {
     public static Action<string> MissionStarted;
     public static Action<string> MissionCompleted;
+    public static Action<string> MissionStopped;
     public static Action<string,string> MissionFailed;
 
     public static Action CargoPickedUp;

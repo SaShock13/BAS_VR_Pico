@@ -27,6 +27,7 @@ public class EventBusInstaller : MonoInstaller
         Container.BindInterfacesAndSelfTo<HandTrackingWarning>().AsSingle();
         Container.BindInterfacesTo<QuitGameService>().AsSingle();
         Container.BindInterfacesTo<RenderDistanceSettings>().AsSingle().WithArguments(gameObject.scene);
+        Container.BindInterfacesTo<ComfortSettings>().AsSingle().WithArguments(gameObject.scene);
         Container.BindInterfacesTo<DroneCameraSettings>().AsSingle();
         Container.BindInterfacesTo<HapticFeedbackService>().AsSingle();
         Container.BindInterfacesTo<MenuHapticFeedback>().AsSingle().WithArguments(gameObject.scene);

@@ -3,6 +3,17 @@ using System;
 [Serializable]
 public class PartSaveData
 {
+    public PartSaveData Copy()
+    {
+        var copy = (PartSaveData)MemberwiseClone();
+        if (Transform != null)
+            copy.Transform = new TransformSaveData
+            {
+                LocalPosition = Transform.LocalPosition, LocalRotation = Transform.LocalRotation,
+                HasLocalScale = Transform.HasLocalScale, LocalScale = Transform.LocalScale
+            };
+        return copy;
+    }
     public string InstanceId;
     public string PartId;
     public PartType Type;

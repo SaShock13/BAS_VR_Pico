@@ -43,9 +43,13 @@ public sealed class PhotoDroneVisual : MonoBehaviour
                 part.AddComponent<MeshRenderer>();
                 if (!meshes.TryGetValue(mesh, out var copy))
                 {
-                    copy = Instantiate(mesh);
+                    // Imported parts are GPU-only in Play Mode. Keep the immutable asset mesh;
+                    // do not depend on duplicating data that is no longer retained on the CPU.
+                    // Readable, generated meshes (body deformation/cables) need owned snapshots
+                    // because their source component destroys them when its scene is unloaded.
+                    copy = mesh.isReadable ? Instantiate(mesh) : mesh;
                     meshes.Add(mesh, copy);
-                    visual._owned.Add(copy);
+                    if (copy != mesh) visual._owned.Add(copy);
                 }
                 part.GetComponent<MeshFilter>().sharedMesh = copy;
                 var renderer = part.GetComponent<MeshRenderer>();
@@ -68,14 +72,17 @@ public sealed class PhotoDroneVisual : MonoBehaviour
                 for (int i = 0; i < slots.Length; i++)
                 {
                     source.GetPropertyBlock(block, i);
-                    renderer.SetPropertyBlock(block, i);
+                    // An empty slot override masks the renderer-wide colour/appearance block.
+                    // Leave the slot unset when the source has no material-specific override.
+                    if (!block.isEmpty) renderer.SetPropertyBlock(block, i);
                 }
                 renderer.shadowCastingMode = ShadowCastingMode.Off;
                 renderer.receiveShadows = false;
+                renderer.renderingLayerMask = 1u;
             }
             if (!hasBounds) throw new System.InvalidOperationException("У выбранного дрона нет видимых деталей.");
-            // Pivot at the visual centre; preserve relative geometry and normalize only oversized previews.
-            float scale = Mathf.Min(1f, 0.85f / Mathf.Max(0.001f, bounds.size.magnitude));
+            // Small frames also need a readable preview; retain all relative part dimensions.
+            float scale = 0.85f / Mathf.Max(0.001f, bounds.size.magnitude);
             foreach (Transform child in root.transform) child.position -= bounds.center;
             root.transform.localScale = Vector3.one * scale;
             if (Application.isPlaying) DontDestroyOnLoad(root);

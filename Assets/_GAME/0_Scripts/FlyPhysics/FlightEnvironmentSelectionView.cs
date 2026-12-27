@@ -61,7 +61,7 @@ public sealed class FlightEnvironmentSelectionView : MonoBehaviour
         _available.Clear();
         foreach (var entry in _catalog.Missions)
             if (_catalog.IsAvailableFlightMission(entry)) _available.Add(entry);
-        var selected = _catalog.FindMission(FlightSession.Mission == null ? null : FlightSession.Mission.MissionId);
+        var selected = _catalog.FindMission(FlightSession.Mission == null ? "free-flight" : FlightSession.Mission.MissionId);
         _index = 0;
         if (selected != null)
             for (int i = 0; i < _available.Count; i++)
@@ -77,19 +77,24 @@ public sealed class FlightEnvironmentSelectionView : MonoBehaviour
         int count = _available.Count;
         _index = count == 0 ? 0 : (_index + count) % count;
         var entry = count == 0 ? null : _available[_index];
-        var mission = entry?.mission;
+        var mission = entry != null && !entry.freeFlight ? entry.mission : null;
         var environment = entry == null ? null : _catalog.Find(entry.environmentId);
-        title.text = mission == null ? "Нет доступной миссии" : mission.MissionName + "  " + (_index + 1) + "/" + count;
-        description.text = mission == null ? string.Empty :
-            $"Локация: {environment?.title ?? "не назначена"}\n{mission.Briefing}";
+        title.text = entry == null ? "Нет доступной миссии" : entry.Title + "  " + (_index + 1) + "/" + count;
+        description.text = entry == null ? string.Empty :
+            $"Локация: {environment?.title ?? "не назначена"}\n" +
+            (entry.freeFlight ? "Свободный полёт без заданий, маршрута и таймера миссии." : mission.Briefing);
         var requirements = mission?.Requirements?.Describe();
         if (!string.IsNullOrEmpty(requirements))
             description.text += $"\nТребования к дрону: {requirements}";
-        else if (mission != null)
+        else if (entry != null)
             description.text += "\nТребования к дрону: базовая комплектность";
-        if (inFlightMenu && mission != null)
+        if (inFlightMenu && entry != null)
             description.text += "\nЗапуск загрузит локацию миссии с текущим дроном.";
-        confirm.interactable = mission != null && environment != null;
+        confirm.interactable = entry != null && environment != null;
+        var confirmLabel = confirm.GetComponentInChildren<TMP_Text>(true);
+        if (confirmLabel != null)
+            confirmLabel.text = entry != null && entry.freeFlight ? "Начать полёт" :
+                inFlightMenu ? "Начать миссию" : "Начать полёт";
         previous.interactable = next.interactable = count > 1;
     }
 
@@ -97,10 +102,10 @@ public sealed class FlightEnvironmentSelectionView : MonoBehaviour
     {
         if (!confirm.interactable) return;
         if (inFlightMenu)
-            _bus.Publish(new StartFlightMissionRequest { MissionId = _available[_index].mission.MissionId });
+            _bus.Publish(new StartFlightMissionRequest { MissionId = _available[_index].Id });
         else
         {
-            _bus.Publish(new ConfirmFlightMissionRequest { MissionId = _available[_index].mission.MissionId });
+            _bus.Publish(new ConfirmFlightMissionRequest { MissionId = _available[_index].Id });
             Close();
         }
     }

@@ -18,6 +18,8 @@ public sealed class DronePreflightPresentation : MonoBehaviour
     private TMP_Text _summary;
     private Button _confirm;
     private bool _closing;
+    private Action _onClosed;
+    private Action<ValidationGroupResult> _onStepStarted;
     private bool _atInspectionPosition;
     private Transform _viewer;
 
@@ -26,7 +28,8 @@ public sealed class DronePreflightPresentation : MonoBehaviour
     private const float TurntableDegreesPerSecond = 24f;
 
     internal static DronePreflightPresentation Open(Clean_AssemblySystem assembly, string droneId,
-        DroneReadinessResult result, TMP_FontAsset font, Action onPresented)
+        DroneReadinessResult result, TMP_FontAsset font, Action onPresented, Action onClosed = null,
+        Action<ValidationGroupResult> onStepStarted = null)
     {
         var source = assembly.GetViewById(droneId);
         var camera = Camera.main;
@@ -37,6 +40,8 @@ public sealed class DronePreflightPresentation : MonoBehaviour
         {
             SceneManager.MoveGameObjectToScene(host, source.gameObject.scene);
             var view = host.AddComponent<DronePreflightPresentation>();
+            view._onClosed = onClosed;
+            view._onStepStarted = onStepStarted;
             view._source = source.transform;
             var parts = source.GetComponentsInChildren<DronePartView>();
             foreach (var part in parts)
@@ -102,8 +107,8 @@ public sealed class DronePreflightPresentation : MonoBehaviour
         canvas.overrideSorting = true;
         canvas.sortingOrder = short.MaxValue;
         _panel.AddComponent<TrackedDeviceGraphicRaycaster>();
-        var background = _panel.AddComponent<Image>();
-        background.color = new Color(0.055f, 0.075f, 0.10f, 1f);
+        var background = _panel.AddComponent<AlyxPanelGraphic>();
+        background.HeaderHeight = 72f;
         background.raycastTarget = false;
 
         Text("Предполётная проверка", rect, new Vector2(0, 180 + halfExtra), new Vector2(504, 54), font, 34);
@@ -118,9 +123,9 @@ public sealed class DronePreflightPresentation : MonoBehaviour
 
         var button = CreateRect("Confirm", rect, new Vector2(0, -186 - halfExtra), new Vector2(504, 52));
         var image = button.gameObject.AddComponent<Image>();
-        image.color = new Color(0.15f, 0.36f, 0.48f);
         _confirm = button.gameObject.AddComponent<Button>();
         _confirm.targetGraphic = image;
+        AmberUiTheme.StyleControl(_confirm);
         _confirm.onClick.AddListener(ReturnDrone);
         Text("Понятно", button, Vector2.zero, button.sizeDelta, font, 30);
         button.gameObject.SetActive(false);
@@ -145,6 +150,7 @@ public sealed class DronePreflightPresentation : MonoBehaviour
         label.alignment = TextAlignmentOptions.Center;
         label.raycastTarget = false;
         label.richText = false;
+        label.color = AmberUiTheme.Text;
         return label;
     }
 
@@ -188,6 +194,7 @@ public sealed class DronePreflightPresentation : MonoBehaviour
         var prefix = _checks.text + step.GroupName;
         var beat = new WaitForSecondsRealtime(0.35f);
         _checks.text = prefix + "  ·";
+        _onStepStarted?.Invoke(step);
         yield return beat;
         _checks.text = prefix + "  ··";
         yield return beat;
@@ -246,6 +253,7 @@ public sealed class DronePreflightPresentation : MonoBehaviour
         _closing = true;
         StopAllCoroutines();
         _panel.SetActive(false);
+        NotifyClosed();
         StartCoroutine(ReturnToAssembly());
     }
 
@@ -261,8 +269,16 @@ public sealed class DronePreflightPresentation : MonoBehaviour
         Destroy(gameObject);
     }
 
+    private void NotifyClosed()
+    {
+        var callback = _onClosed;
+        _onClosed = null;
+        callback?.Invoke();
+    }
+
     private void OnDisable()
     {
+        NotifyClosed();
         foreach (var renderer in _hiddenRenderers)
             if (renderer != null) renderer.forceRenderingOff = false;
         _hiddenRenderers.Clear();

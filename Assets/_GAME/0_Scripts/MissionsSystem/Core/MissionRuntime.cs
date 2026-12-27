@@ -154,11 +154,13 @@ public class MissionRuntime
 
     public void Stop()
     {
-        if (State == MissionState.Running || State == MissionState.Paused)
+        bool wasActive = State == MissionState.Running || State == MissionState.Paused;
+        if (wasActive)
             CurrentStep?.Exit();
         CancelPendingTransition();
         HideControllerButtonHint();
         State = MissionState.Inactive;
+        if (wasActive) MissionEvents.MissionStopped?.Invoke(_definition.MissionName);
     }
 
     public void Resume()

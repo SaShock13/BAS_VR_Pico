@@ -7,6 +7,8 @@ public sealed class GraphicsSettingsPageView : MonoBehaviour
 {
     [SerializeField] private GameObject graphicsPage;
     [SerializeField] private GameObject developerPage;
+    [SerializeField] private GameObject validationPage;
+    [SerializeField] private GameObject comfortPage;
     [SerializeField] private GameObject[] settingsControls;
     [SerializeField] private float controllerChoiceY = -213f;
 
@@ -72,6 +74,10 @@ public sealed class GraphicsSettingsPageView : MonoBehaviour
     {
         if (controllerLabel) controllerLabel.text = $"Контроллеры: {SparrowControllerModels.Title}";
     }
+    public void OpenValidation() => Show(validationPage);
+    public void OpenComfort() => Show(comfortPage);
+    public void CloseComfort() => Show(null);
+    public void CloseValidation() => Show(null);
     public void OpenGraphics() => Show(graphicsPage);
     public void CloseGraphics() => Show(null);
     public void OpenDeveloper() => Show(developerPage);
@@ -80,6 +86,8 @@ public sealed class GraphicsSettingsPageView : MonoBehaviour
     private void Show(GameObject page)
     {
         graphicsPage.SetActive(page == graphicsPage);
+        if (validationPage != null) validationPage.SetActive(page == validationPage);
+        if (comfortPage != null) comfortPage.SetActive(page == comfortPage);
         if (developerPage != null) developerPage.SetActive(page == developerPage);
         foreach (var control in settingsControls)
             if (control != null) control.SetActive(page == null);

@@ -62,6 +62,27 @@ public class DronePartView : MonoBehaviour,IHighlightable, IXRHoverFilter, IXRSe
     [Inject] IMaterialRegistry _materialRegistry;
 
     private MaterialPropertyBlock _mpb;
+    private GeometryErrorTint _geometryErrorTint;
+
+    internal void SetGeometryErrorPulse(bool visible)
+    {
+        if (_geometryErrorTint == null && visible)
+        {
+            _geometryErrorTint = new GeometryErrorTint();
+            foreach (var renderer in _renderers)
+                if (renderer != null && renderer.GetComponentInParent<DronePartView>() == this)
+                    _geometryErrorTint.Add(renderer);
+        }
+        _geometryErrorTint?.SetVisible(visible);
+    }
+
+    internal void SuspendGeometryErrorTint() => _geometryErrorTint?.Suspend();
+    internal void ResumeGeometryErrorTint() => _geometryErrorTint?.Resume();
+    internal void RegisterGeometryPreview(Renderer renderer) => _geometryErrorTint?.Add(renderer);
+
+    private Material _appearanceMaterial;
+    private string _appearanceMaterialId;
+    private int _visualVersion;
     private Rigidbody _rigidBody;
     private GameObject _plateStandoffs;
     private Color _color;
@@ -277,6 +298,7 @@ public class DronePartView : MonoBehaviour,IHighlightable, IXRHoverFilter, IXRSe
     {
         if (MountingZones.Length > 0) _assembly?.UnregisterZoneOwner(this);
         ClearZonePreview();
+        _geometryErrorTint?.SetVisible(false);
         if (_interactable == null) return;
         _interactable.hoverFilters.Remove(this);
         _interactable.selectFilters.Remove(this);
@@ -510,6 +532,9 @@ public class DronePartView : MonoBehaviour,IHighlightable, IXRHoverFilter, IXRSe
 
         Debug.Log($"!!!!PArt Initialized with ID  {instanceId}");
         InstanceId = instanceId;
+        ++_visualVersion;
+        _appearanceMaterial = null;
+        _appearanceMaterialId = null;
         InitializeWireAnchors();
         WireRoutePoints = GetComponentsInChildren<ElectricalWireRoutePoint>(true);
         _mpb ??= new MaterialPropertyBlock();
@@ -574,59 +599,50 @@ public class DronePartView : MonoBehaviour,IHighlightable, IXRHoverFilter, IXRSe
     public void ApplyPreviewSmoothness(float value)
     {
         if (HasConstantMaterial) return;
+        SuspendGeometryErrorTint();
         foreach (var renderer in _renderers)
         {
             renderer.GetPropertyBlock(_mpb);
             _mpb.SetFloat(ShaderIds.Smoothness, value);
             renderer.SetPropertyBlock(_mpb);
         }
+        ResumeGeometryErrorTint();
     }
 
     public void ApplyPreviewMetallness(float value)
     {
         if (HasConstantMaterial) return;
+        SuspendGeometryErrorTint();
         foreach (var renderer in _renderers)
         {
             renderer.GetPropertyBlock(_mpb);
             _mpb.SetFloat(ShaderIds.Metallic, value);
             renderer.SetPropertyBlock(_mpb);
         }
+        ResumeGeometryErrorTint();
     }
 
-    // PREVIEW — вызывается каждый кадр
+    // Called on appearance changes; slider previews only update the property block.
     public async Task ApplyVisualPreview(PartVisualProperties visual)
     {
         if (HasConstantMaterial) return;
-
-        Debug.Log($"mmmmmmmTry get visual.MaterialId {visual.MaterialId}");
-
-        MaterialDefinition def = _materialRegistry.Get(visual.MaterialId);  // Сначала получаем Definition материала
-
-        Debug.Log($"mmmmmmmmmmMaterialDefinition name {def.DisplayName}");
-
-
-        Material mat = await _assets.Load<Material>(def.MaterialReference);   //  Загружаем по ссылке
-        if (this == null || mat == null) return;
-
-
-
-        //Material mat = await _assets.Load<Material>(visual.MaterialAddress); // Загружаем по адресу
-
-        Debug.Log($"mmmmmmm!!!!!!!material Loaded {mat!= null}");
-
-
-
-
-        for (int i = 0; i < _renderers.Length; i++)
+        int version = ++_visualVersion;
+        if (_appearanceMaterial == null || _appearanceMaterialId != visual.MaterialId)
         {
-            for (int j = 0; j < _materialSlots[i].Length; j++) _materialSlots[i][j] = mat;
-            _renderers[i].sharedMaterials = _materialSlots[i];
+            var definition = _materialRegistry.Get(visual.MaterialId);
+            var mat = await _assets.Load<Material>(definition.MaterialReference);
+            // A slower material load must not overwrite a newer preset/appearance.
+            if (this == null || mat == null || version != _visualVersion) return;
+            _appearanceMaterial = mat;
+            _appearanceMaterialId = visual.MaterialId;
+            for (int i = 0; i < _renderers.Length; i++)
+            {
+                for (int j = 0; j < _materialSlots[i].Length; j++) _materialSlots[i][j] = mat;
+                _renderers[i].sharedMaterials = _materialSlots[i];
+            }
         }
-        _color = visual.Color == null ? _renderer.sharedMaterial.color : visual.Color;
-
-        Debug.Log($"mmmmmmmmmmvisual.Color is {visual.Color}");
-
-        Debug.Log($"mmmmmmmmmm_color is {_color}");
+        SuspendGeometryErrorTint();
+        _color = visual.Color;
         foreach (var renderer in _renderers)
         {
             renderer.GetPropertyBlock(_mpb);
@@ -636,7 +652,7 @@ public class DronePartView : MonoBehaviour,IHighlightable, IXRHoverFilter, IXRSe
             renderer.SetPropertyBlock(_mpb);
         }
 
-
+        ResumeGeometryErrorTint();
     }
 
     // COMMIT — когда состояние подтверждено
@@ -647,9 +663,10 @@ public class DronePartView : MonoBehaviour,IHighlightable, IXRHoverFilter, IXRSe
 
     public void Highlight(bool on)
     {
+        SuspendGeometryErrorTint();
         if (HasConstantMaterial)
         {
-            if (highlighted == on) return;
+            if (highlighted == on) { ResumeGeometryErrorTint(); return; }
             highlighted = on;
             for (int i = 0; i < _renderers.Length; i++)
             for (int j = 0; j < _materialSlots[i].Length; j++)
@@ -668,6 +685,7 @@ public class DronePartView : MonoBehaviour,IHighlightable, IXRHoverFilter, IXRSe
                     _renderers[i].SetPropertyBlock(original.isEmpty ? null : original, j);
                 }
             }
+            ResumeGeometryErrorTint();
             return;
         }
 
@@ -692,6 +710,7 @@ public class DronePartView : MonoBehaviour,IHighlightable, IXRHoverFilter, IXRSe
             _mpb.SetColor(ShaderIds.BaseColor, highlighted ? highlightedColor : _color);
             renderer.SetPropertyBlock(_mpb);
         }
+        ResumeGeometryErrorTint();
     }
 
     public void VisualSelection(bool on)

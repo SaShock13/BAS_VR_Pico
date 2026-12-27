@@ -9,6 +9,7 @@ using UnityEngine.XR.Interaction.Toolkit.Interactables;
 public sealed class CurvedScreenRaycaster : GraphicRaycaster
 {
     [SerializeField] private MeshCollider screen;
+    [SerializeField] private bool directWorldCanvas;
     [SerializeField] private LayerMask occlusionMask = Physics.DefaultRaycastLayers;
 
     private readonly List<RaycastResult> canvasHits = new List<RaycastResult>(16);
@@ -69,8 +70,14 @@ public sealed class CurvedScreenRaycaster : GraphicRaycaster
 
         inputCamera = (tracked.currentInputModule as UIInputModule)?.uiCamera;
         var camera = CanvasCamera;
-        if (camera == null || !camera.isActiveAndEnabled || camera.targetTexture == null)
+        if (camera == null || !camera.isActiveAndEnabled || (!directWorldCanvas && camera.targetTexture == null))
             return;
+
+        if (directWorldCanvas)
+        {
+            RaycastWorldCanvas(tracked, results, camera, surface);
+            return;
+        }
 
         var points = tracked.rayPoints;
         var distanceTravelled = 0f;
@@ -126,12 +133,67 @@ public sealed class CurvedScreenRaycaster : GraphicRaycaster
         return isGrab;
     }
 
+    private void RaycastWorldCanvas(TrackedDeviceEventData pointer, List<RaycastResult> results,
+        Camera camera, MeshCollider surface)
+    {
+        var points = pointer.rayPoints;
+        var bounds = surface.bounds;
+        float travelled = 0;
+        for (int i = 1; i < points.Count; i++)
+        {
+            var delta = points[i] - points[i - 1];
+            float length = delta.magnitude;
+            if (length <= Mathf.Epsilon) continue;
+            var ray = new Ray(points[i - 1], delta / length);
+            if (bounds.IntersectRay(ray, out float distance) && distance <= length &&
+                surface.Raycast(ray, out var hit, length))
+            {
+                // Query world occlusion only after this controller actually aims at
+                // the panel; misses require no broadphase physics query.
+                if (!WorldPathBlocked(points, i, hit.distance, surface))
+                    RaycastCanvas(pointer, results, camera, hit, i, travelled);
+                return;
+            }
+            travelled += length;
+        }
+    }
+
+    private bool WorldPathBlocked(List<Vector3> points, int lastSegment, float lastDistance, MeshCollider surface)
+    {
+        for (int i = 1; i <= lastSegment; i++)
+        {
+            var delta = points[i] - points[i - 1];
+            float length = delta.magnitude;
+            if (length <= Mathf.Epsilon) continue;
+            float distance = i == lastSegment ? lastDistance : length;
+            int count = Physics.RaycastNonAlloc(points[i - 1], delta / length, occlusionHits,
+                distance, occlusionMask.value, QueryTriggerInteraction.Collide);
+            if (count == occlusionHits.Length) return true;
+            for (int j = 0; j < count; j++)
+            {
+                var collider = occlusionHits[j].collider;
+                if (collider != surface && (!collider.isTrigger || IsGrabTrigger(collider))) return true;
+            }
+        }
+        return false;
+    }
+
     private void RaycastCanvas(TrackedDeviceEventData pointer, List<RaycastResult> results,
         Camera canvasCamera, RaycastHit surfaceHit, int segmentIndex, float segmentStartDistance)
     {
         var uv = surfaceHit.textureCoord;
-        var texture = canvasCamera.targetTexture;
-        var pixel = new Vector2(uv.x * texture.width, uv.y * texture.height);
+        Vector2 pixel;
+        if (directWorldCanvas)
+        {
+            var local = transform.InverseTransformPoint(surfaceHit.point);
+            local.z = 0;
+            pixel = canvasCamera.WorldToScreenPoint(transform.TransformPoint(local));
+        }
+        else
+        {
+            var texture = canvasCamera.targetTexture;
+            pixel = new Vector2(uv.x * texture.width, uv.y * texture.height);
+        }
         var originalPosition = pointer.position;
         var inputCamera = (pointer.currentInputModule as UIInputModule)?.uiCamera;
         if (inputCamera == null)

@@ -16,10 +16,43 @@ public sealed class BackgroundMusic : MonoBehaviour
     private AudioSource source;
     private InputAction leftPrimary, rightPrimary, leftSecondary, rightSecondary;
     private Coroutine playback;
-    private AsyncOperationHandle<AudioClip> loaded;
+    // Keep only the playing track and one prepared/requested track, never the playlist.
+    private sealed class Track
+    {
+        public readonly string Key;
+        public AsyncOperationHandle<AudioClip> Handle;
+        public Track(string key)
+        {
+            Key = key;
+            Handle = Addressables.LoadAssetAsync<AudioClip>(key);
+            Handle.Completed += OnLoaded;
+        }
+        private void OnLoaded(AsyncOperationHandle<AudioClip> handle)
+        {
+            // Some providers return the clip before its streaming buffer is prepared.
+            if (Handle.IsValid() && handle.Status == AsyncOperationStatus.Succeeded)
+                PrepareAudioData(handle.Result);
+        }
+        public AudioClip Clip => Handle.IsValid() && Handle.IsDone && Handle.Status == AsyncOperationStatus.Succeeded
+            ? Handle.Result : null;
+        public void Release()
+        {
+            if (Handle.IsValid()) Addressables.Release(Handle);
+            Handle = default;
+        }
+    }
+    private Track loaded, pending, prepared;
+
+    private static void PrepareAudioData(AudioClip clip)
+    {
+        // Never introduce a synchronous fallback for old, incorrectly imported bundles.
+        if (clip != null && clip.loadInBackground && clip.loadState == AudioDataLoadState.Unloaded)
+            clip.LoadAudioData();
+    }
     private int requestVersion;
     private string currentKey;
     private bool loading;
+    private float retryAfter;
     private bool primaryHeld, secondaryHeld;
     private readonly List<Toggle> toggles = new List<Toggle>();
     private bool Development { get => PlayerPrefs.GetInt(Preference, 0) != 0; set { PlayerPrefs.SetInt(Preference, value ? 1 : 0); PlayerPrefs.Save(); } }
@@ -57,7 +90,7 @@ public sealed class BackgroundMusic : MonoBehaviour
     {
         bool primary = leftPrimary.IsPressed() && rightPrimary.IsPressed();
         bool secondary = leftSecondary.IsPressed() && rightSecondary.IsPressed();
-        if (primary && !primaryHeld) Next();
+        if (primary && !primaryHeld) Next(random: true);
         if (secondary && !secondaryHeld) SetProduction(Development);
         primaryHeld = primary;
         secondaryHeld = secondary;
@@ -75,15 +108,18 @@ public sealed class BackgroundMusic : MonoBehaviour
             {
                 string n = candidate.gameObject.name.Replace(" ", "").ToLowerInvariant();
                 if (n != "backgroundmusic" && n != "musicbackground") continue;
-                if (source != candidate && loaded.IsValid())
+                if (source == candidate) continue;
+                if (source != null && loaded != null)
                 {
-                    if (source != null) { source.Stop(); source.clip = null; }
-                    Addressables.Release(loaded);
-                    loaded = default;
+                    source.Stop(); source.clip = null;
                 }
-                source = candidate;
                 requestVersion++;
+                loaded?.Release(); loaded = null;
+                pending?.Release(); pending = null;
+                prepared?.Release(); prepared = null;
+                source = candidate;
                 loading = false;
+                retryAfter = 0;
                 currentKey = null;
                 source.loop = false;
                 if (playback != null) StopCoroutine(playback);
@@ -125,48 +161,118 @@ public sealed class BackgroundMusic : MonoBehaviour
 
     private IEnumerator WaitForTrack()
     {
-        var delay = new WaitForSecondsRealtime(1f);
+        var delay = new WaitForSecondsRealtime(.1f);
         while (true)
         {
             yield return delay;
-            if (!loading && source != null && source.gameObject.activeInHierarchy && !AudioListener.pause && !source.isPlaying) Next();
+            if (loading || source == null || !source.isActiveAndEnabled || !source.gameObject.activeInHierarchy ||
+                AudioListener.pause || Time.unscaledTime < retryAfter) continue;
+            if (!source.isPlaying) Next();
+            else if (prepared == null) PrepareNext();
         }
     }
 
-    private void Next(bool first = false)
+    private int CurrentIndex(string[] clips, string[] names, bool playingOnly = false)
+    {
+        string key = playingOnly ? loaded?.Key : currentKey;
+        int index = System.Array.IndexOf(clips, key);
+        if (index < 0 && source != null && source.clip != null && names != null)
+            index = System.Array.IndexOf(names, source.clip.name);
+        return index;
+    }
+
+    internal static int SelectTrackIndex(int count, int current, bool random)
+    {
+        if (count <= 0) return -1;
+        if (!random) return (current + 1) % count;
+        if (count == 1) return 0;
+        if (current < 0 || current >= count) return Random.Range(0, count);
+        int selected = Random.Range(0, count - 1);
+        return selected >= current ? selected + 1 : selected;
+    }
+
+    private void PrepareNext()
+    {
+        if (library == null) return;
+        var clips = Development ? library.development : library.production;
+        if (clips == null || clips.Length == 0) return;
+        var names = Development ? library.developmentNames : library.productionNames;
+        string key = clips[SelectTrackIndex(clips.Length, CurrentIndex(clips, names), false)];
+        // A single-track list can reuse the playing handle.
+        if (loaded != null && loaded.Key == key) return;
+        prepared = new Track(key);
+    }
+
+    private void Next(bool first = false, bool random = false)
     {
         if (source == null || library == null) return;
         var clips = Development ? library.development : library.production;
         if (clips == null || clips.Length == 0) return;
         var names = Development ? library.developmentNames : library.productionNames;
-        int index = first ? -1 : System.Array.IndexOf(clips, currentKey);
-        if (!first && index < 0 && source.clip != null) index = System.Array.IndexOf(names, source.clip.name);
-        currentKey = clips[(index + 1) % clips.Length];
+        int index = first ? -1 : CurrentIndex(clips, names, random);
+        currentKey = clips[SelectTrackIndex(clips.Length, index, random)];
+        ++requestVersion;
+        pending?.Release(); pending = null;
+        if (loaded != null && loaded.Key == currentKey)
+        {
+            prepared?.Release(); prepared = null;
+            loading = false;
+            source.Stop(); source.Play();
+            return;
+        }
+        if (prepared != null && prepared.Key == currentKey)
+        {
+            pending = prepared;
+            prepared = null;
+        }
+        else
+        {
+            prepared?.Release(); prepared = null;
+            pending = new Track(currentKey);
+        }
         loading = true;
-        StartCoroutine(LoadTrack(currentKey, ++requestVersion, source));
+        StartCoroutine(LoadTrack(pending, requestVersion, source));
     }
 
-    private IEnumerator LoadTrack(string key, int version, AudioSource target)
+    private IEnumerator LoadTrack(Track track, int version, AudioSource target)
     {
-        var handle = Addressables.LoadAssetAsync<AudioClip>(key);
-        yield return handle;
-        if (version == requestVersion) loading = false;
-        if (version != requestVersion || target == null || handle.Status != AsyncOperationStatus.Succeeded)
+        // A released pending request must not be queried through an invalid handle.
+        while (version == requestVersion && track.Handle.IsValid() && !track.Handle.IsDone)
+            yield return null;
+        var clip = track.Clip;
+        PrepareAudioData(clip);
+        // Import settings preload only the streaming buffer, asynchronously.
+        while (version == requestVersion && clip != null && clip.loadState == AudioDataLoadState.Loading)
+            yield return null;
+        if (version != requestVersion || target == null)
         {
-            Addressables.Release(handle);
+            track.Release();
+            yield break;
+        }
+        pending = null;
+        loading = false;
+        if (clip == null || clip.loadState != AudioDataLoadState.Loaded)
+        {
+            track.Release();
+            retryAfter = Time.unscaledTime + 5f;
+            Debug.LogWarning("Background music could not load: " + track.Key);
             yield break;
         }
         target.Stop();
-        target.clip = handle.Result;
-        if (loaded.IsValid()) Addressables.Release(loaded);
-        loaded = handle;
+        target.clip = clip;
+        loaded?.Release();
+        loaded = track;
         target.Play();
     }
 
     private void OnDestroy()
     {
         SceneManager.sceneLoaded -= SceneLoaded;
-        if (loaded.IsValid()) Addressables.Release(loaded);
+        ++requestVersion;
+        if (source != null && loaded != null) { source.Stop(); source.clip = null; }
+        loaded?.Release();
+        pending?.Release();
+        prepared?.Release();
         leftPrimary?.Dispose(); rightPrimary?.Dispose(); leftSecondary?.Dispose(); rightSecondary?.Dispose();
         if (instance == this) instance = null;
     }

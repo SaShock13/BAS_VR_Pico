@@ -4,8 +4,10 @@ using System.Collections.Generic;
 public sealed class DroneAnalyzer : IDroneAnalyzer
 {
     private readonly Clean_AssemblySystem _assembly;
+    private readonly IPartConfigRepository _configs;
 
-    public DroneAnalyzer(Clean_AssemblySystem assembly) => _assembly = assembly;
+    public DroneAnalyzer(Clean_AssemblySystem assembly, IPartConfigRepository configs)
+    { _assembly = assembly; _configs = configs; }
 
     public string GetEscMotorSocketId(PartDomainState esc)
     {
@@ -71,7 +73,7 @@ public sealed class DroneAnalyzer : IDroneAnalyzer
             var relative = zonePartView.transform.worldToLocalMatrix * otherView.transform.localToWorldMatrix;
             var otherBounds = MountingBounds.Transform(otherView.LocalMountingBounds, relative);
             if (MountingBounds.Overlaps(zonePartView.LocalMountingBounds, otherBounds))
-                findings.Add($"Пересекаются детали: {first.PartId} и {second.PartId}");
+                findings.Add($"Пересекаются детали: {PartInfoText.Title(_configs.Get(first.PartId))} и {PartInfoText.Title(_configs.Get(second.PartId))}");
         }
         return findings;
     }

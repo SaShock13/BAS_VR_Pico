@@ -46,7 +46,7 @@ public sealed class VideoSystemValidator
                 var other = _assembly.GetViewById(part.InstanceId);
                 if (other == null || !Intersects(tip, other, part.Type == PartType.Body)) continue;
                 var config = _configs.Get(part.PartId);
-                obstacles.Add(string.IsNullOrEmpty(config.DisplayName) ? part.PartId : config.DisplayName);
+                obstacles.Add(PartInfoText.Title(config));
             }
             if (obstacles.Count > 0)
                 Warn(result, "Кончик видеоантенны внутри или пересекает: " + string.Join(", ", obstacles) + ".");

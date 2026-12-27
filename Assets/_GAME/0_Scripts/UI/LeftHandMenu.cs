@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using Zenject;
@@ -24,6 +24,7 @@ public class LeftHandMenu : MonoBehaviour
     private FlightMenuView _flightMenu;
     private DiContainer _container;
     private IEventBus _events;
+    private System.IDisposable _tutorialStartSubscription;
     private Coroutine _hold, _animation;
     private InputAction _pressedAction;
     private double _pressedAt;
@@ -47,6 +48,8 @@ public class LeftHandMenu : MonoBehaviour
     {
         _container = container;
         _events = eventBus;
+        _tutorialStartSubscription?.Dispose();
+        _tutorialStartSubscription = eventBus.Subscribe<StartTutorialRequest>(_ => HideMenu());
         NotifyPartsMenuVisibility();
     }
 
@@ -379,6 +382,7 @@ public class LeftHandMenu : MonoBehaviour
     }
     private void OnDestroy()
     {
+        _tutorialStartSubscription?.Dispose();
 #if UNITY_EDITOR
         _editorMenuAction?.Dispose();
 #endif

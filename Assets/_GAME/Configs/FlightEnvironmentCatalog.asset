@@ -15,8 +15,13 @@ MonoBehaviour:
   missions:
   - mission: {fileID: 11400000, guid: 1138bc5fbbf96d24d9d42be197287bb2, type: 2}
     environmentId: training
+    freeFlight: 0
   - mission: {fileID: 11400000, guid: 84c95a388af1417418dccf5a990b0544, type: 2}
     environmentId: obstacles
+    freeFlight: 0
+  - mission: {fileID: 0}
+    environmentId: training
+    freeFlight: 1
   coreScenePath: Assets/Scenes/FlightScenes/FlightCoreScene.unity
   environments:
   - id: training

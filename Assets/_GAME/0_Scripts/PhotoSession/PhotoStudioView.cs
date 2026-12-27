@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using TMPro;
+using Unity.XR.CoreUtils;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
@@ -18,9 +19,10 @@ public sealed class PhotoStudioView : MonoBehaviour
     private IEventBus _bus;
     private InputAction _fallbackMenu;
     private PhotoDroneVisual _drone;
-    private RectTransform _canvas, _properties, _menu, _gallery;
+    private RectTransform _canvas, _properties, _menu, _gallery, _captureFrame;
     private TMP_Text _status, _lightLabel, _typeLabel, _galleryLabel, _enabledLabel;
-    private Button _addLight;
+    private Button _addLight, _captureButton;
+    private bool _droneVisibleBeforeGallery;
     private Slider _red, _green, _blue, _intensity;
     private RawImage _galleryImage;
     private Texture2D _galleryTexture;
@@ -35,6 +37,11 @@ public sealed class PhotoStudioView : MonoBehaviour
     private readonly List<Material> _materials = new();
     private GameObject _droneHandles;
     private bool _ready, _busy, _leaving;
+    private PhotoStudioLighting _studioLighting;
+    private Transform _viewOrigin;
+    private Vector3 _viewOffset, _appliedViewOffset;
+    private TMP_Text _viewPositionLabel;
+    private Coroutine _viewMotion;
     private string GalleryDirectory => Path.Combine(Application.persistentDataPath, "PhotoGallery");
 
     [Inject] public void Construct(IEventBus bus) => _bus = bus;
@@ -55,6 +62,8 @@ public sealed class PhotoStudioView : MonoBehaviour
     private void OnMenu(InputAction.CallbackContext _) { if (_ready) Send(PhotoStudioAction.Menu); }
     private void OnDisable()
     {
+        if (_viewMotion != null) StopCoroutine(_viewMotion);
+        _viewMotion = null;
         if (menuAction != null) menuAction.action.performed -= OnMenu;
         _fallbackMenu?.Dispose();
         _fallbackMenu = null;
@@ -65,6 +74,9 @@ public sealed class PhotoStudioView : MonoBehaviour
         // The reused XR rig settles its entry pose before we place the workspace once.
         yield return new WaitForSecondsRealtime(1.1f);
         if (playerCamera == null) yield break;
+        _studioLighting = new PhotoStudioLighting();
+        var rig = playerCamera.GetComponentInParent<XROrigin>();
+        _viewOrigin = rig != null ? rig.Origin.transform : playerCamera.transform;
         var forward = Vector3.ProjectOnPlane(playerCamera.transform.forward, Vector3.up).normalized;
         if (forward.sqrMagnitude < .01f) forward = Vector3.forward;
         transform.SetPositionAndRotation(playerCamera.transform.position + forward * 1.7f, Quaternion.LookRotation(forward));
@@ -76,6 +88,8 @@ public sealed class PhotoStudioView : MonoBehaviour
         {
             SceneManager.MoveGameObjectToScene(_drone.gameObject, gameObject.scene);
             _drone.transform.position = transform.position - Vector3.up * .05f;
+            // Thin horizontal frame plates must not start exactly edge-on to the headset.
+            _drone.transform.rotation = Quaternion.AngleAxis(-20f, transform.right);
             int layer = LayerMask.NameToLayer("PhotoDrone");
             if (layer < 0) { _status.text = "Не настроен слой PhotoDrone"; yield break; }
             foreach (var renderer in _drone.GetComponentsInChildren<MeshRenderer>(true)) renderer.gameObject.layer = layer;
@@ -93,7 +107,7 @@ public sealed class PhotoStudioView : MonoBehaviour
     {
         _status = PhotoStudioUI.Label(_canvas, "Фотосессия", new Vector2(0, 350), new Vector2(650, 65), 28);
         PhotoStudioUI.Button(_canvas, "Вращать дрон", new Vector2(-220, -350), new Vector2(210, 58), () => Send(PhotoStudioAction.RotateDrone));
-        PhotoStudioUI.Button(_canvas, "Снимок", new Vector2(0, -350), new Vector2(190, 58), () => Send(PhotoStudioAction.Capture));
+        _captureButton = PhotoStudioUI.Button(_canvas, "Снимок", new Vector2(0, -350), new Vector2(190, 58), () => Send(PhotoStudioAction.Capture));
         PhotoStudioUI.Button(_canvas, "Меню", new Vector2(210, -350), new Vector2(190, 58), () => Send(PhotoStudioAction.Menu));
         _properties = PhotoStudioUI.Panel(_canvas, "Light properties", new Vector2(340, 730), new Vector2(555, 0));
         PhotoStudioUI.Label(_properties, "СВОЙСТВА СВЕТА", new Vector2(0, 325), new Vector2(320, 45));
@@ -114,6 +128,23 @@ public sealed class PhotoStudioView : MonoBehaviour
         _enabledLabel = enabledButton.GetComponentInChildren<TMP_Text>();
         _lightControls.Add(enabledButton);
         _lightControls.Add(PhotoStudioUI.Button(_properties, "Удалить", new Vector2(78, -320), new Vector2(145, 52), () => Send(PhotoStudioAction.DeleteLight)));
+
+        var viewPanel = PhotoStudioUI.Panel(_canvas, "Camera position", new Vector2(320, 400), new Vector2(-555, 0));
+        PhotoStudioUI.Label(viewPanel, "РАКУРС КАМЕРЫ", new Vector2(0, 165), new Vector2(300, 45), 24);
+        _viewPositionLabel = PhotoStudioUI.Label(viewPanel, "X 0.0 · Y 0.0 · Z 0.0 м", new Vector2(0, 120), new Vector2(305, 35), 19);
+        PhotoStudioAction[] viewActions = { PhotoStudioAction.ViewX, PhotoStudioAction.ViewY, PhotoStudioAction.ViewZ };
+        string[] axes = { "X", "Y", "Z" };
+        for (int i = 0; i < viewActions.Length; i++)
+        {
+            var action = viewActions[i];
+            float y = 60 - i * 65;
+            PhotoStudioUI.Label(viewPanel, axes[i], new Vector2(0, y), new Vector2(55, 45));
+            PhotoStudioUI.Button(viewPanel, "−", new Vector2(-95, y), new Vector2(95, 50), () => Send(action, -.1f));
+            PhotoStudioUI.Button(viewPanel, "+", new Vector2(95, y), new Vector2(95, 50), () => Send(action, .1f));
+        }
+        PhotoStudioUI.Button(viewPanel, "Сбросить ракурс", new Vector2(0, -145), new Vector2(285, 50), () => Send(PhotoStudioAction.ResetView));
+        PhotoStudioUI.Label(viewPanel, "Шаг 10 см", new Vector2(0, -185), new Vector2(280, 25), 17);
+        BuildCaptureFrame(viewPanel);
 
         _menu = PhotoStudioUI.Panel(_canvas, "Photo menu", new Vector2(420, 290), Vector2.zero);
         PhotoStudioUI.Label(_menu, "ФОТОСЕССИЯ", new Vector2(0, 100), new Vector2(380, 45), 28);
@@ -148,10 +179,32 @@ public sealed class PhotoStudioView : MonoBehaviour
         _gallery.gameObject.SetActive(false);
     }
 
+    private void BuildCaptureFrame(RectTransform viewPanel)
+    {
+        // Clear central area between the inner panel edges and the title/action rows.
+        var actions = (RectTransform)_captureButton.transform;
+        var min = new Vector2(viewPanel.anchoredPosition.x + viewPanel.rect.xMax,
+            actions.anchoredPosition.y + actions.rect.yMax);
+        var max = new Vector2(_properties.anchoredPosition.x + _properties.rect.xMin,
+            _status.rectTransform.anchoredPosition.y + _status.rectTransform.rect.yMin);
+        var frame = new GameObject("Photo capture bounds", typeof(RectTransform));
+        _captureFrame = (RectTransform)frame.transform;
+        _captureFrame.SetParent(_canvas, false);
+        _captureFrame.anchoredPosition = (min + max) * .5f;
+        _captureFrame.sizeDelta = max - min;
+    }
+
     public void Apply(PhotoStudioRequest request)
     {
         if (!_ready || _leaving) return;
         var action = request.Action;
+        if (action != PhotoStudioAction.RotateDrone && _droneHandles != null) _droneHandles.SetActive(false);
+        if (action != PhotoStudioAction.MoveLight && action != PhotoStudioAction.RotateLight) HideLightHandles();
+        if (action == PhotoStudioAction.MoveLight || action == PhotoStudioAction.RotateLight)
+        {
+            var other = action == PhotoStudioAction.MoveLight ? _rotateHandles : _moveHandles;
+            foreach (var handles in other) handles.SetActive(false);
+        }
         var light = _lights.Count > 0 ? _lights[_selected] : null;
         switch (action)
         {
@@ -180,17 +233,22 @@ public sealed class PhotoStudioView : MonoBehaviour
                 if (light != null) { light.enabled = !light.enabled; RefreshLight(); }
                 break;
             case PhotoStudioAction.DeleteLight: DeleteSelectedLight(); break;
+            case PhotoStudioAction.ViewX: MoveView(Vector3.right * request.Value); break;
+            case PhotoStudioAction.ViewY: MoveView(Vector3.up * request.Value); break;
+            case PhotoStudioAction.ViewZ: MoveView(Vector3.forward * request.Value); break;
+            case PhotoStudioAction.ResetView: MoveView(-_viewOffset); break;
             case PhotoStudioAction.Capture: Capture(); break;
             case PhotoStudioAction.Menu:
                 HideLightHandles();
                 if (_droneHandles != null) _droneHandles.SetActive(false);
-                _gallery.gameObject.SetActive(false);
+                SetGalleryVisible(false);
                 _menu.gameObject.SetActive(!_menu.gameObject.activeSelf);
+                RefreshOverlayVisibility();
                 break;
             case PhotoStudioAction.Gallery: OpenGallery(); break;
             case PhotoStudioAction.Previous: ShowPhoto(_photoIndex - 1); break;
             case PhotoStudioAction.Next: ShowPhoto(_photoIndex + 1); break;
-            case PhotoStudioAction.CloseGallery: _gallery.gameObject.SetActive(false); _menu.gameObject.SetActive(true); break;
+            case PhotoStudioAction.CloseGallery: SetGalleryVisible(false); _menu.gameObject.SetActive(true); RefreshOverlayVisibility(); break;
             case PhotoStudioAction.Return: Return(); break;
         }
     }
@@ -210,6 +268,7 @@ public sealed class PhotoStudioView : MonoBehaviour
         light.intensity = 3;
         light.range = 5;
         light.shadows = LightShadows.None;
+        light.renderingLayerMask = 1;
         light.cullingMask = LayerMask.GetMask("PhotoDrone");
         _lights.Add(light);
         var marker = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -218,11 +277,70 @@ public sealed class PhotoStudioView : MonoBehaviour
         marker.transform.localScale = Vector3.one * .045f;
         PhotoCapture.Release(marker.GetComponent<Collider>());
         marker.GetComponent<Renderer>().sharedMaterial = AxisMaterial(Color.yellow);
+        CreateLightDirection(go.transform, marker.GetComponent<Renderer>().sharedMaterial);
         _lightMarkers.Add(marker);
         _moveHandles.Add(CreateHandles(go.transform, false, .23f));
         _rotateHandles.Add(CreateHandles(go.transform, true, .25f));
         _selected = _lights.Count - 1;
         RefreshLight();
+    }
+
+    private static void CreateLightDirection(Transform source, Material material)
+    {
+        var arrow = new GameObject("Light direction", typeof(LineRenderer));
+        arrow.transform.SetParent(source, false);
+        var line = arrow.GetComponent<LineRenderer>();
+        line.sharedMaterial = material;
+        line.useWorldSpace = false;
+        line.widthMultiplier = .009f;
+        line.shadowCastingMode = ShadowCastingMode.Off;
+        line.receiveShadows = false;
+        Vector3 tip = Vector3.forward * .35f;
+        Vector3 head = Vector3.forward * .27f;
+        Vector3[] points = { Vector3.forward * .04f, tip, head + Vector3.right * .045f,
+            tip, head - Vector3.right * .045f, tip, head + Vector3.up * .045f,
+            tip, head - Vector3.up * .045f };
+        line.positionCount = points.Length;
+        for (int i = 0; i < points.Length; i++) line.SetPosition(i, points[i]);
+    }
+
+    private void MoveView(Vector3 delta)
+    {
+        if (_viewOrigin == null) return;
+        var next = _viewOffset + delta;
+        next.x = Mathf.Clamp(next.x, -2f, 2f);
+        next.y = Mathf.Clamp(next.y, -1.5f, 1.5f);
+        next.z = Mathf.Clamp(next.z, -2f, 1.1f);
+        var targetCamera = playerCamera.transform.position + transform.rotation * (next - _appliedViewOffset);
+        if (_drone != null && Vector3.Distance(targetCamera, _drone.transform.position) < .45f) return;
+        _viewOffset = next;
+        if (_viewMotion != null) StopCoroutine(_viewMotion);
+        _viewMotion = StartCoroutine(SmoothView());
+        _viewPositionLabel.text = $"X {next.x:0.0} · Y {next.y:0.0} · Z {next.z:0.0} м";
+    }
+
+    private IEnumerator SmoothView()
+    {
+        var start = _appliedViewOffset;
+        float duration = Mathf.Max(.2f, Vector3.Distance(start, _viewOffset) / .4f);
+        float elapsed = 0;
+        while (elapsed < duration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            var current = Vector3.Lerp(start, _viewOffset, Mathf.SmoothStep(0, 1, elapsed / duration));
+            ApplyViewOffset(current);
+            yield return null;
+        }
+        _viewMotion = null;
+    }
+
+    private void ApplyViewOffset(Vector3 offset)
+    {
+        var movement = transform.rotation * (offset - _appliedViewOffset);
+        _viewOrigin.position += movement;
+        // Keep the controls reachable; the drone and lamps remain fixed in the studio.
+        _canvas.position += movement;
+        _appliedViewOffset = offset;
     }
 
     private static void SetColor(Light light, int channel, float value)
@@ -241,6 +359,8 @@ public sealed class PhotoStudioView : MonoBehaviour
         _lightLabel.text = hasLight ? $"Свет {_selected + 1} / {_lights.Count}" : "Нет источников";
         _typeLabel.text = !hasLight ? "Тип: —" : light.type == LightType.Spot ? "Тип: Спот" : "Тип: Вокруг";
         _enabledLabel.text = !hasLight ? "Включить" : light.enabled ? "Выключить" : "Включить";
+        if (hasLight)
+            _lightMarkers[_selected].GetComponent<Renderer>().sharedMaterial.SetColor("_BaseColor", light.enabled ? Color.yellow : Color.gray);
         _red.SetValueWithoutNotify(hasLight ? light.color.r : 0);
         _green.SetValueWithoutNotify(hasLight ? light.color.g : 0);
         _blue.SetValueWithoutNotify(hasLight ? light.color.b : 0);
@@ -340,12 +460,12 @@ public sealed class PhotoStudioView : MonoBehaviour
 
     private async void Capture()
     {
-        if (_busy || _drone == null) return;
+        if (_busy || _drone == null || _gallery.gameObject.activeSelf || _menu.gameObject.activeSelf) return;
         _busy = true;
         try
         {
             _status.text = "Сохраняю снимок…";
-            var bytes = PhotoCapture.Render(playerCamera);
+            var bytes = PhotoCapture.Render(playerCamera, PhotoCapture.ViewportBounds(playerCamera, _captureFrame));
             Directory.CreateDirectory(GalleryDirectory);
             string path = Path.Combine(GalleryDirectory, DateTime.UtcNow.ToString("yyyyMMdd_HHmmss_fff") + "_" + Guid.NewGuid().ToString("N") + ".png");
             await System.Threading.Tasks.Task.Run(() =>
@@ -366,8 +486,10 @@ public sealed class PhotoStudioView : MonoBehaviour
 
     private void OpenGallery()
     {
+        HideLightHandles();
+        if (_droneHandles != null) _droneHandles.SetActive(false);
         _menu.gameObject.SetActive(false);
-        _gallery.gameObject.SetActive(true);
+        SetGalleryVisible(true);
         try
         {
             _photos = Directory.Exists(GalleryDirectory) ? Directory.GetFiles(GalleryDirectory, "*.png") : Array.Empty<string>();
@@ -376,6 +498,26 @@ public sealed class PhotoStudioView : MonoBehaviour
             ShowPhoto(0);
         }
         catch (Exception exception) { Debug.LogException(exception); _galleryLabel.text = "Не удалось открыть галерею"; }
+    }
+
+    private void SetGalleryVisible(bool visible)
+    {
+        bool wasVisible = _gallery.gameObject.activeSelf;
+        if (_drone != null)
+        {
+            if (visible && !wasVisible) _droneVisibleBeforeGallery = _drone.gameObject.activeSelf;
+            if (visible) _drone.gameObject.SetActive(false);
+            else if (wasVisible) _drone.gameObject.SetActive(_droneVisibleBeforeGallery);
+        }
+        _gallery.gameObject.SetActive(visible);
+        RefreshOverlayVisibility();
+    }
+
+    private void RefreshOverlayVisibility()
+    {
+        bool hidden = _menu.gameObject.activeSelf || _gallery.gameObject.activeSelf;
+        if (_drone != null) _drone.gameObject.SetActive(!hidden);
+        _captureButton.interactable = !hidden;
     }
 
     private async void ShowPhoto(int index)
@@ -419,6 +561,7 @@ public sealed class PhotoStudioView : MonoBehaviour
 
     private void OnDestroy()
     {
+        _studioLighting?.Dispose();
         ++_galleryLoad;
         if (_drone != null) Destroy(_drone.gameObject);
         if (_galleryTexture != null) Destroy(_galleryTexture);

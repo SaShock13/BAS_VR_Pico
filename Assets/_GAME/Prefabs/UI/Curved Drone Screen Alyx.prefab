@@ -2002,8 +2002,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 368, y: 0}
-  m_SizeDelta: {x: 2, y: 352}
+  m_AnchoredPosition: {x: 362.5, y: 0}
+  m_SizeDelta: {x: 13, y: 352}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &7817961994079813562
 CanvasRenderer:
@@ -2417,6 +2417,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   screen: {fileID: 5456404308291003765}
+  directWorldCanvas: 0
   occlusionMask:
     serializedVersion: 2
     m_Bits: 115
@@ -3365,6 +3366,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FlightEnvironmentSelectionView
   panelId: alyx-drone-screen
+  inFlightMenu: 0
   panel: {fileID: 4580851326881237294}
   title: {fileID: 4216781777740353063}
   description: {fileID: 8337971932401234612}

@@ -23,7 +23,7 @@ public class MissionBootstrapTest : MonoBehaviour
     private void Start()
     {
         if (gameObject.scene.path != MenuNavigationService.ConstructorScenePath) return;
-        _tutorialNavigation?.ConfigureAssembly(controller, binder);
+        _tutorialNavigation?.ConfigureAssembly(controller, binder, CancelStartup);
         if (startTutorialOnLoad || TutorialSession.Pending.HasValue)
             _startup = StartCoroutine(StartTutorialAfterDelay());
     }

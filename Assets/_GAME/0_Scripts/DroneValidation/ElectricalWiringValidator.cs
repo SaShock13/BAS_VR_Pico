@@ -68,10 +68,8 @@ public sealed class ElectricalWiringValidator
             if (destinations.Any(target => _assembly.HasElectricalWire(source.InstanceId, target.InstanceId)))
                 continue;
             var name = PartInfoText.Title(_configs.Get(source.PartId));
-            var slot = source.Type is PartType.Motor or PartType.Esc && !string.IsNullOrEmpty(source.AttachedSocketId)
-                ? $" ({source.AttachedSocketId})" : "";
             result.Messages.Add(new ValidationMessage(ValidationSeverity.Error,
-                $"Нет соединения «{name}{slot} ↔ {destinationName}»."));
+                $"Нет соединения «{name} ↔ {destinationName}»."));
         }
     }
 }

@@ -87,6 +87,18 @@ public static class PartMapper
         if (data == null) throw new ArgumentNullException(nameof(data));
         if (view == null) throw new ArgumentNullException(nameof(view));
 
+        ApplyPose(data, view, viewRegistry);
+        if (data.HasBodyCustomization && view.TryGetComponent<CustomizableBody>(out var body) && data.BodyCustomization.IsFinite)
+        {
+            body.ApplyShape(data.BodyCustomization.Clamped());
+            body.CommitGeometry();
+        }
+        view.ApplyVisualCommitted(data.VisualProperties);
+    }
+
+    public static void ApplyPose(PartSaveData data, DronePartView view, PartViewRegistry viewRegistry)
+    {
+
         if (data.LifecycleState == PartLifecycleState.Installed)
         {
             viewRegistry.TryGet(data.AttachedPartId, out var parentView);
@@ -104,6 +116,7 @@ public static class PartMapper
         }
         else
         {
+            if (view.transform.parent != null) view.Detach();
             if (data.Transform != null)
             {
                 view.transform.position = data.Transform.LocalPosition;
@@ -114,17 +127,6 @@ public static class PartMapper
         }
 
         ApplySavedScale(data.Transform, view.transform);
-        if (data.HasBodyCustomization && view.TryGetComponent<CustomizableBody>(out var body) && data.BodyCustomization.IsFinite)
-        {
-            body.ApplyShape(data.BodyCustomization.Clamped());
-            body.CommitGeometry();
-        }
-
-        // Применяем визуал
-        if (data.VisualProperties is PartVisualProperties visual)
-        {
-            view.ApplyVisualCommitted(visual);
-        }
     }
 
     public static void ApplySavedScale(TransformSaveData data, Transform target)

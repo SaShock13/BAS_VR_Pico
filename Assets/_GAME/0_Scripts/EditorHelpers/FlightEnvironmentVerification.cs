@@ -44,7 +44,7 @@ public static class FlightEnvironmentVerification
                 var expected = Quaternion.Euler(0f, context.playerSpawn.eulerAngles.y, 0f) * Vector3.forward * 2f;
                 Check(Vector3.Distance(offset, expected) < 0.001f, "Drone must spawn two meters in front of PlayerSpawn.");
                 Check(Components<Transform>(scene).All(t => GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(t.gameObject) == 0), "Missing environment script.");
-                foreach (var mission in catalog.Missions.Where(m => m.environmentId == entry.id))
+                foreach (var mission in catalog.Missions.Where(m => !m.freeFlight && m.environmentId == entry.id))
                     VerifyMission(mission.mission, context, droneSpawn);
                 EditorSceneManager.CloseScene(scene, true);
             }
@@ -76,7 +76,7 @@ public static class FlightEnvironmentVerification
                     confirmed = null;
                     bus.Publish(new OpenFlightMissionSelection());
                     ((Button)so.FindProperty("previous").objectReferenceValue).onClick.Invoke();
-                    Check(((TMP_Text)so.FindProperty("title").objectReferenceValue).text.Contains(catalog.Missions[catalog.Missions.Count - 1].mission.MissionName), "Previous did not wrap.");
+                    Check(((TMP_Text)so.FindProperty("title").objectReferenceValue).text.Contains(catalog.Missions[catalog.Missions.Count - 1].Title), "Previous did not wrap.");
                     ((Button)so.FindProperty("cancel").objectReferenceValue).onClick.Invoke();
                     Check(confirmed == null && !panel.activeSelf, "Cancel launched flight.");
                 }

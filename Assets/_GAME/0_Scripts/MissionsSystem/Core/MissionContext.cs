@@ -10,6 +10,9 @@ public class MissionContext
     public MissionDefinition Definition;
     public string TutorialDroneId;
     public string TutorialBodyId;
+    public string TutorialDisassemblyPartId;
+    public string TutorialDisassemblySocketId;
+    public string TutorialDisassemblyParentId;
     public System.Action CompletionNotificationDismissed;
     public System.Action CompletionNotificationCancelled;
 }

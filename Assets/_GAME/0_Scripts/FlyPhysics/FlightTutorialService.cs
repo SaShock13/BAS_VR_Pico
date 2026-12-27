@@ -56,7 +56,7 @@ public sealed class FlightTutorialService : IInitializable, IDisposable
         bool explicitlyRequested = TutorialSession.Pending == TutorialKind.Flight;
         if (explicitlyRequested) TutorialSession.Pending = null;
         AutoStartPending = definition != null && (explicitlyRequested ||
-            (!FlightSession.SkipTutorialAutoStart && PlayerPrefs.GetInt(SeenKey, 0) == 0));
+            (!FlightSession.FreeFlightSelected && !FlightSession.SkipTutorialAutoStart && PlayerPrefs.GetInt(SeenKey, 0) == 0));
         FlightSession.SkipTutorialAutoStart = false;
     }
 
@@ -66,6 +66,12 @@ public sealed class FlightTutorialService : IInitializable, IDisposable
     }
 
     public void CancelAutoStart() => AutoStartPending = false;
+
+    public void StopTutorial()
+    {
+        AutoStartPending = false;
+        _controller?.StopMission();
+    }
 
     public void EndFlight()
     {
@@ -84,6 +90,7 @@ public sealed class FlightTutorialService : IInitializable, IDisposable
         PlayerPrefs.Save();
         // Training replaces the selected route and never produces a timed-flight result.
         FlightSession.Mission = null;
+        FlightSession.FreeFlightSelected = false;
         DroneDebugInput.SelectControlMode(FlightControlMode.Angle);
         _controller.StartMission(MissionFactory.CreateRuntime(_definition, _binder));
         if (_paused) _events.Publish(new ToggleFlightPauseRequest());

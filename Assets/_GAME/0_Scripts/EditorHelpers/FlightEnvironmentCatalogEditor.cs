@@ -81,11 +81,11 @@ public sealed class FlightEnvironmentBuildScenes : IPreprocessBuildWithReport
         var missionIds = new HashSet<string>(StringComparer.Ordinal);
         foreach (var entry in catalog.Missions)
         {
-            var mission = entry?.mission;
-            if (mission == null || string.IsNullOrWhiteSpace(mission.MissionId) || !missionIds.Add(mission.MissionId))
+            if (entry == null || string.IsNullOrWhiteSpace(entry.Id) || !missionIds.Add(entry.Id) ||
+                (!entry.freeFlight && entry.mission == null))
                 throw new BuildFailedException("Flight missions need definitions with unique, nonempty IDs.");
             if (!ids.Contains(entry.environmentId))
-                throw new BuildFailedException("Missing environment for mission: " + mission.MissionName);
+                throw new BuildFailedException("Missing environment for mission: " + entry.Title);
         }
         if (AssetDatabase.LoadAssetAtPath<SceneAsset>(catalog.coreScenePath) == null)
             throw new BuildFailedException("Missing common flight scene.");

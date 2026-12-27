@@ -48,6 +48,8 @@ public class DroneValidationInstaller : MonoInstaller
         container.Bind<VideoSystemValidator>()
             .AsSingle();
         container.Bind<ElectricalWiringValidator>().AsSingle();
+        container.Bind<PropellerGeometryValidator>().AsSingle();
+        container.BindInterfacesAndSelfTo<GeometryCollisionHighlightService>().AsSingle();
         container.Bind<DroneReadinessService>()
             .AsSingle();
     }

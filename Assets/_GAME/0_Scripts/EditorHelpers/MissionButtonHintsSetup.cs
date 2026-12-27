@@ -76,6 +76,7 @@ public static class MissionButtonHintsSetup
         Add("Create", "<XRController>{LeftHand}/menuButton", "<XRController>{RightHand}/trigger",
             "<XRController>{LeftHand}/grip", "<XRController>{RightHand}/grip");
         Add("SelectBody", "<XRController>{LeftHand}/primaryButton", "<XRController>{RightHand}/trigger");
+        Add("Detach", "<XRController>{LeftHand}/primaryButton", "<XRController>{LeftHand}/grip", "<XRController>{RightHand}/grip");
         Add("LeftStick", "<XRController>{LeftHand}/primary2DAxis");
         Add("RightStick", "<XRController>{RightHand}/primary2DAxis");
         System.IO.File.WriteAllText(InputPath, actions.ToJson());
@@ -98,12 +99,25 @@ public static class MissionButtonHintsSetup
             {
                 if (step is AssemblyTutorialStepData assembly)
                 {
-                    if (assembly.Action == AssemblyTutorialStepData.Objective.Validate)
+                    if (assembly.Action == AssemblyTutorialStepData.Objective.InspectInstalledPart ||
+                        assembly.Action == AssemblyTutorialStepData.Objective.DetachSelectedPart ||
+                        assembly.Action == AssemblyTutorialStepData.Objective.ReinstallSelectedPart)
+                    {
+                        step.ControllerButtonAction = refs[assembly.Action == AssemblyTutorialStepData.Objective.InspectInstalledPart
+                            ? "SelectBody" : assembly.Action == AssemblyTutorialStepData.Objective.DetachSelectedPart ? "Detach" : "Grab"];
+                        step.MenuButtonHints = Array.Empty<string>();
+                    }
+                    else if (assembly.Action == AssemblyTutorialStepData.Objective.Validate)
                         step.MenuButtonHints = new[] { "Drone.Validate" };
                     else
                     {
-                        step.ControllerButtonAction = refs[assembly.Action == AssemblyTutorialStepData.Objective.GrabBottomPlate ? "Create" : "Grab"];
-                        step.MenuButtonHints = new[] { "Category." + Category(assembly.PartType), "Part." + assembly.PartType };
+                        step.ControllerButtonAction = assembly.Action == AssemblyTutorialStepData.Objective.CreateBottomPlate
+                            ? definition.Steps.OfType<AssemblyTutorialStepData>()
+                                .Single(s => s.Action == AssemblyTutorialStepData.Objective.Validate).ControllerButtonAction
+                            : refs["Grab"];
+                        step.MenuButtonHints = assembly.Action == AssemblyTutorialStepData.Objective.GrabBottomPlate
+                            ? Array.Empty<string>()
+                            : new[] { "Category." + Category(assembly.PartType), "Part." + assembly.PartType };
                     }
                 }
                 else if (step is CustomizationTutorialStepData custom)
@@ -117,7 +131,7 @@ public static class MissionButtonHintsSetup
                         CustomizationTutorialStepData.Objective.Position => new[] {"Body.ToggleProperties", "Body.Whole", "Body.MoveMode", "Body.XMinus", "Body.XPlus", "Body.YMinus", "Body.YPlus", "Body.ZMinus", "Body.ZPlus"},
                         CustomizationTutorialStepData.Objective.OpenMaterial => new[] {"Body.ToggleProperties"},
                         CustomizationTutorialStepData.Objective.Material => new[] {"Part.Material", "Body.ToggleProperties", "Part.Appearance"},
-                        CustomizationTutorialStepData.Objective.Color => new[] {"Part.Color", "Body.ToggleProperties", "Part.Appearance", "Part.ColorPicker"},
+                        CustomizationTutorialStepData.Objective.Color => new[] {"Part.Color", "Body.ToggleProperties", "Part.Appearance"},
                         CustomizationTutorialStepData.Objective.Smoothness => new[] {"Part.Smoothness", "Body.ToggleProperties", "Part.Appearance"},
                         CustomizationTutorialStepData.Objective.Metallic => new[] {"Part.Metallic", "Body.ToggleProperties", "Part.Appearance"},
                         _ => Array.Empty<string>()
@@ -210,8 +224,6 @@ public static class MissionButtonHintsSetup
             foreach (var pair in new[] {("_materialDropdown", "Part.Material"), ("colorButton", "Part.Color"),
                 ("_smoothnessSlider", "Part.Smoothness"), ("_metalnessSlider", "Part.Metallic")})
                 if (so.FindProperty(pair.Item1).objectReferenceValue is Selectable selectable) Tag(selectable, pair.Item2);
-            if (so.FindProperty("_colorPicker").objectReferenceValue is Component picker)
-                Tag(picker, "Part.ColorPicker");
         }
         foreach (var button in root.GetComponentsInChildren<Button>(true))
         {

@@ -5,7 +5,7 @@ using UnityEngine;
 // One receiver for the drone's compound collider. Part bindings live only for this flight.
 public sealed class FlightDamage : MonoBehaviour
 {
-    private const float PropellerDiskScale = 0.9f;
+    internal const float PropellerDiskScale = 0.9f;
     private const double GuardBreakGraceSeconds = 0.25;
     private sealed class Part
     {
@@ -199,7 +199,7 @@ public sealed class FlightDamage : MonoBehaviour
             if (other != shape && other.attachedRigidbody == _body) Physics.IgnoreCollision(shape, other);
     }
 
-    private static Mesh CreateDiskMesh()
+    internal static Mesh CreateDiskMesh()
     {
         const int sides = 16;
         var vertices = new Vector3[sides * 2];
