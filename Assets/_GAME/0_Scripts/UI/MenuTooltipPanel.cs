@@ -18,7 +18,7 @@ public sealed class MenuTooltipPanel : MonoBehaviour
             CreatePanel(control);
 
         _owner = owner;
-        _label.text = message;
+        LocalizedGameText.Set(_label, message);
 
         var source = control.GetComponentInChildren<TMP_Text>();
         _label.fontSize = source
@@ -27,8 +27,8 @@ public sealed class MenuTooltipPanel : MonoBehaviour
         if (source) _label.font = source.font;
         float padding = _label.fontSize * 0.35f;
         float maxTextWidth = Mathf.Max(_label.fontSize * 12f, control.rect.width * 0.95f - 2f * padding);
-        float textWidth = Mathf.Clamp(_label.GetPreferredValues(message).x, 0.001f, maxTextWidth);
-        float textHeight = _label.GetPreferredValues(message, textWidth, 0f).y;
+        float textWidth = Mathf.Clamp(_label.GetPreferredValues(_label.text).x, 0.001f, maxTextWidth);
+        float textHeight = _label.GetPreferredValues(_label.text, textWidth, 0f).y;
         _panel.sizeDelta = new Vector2(textWidth + 2f * padding, textHeight + 2f * padding);
         _label.rectTransform.offsetMin = Vector2.one * padding;
         _label.rectTransform.offsetMax = -Vector2.one * padding;

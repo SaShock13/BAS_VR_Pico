@@ -73,11 +73,11 @@ public class DronePanelUI : MonoBehaviour
     {
         var result = _validation?.GetResult(_droneId);
         validateButton.interactable = !string.IsNullOrEmpty(_droneId);
-        validationStatus.text = result == null ? "Валидация не пройдена: требуется проверка"
-            : result.StatusText;
+        LocalizedGameText.Set(validationStatus, result == null ? "Валидация не пройдена: требуется проверка"
+            : result.StatusText);
         validationStatus.color = result?.IsReady == true ? new Color(0.25f, 0.85f, 0.4f)
             : new Color(1f, 0.7f, 0.3f);
-        validationDetails.text = result?.GetDetailsText() ?? string.Empty;
+        LocalizedGameText.Set(validationDetails, result?.GetDetailsText() ?? string.Empty);
     }
 
     private void Hide()

@@ -49,6 +49,7 @@ public sealed class TutorialMissionPanel : MonoBehaviour
 
     private void OnEnable()
     {
+        BasLocalization.Changed += OnLanguageChanged;
         if (!_subscribed)
         {
             MissionEvents.MissionStarted += OnStarted;
@@ -105,9 +106,9 @@ public sealed class TutorialMissionPanel : MonoBehaviour
         _active = true;
         _completed = false;
         SetActions(false, false);
-        title.text = info.MissionName;
-        progress.text = $"Шаг {info.CurrentStep + 1} / {info.TotalSteps}";
-        body.text = info.Objective ?? string.Empty;
+        LocalizedGameText.Set(title, info.MissionName);
+        LocalizedGameText.Set(progress, $"Шаг {info.CurrentStep + 1} / {info.TotalSteps}");
+        LocalizedGameText.Set(body, info.Objective ?? string.Empty);
         Resize();
         panel.gameObject.SetActive(Place());
     }
@@ -142,16 +143,23 @@ public sealed class TutorialMissionPanel : MonoBehaviour
         float Measure() => Mathf.Ceil(body.GetPreferredValues(body.text, body.rectTransform.rect.width, Mathf.Infinity).y) + 8f;
     }
 
+    private void OnLanguageChanged()
+    {
+        if (!_active || !body) return;
+        if (body.TryGetComponent<LocalizedGameText>(out var localized)) LocalizedGameText.Set(body, localized.Source);
+        Resize();
+    }
+
     private void OnCompleted(string name)
     {
         if (!TryGetTutorial(name, out _kind)) return;
         if (!_active) CaptureHeading();
         _active = true;
         _completed = true;
-        title.text = name;
-        progress.text = "Обучение завершено";
-        body.text = catalog.Get(_kind).CompletionMessage;
-        if (string.IsNullOrWhiteSpace(body.text)) body.text = "Обучение завершено!";
+        LocalizedGameText.Set(title, name);
+        LocalizedGameText.Set(progress, "Обучение завершено");
+        LocalizedGameText.Set(body, catalog.Get(_kind).CompletionMessage);
+        if (string.IsNullOrWhiteSpace(body.text)) LocalizedGameText.Set(body, "Обучение завершено!");
         SetActions(true, _kind == TutorialKind.Assembly);
         Resize();
         panel.gameObject.SetActive(Place());
@@ -247,6 +255,7 @@ public sealed class TutorialMissionPanel : MonoBehaviour
 
     private void OnDisable()
     {
+        BasLocalization.Changed -= OnLanguageChanged;
         if (_subscribed)
         {
             MissionEvents.MissionStarted -= OnStarted;

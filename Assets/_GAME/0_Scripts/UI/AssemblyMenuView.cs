@@ -38,13 +38,13 @@ public class AssemblyMenuView : MonoBehaviour
         textRect.anchorMin = Vector2.zero;
         textRect.anchorMax = Vector2.one;
         textRect.offsetMin = textRect.offsetMax = Vector2.zero;
-        label.text = "Провод";
+        LocalizedGameText.Set(label, "Провод");
         if (wire.TryGetComponent<MenuTooltip>(out var tooltip))
             tooltip.Configure("Взять универсальный провод или отменить подключение.");
         wire.onClick = new Button.ButtonClickedEvent();
         wire.onClick.AddListener(() => bus.Publish(new ToggleElectricalWireToolRequest()));
         _wireToolState = bus.Subscribe<ElectricalWireToolChangedEvent>(state =>
-            label.text = state.Active ? "Отменить провод" : "Провод");
+            LocalizedGameText.Set(label, state.Active ? "Отменить провод" : "Провод"));
         RefreshWireButton();
     }
 

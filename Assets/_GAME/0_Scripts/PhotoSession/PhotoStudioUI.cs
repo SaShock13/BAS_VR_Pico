@@ -37,7 +37,7 @@ public static class PhotoStudioUI
         var label = go.GetComponent<TextMeshProUGUI>();
         label.rectTransform.sizeDelta = size;
         label.rectTransform.anchoredPosition = position;
-        label.text = text;
+        LocalizedGameText.Set(label, text);
         label.fontSize = fontSize;
         label.color = Color.white;
         label.alignment = TextAlignmentOptions.Center;

@@ -45,29 +45,29 @@ public sealed class ComfortSettingsPageView : MonoBehaviour
     private void Refresh()
     {
         if (settings == null) return;
-        movementLabel.text = "Перемещение: " + (settings.Teleport ? "телепортация" : "плавное");
-        turningLabel.text = "Поворот: " + (settings.SmoothTurn ? "плавный" : "на угол");
+        LocalizedGameText.Set(movementLabel, "Перемещение: " + (settings.Teleport ? "телепортация" : "плавное"));
+        LocalizedGameText.Set(turningLabel, "Поворот: " + (settings.SmoothTurn ? "плавный" : "на угол"));
         walkSpeed.transform.parent.gameObject.SetActive(!settings.Teleport);
         turnSpeed.transform.parent.gameObject.SetActive(settings.SmoothTurn);
         snapAngle.transform.parent.gameObject.SetActive(!settings.SmoothTurn);
         walkSpeed.SetValueWithoutNotify(settings.WalkSpeed);
         turnSpeed.SetValueWithoutNotify(settings.TurnSpeed);
         snapAngle.SetValueWithoutNotify(settings.SnapAngle / 15);
-        walkLabel.text = $"Скорость ходьбы: {settings.WalkSpeed:0.0} м/с";
-        turnLabel.text = $"Скорость поворота: {settings.TurnSpeed:0}°/с";
-        angleLabel.text = $"Угол поворота: {settings.SnapAngle:0}°";
+        LocalizedGameText.Set(walkLabel, $"Скорость ходьбы: {settings.WalkSpeed:0.0} м/с");
+        LocalizedGameText.Set(turnLabel, $"Скорость поворота: {settings.TurnSpeed:0}°/с");
+        LocalizedGameText.Set(angleLabel, $"Угол поворота: {settings.SnapAngle:0}°");
         if (vignette) vignette.SetIsOnWithoutNotify(settings.Vignette);
         if (vignetteFadeTime)
         {
             vignetteFadeTime.SetValueWithoutNotify(1 / settings.VignetteFadeTime);
             vignetteFadeTime.interactable = settings.Vignette;
-            vignetteFadeLabel.text = $"Скорость появления: {1 / settings.VignetteFadeTime:0.0}×\nВремя: {settings.VignetteFadeTime:0.0} с";
+            LocalizedGameText.Set(vignetteFadeLabel, $"Скорость появления: {1 / settings.VignetteFadeTime:0.0}×\nВремя: {settings.VignetteFadeTime:0.0} с");
         }
         if (vignetteStrength)
         {
             vignetteStrength.SetValueWithoutNotify(settings.VignetteStrength);
             vignetteStrength.interactable = settings.Vignette;
-            vignetteStrengthLabel.text = $"Сила виньетки: {Mathf.Lerp(10, 50, settings.VignetteStrength):0}%";
+            LocalizedGameText.Set(vignetteStrengthLabel, $"Сила виньетки: {Mathf.Lerp(10, 50, settings.VignetteStrength):0}%");
         }
     }
     private void OnDestroy()

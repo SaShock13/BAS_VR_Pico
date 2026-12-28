@@ -20,8 +20,9 @@ public sealed class TutorialMenuView : MonoBehaviour
     private int _section, _index;
 
     [Inject] public void Construct(IEventBus bus) => _bus = bus;
-    private void OnEnable() => ShowHome();
-    private void OnDisable() { if (topics != null) topics.Hide(); }
+    private void OnEnable() { BasLocalization.Changed += OnLanguageChanged; ShowHome(); }
+    private void OnDisable() { BasLocalization.Changed -= OnLanguageChanged; if (topics != null) topics.Hide(); }
+    private void OnLanguageChanged() { if (reader.activeSelf) Read((TutorialKind)_section); }
     public void ShowHome() => Show(home);
     public void ShowSections() => Show(sections);
     public void Close() => onClose.Invoke();
@@ -52,6 +53,7 @@ public sealed class TutorialMenuView : MonoBehaviour
                 _ => ""
             };
             text = step.WithControllerNames(text);
+            text = BasLocalization.Translate(text);
             string heading = text.Split('\n')[0];
             if (heading.Length > 52) heading = heading.Substring(0, 49) + "…";
             Add(heading, text);
@@ -67,7 +69,9 @@ public sealed class TutorialMenuView : MonoBehaviour
     private void Add(string heading, string text)
     {
         if (string.IsNullOrWhiteSpace(text)) return;
-        text = text.Trim(); int page = 1;
+        text = BasLocalization.Translate(text.Trim());
+        heading = BasLocalization.Translate(heading);
+        int page = 1;
         while (text.Length > 320)
         {
             int cut = text.LastIndexOf(' ', 320, 320);
@@ -83,9 +87,9 @@ public sealed class TutorialMenuView : MonoBehaviour
     private void Render()
     {
         if (_pages.Count == 0) return;
-        title.text = catalog.Get((TutorialKind)_section).MissionName;
-        body.text = _pages[_index].Text;
-        progress.text = (_index + 1) + " / " + _pages.Count;
+        LocalizedGameText.Set(title, catalog.Get((TutorialKind)_section).MissionName);
+        LocalizedGameText.Set(body, _pages[_index].Text);
+        LocalizedGameText.Set(progress, (_index + 1) + " / " + _pages.Count);
         topics.SetValueWithoutNotify(_index);
         previous.interactable = _index > 0; next.interactable = _index + 1 < _pages.Count;
         _bookmarks[_section] = _index;

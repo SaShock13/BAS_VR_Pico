@@ -37,7 +37,7 @@ public sealed class RenderDistanceSettingsView : MonoBehaviour
 
     private void Refresh(float distance)
     {
-        distanceLabel.text = $"Дальность прорисовки: {distance:0} м";
+        LocalizedGameText.Set(distanceLabel, $"Дальность прорисовки: {distance:0} м");
         decreaseButton.interactable = distance > RenderDistancePolicy.Minimum;
         increaseButton.interactable = distance < RenderDistancePolicy.Maximum;
         fogToggle.SetIsOnWithoutNotify(_settings.FogEnabled);

@@ -118,18 +118,18 @@ public sealed class CameraMountAdjustmentView : MonoBehaviour
         var dragging = _dragging; _dragging = null; _showGizmo = false;
         if (dragging != null) Commit();
         if (gizmo != null) gizmo.gameObject.SetActive(false);
-        if (gizmoLabel != null) gizmoLabel.text = "Ручки: выкл.";
+        if (gizmoLabel != null) LocalizedGameText.Set(gizmoLabel, "Ручки: выкл.");
     }
     private void Refresh()
     {
         if (_session == null || !_adjustments.IsLive(_session)) { HideGizmo(); return; }
         if (_dragging == null || Time.unscaledTime >= _nextLabelTime)
         {
-            values.SetText("Поворот {0:0}°   •   Наклон {1:0}°", _session.Part.CameraMountAngles.x, _session.Part.CameraMountAngles.y);
+            LocalizedGameText.SetFormat(values, "Поворот {0:0}°   •   Наклон {1:0}°", _session.Part.CameraMountAngles.x, _session.Part.CameraMountAngles.y);
             _nextLabelTime = Time.unscaledTime + .1f;
         }
         gizmo.gameObject.SetActive(_showGizmo);
-        gizmoLabel.text = _showGizmo ? "Ручки: вкл." : "Ручки: выкл.";
+        LocalizedGameText.Set(gizmoLabel, _showGizmo ? "Ручки: вкл." : "Ручки: выкл.");
         if (!_showGizmo) return;
         gizmo.SetPositionAndRotation(_session.Geometry.UpperPivot.position, _session.View.transform.rotation);
         foreach (var handle in handles)

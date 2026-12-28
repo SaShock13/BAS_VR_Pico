@@ -12,7 +12,7 @@ public sealed class ConfirmationView : MonoBehaviour
     public void Show(string text, Action confirmed)
     {
         if (!isActiveAndEnabled) return;
-        message.text = text;
+        LocalizedGameText.Set(message, text);
         _pending = confirmed;
         panel.transform.SetAsLastSibling();
         panel.SetActive(true);

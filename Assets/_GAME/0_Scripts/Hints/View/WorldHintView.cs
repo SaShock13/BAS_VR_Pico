@@ -26,7 +26,7 @@ public class WorldHintView : MonoBehaviour
         }
         var camera = Camera.main;
         _camera = camera != null ? camera.transform : null;
-        _text.text = hint.Text;
+        LocalizedGameText.Set(_text, hint.Text);
         transform.position = _target.position + Vector3.up * 0.2f;
         gameObject.SetActive(true);
     }

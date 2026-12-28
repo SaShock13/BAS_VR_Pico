@@ -129,7 +129,7 @@ public sealed class BodyCustomizationView : MonoBehaviour
         for (int i = 0; i < regionButtons.Length; i++)
             regionButtons[i].image.color = i == (int)_region ? new Color(.15f,.34f,.4f) : new Color(.08f,.16f,.2f);
         string region = _region == BodyEditRegion.Whole ? "Весь корпус" : _region == BodyEditRegion.Nose ? "Нос (+Z)" : _region == BodyEditRegion.Middle ? "Середина" : "Хвост (−Z)";
-        title.text = region + (_mode == BodyEditMode.Scale ? " • размер ±5%" : _mode == BodyEditMode.Move ? " • сдвиг ±1 мм" : " • поворот ±1°");
+        LocalizedGameText.Set(title, region + (_mode == BodyEditMode.Scale ? " • размер ±5%" : _mode == BodyEditMode.Move ? " • сдвиг ±1 мм" : " • поворот ±1°"));
         for (int i = 0; i < handleFilters.Length; i++) handleFilters[i].sharedMesh = handleMeshes[(int)_mode];
         RefreshHints();
     }
@@ -199,7 +199,7 @@ public sealed class BodyCustomizationView : MonoBehaviour
     {
         _showGizmo = false; FinishDrag();
         if (gizmo != null) gizmo.gameObject.SetActive(false);
-        if (handleLabel != null) handleLabel.text = "Ручки: выкл.";
+        if (handleLabel != null) LocalizedGameText.Set(handleLabel, "Ручки: выкл.");
     }
     private void FinishDrag()
     {
@@ -216,12 +216,12 @@ public sealed class BodyCustomizationView : MonoBehaviour
         {
             var s = _session.Current;
             var value = _mode == BodyEditMode.Scale ? s.RegionScale(_region) * 100f : _mode == BodyEditMode.Move ? s.Offset * 1000f : s.EulerAngles;
-            values.SetText(_mode == BodyEditMode.Scale ? "X {0:1}% / Y {1:1}% / Z {2:1}%" :
+            LocalizedGameText.SetFormat(values, _mode == BodyEditMode.Scale ? "X {0:1}% / Y {1:1}% / Z {2:1}%" :
                 _mode == BodyEditMode.Move ? "X {0:1} / Y {1:1} / Z {2:1} мм" : "X {0:1}° / Y {1:1}° / Z {2:1}°", value.x, value.y, value.z);
             _nextText = Time.unscaledTime + .1f;
         }
         gizmo.gameObject.SetActive(_showGizmo);
-        handleLabel.text = _showGizmo ? "Ручки: вкл." : "Ручки: выкл.";
+        LocalizedGameText.Set(handleLabel, _showGizmo ? "Ручки: вкл." : "Ручки: выкл.");
         if (!_showGizmo) return;
         var t = _session.View.transform;
         var bounds = _session.Body.CurrentBounds;

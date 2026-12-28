@@ -1,4 +1,4 @@
-﻿using TMPro;
+using TMPro;
 using UnityEngine;
 
 public sealed class TabletMissionView : MonoBehaviour
@@ -21,11 +21,11 @@ public sealed class TabletMissionView : MonoBehaviour
         if (state == null)
         {
             //_content.SetActive(false);// Может пользователь сам будет убирать панель?
-            _missionName.text = "Нет активной миссии";
+            LocalizedGameText.Set(_missionName, "Нет активной миссии");
 
-            _currentStep.text = "Нет активных задач";
+            LocalizedGameText.Set(_currentStep, "Нет активных задач");
 
-            _progress.text = "";
+            LocalizedGameText.Set(_progress, "");
 
 
 
@@ -34,13 +34,10 @@ public sealed class TabletMissionView : MonoBehaviour
 
         //_content.SetActive(true);
 
-        _missionName.text =
-            state.MissionName;
+        LocalizedGameText.Set(_missionName, state.MissionName);
 
-        _currentStep.text =
-            state.CurrentStepDefinition;
+        LocalizedGameText.Set(_currentStep, state.CurrentStepDefinition);
 
-        _progress.text =
-            $"{state.CurrentStepIndex+1}/{state.TotalSteps}";
+        LocalizedGameText.Set(_progress, $"{state.CurrentStepIndex+1}/{state.TotalSteps}");
     }
 }

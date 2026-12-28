@@ -18,6 +18,7 @@ public class EventBusInstaller : MonoInstaller
             .NonLazy();
 
         Container.BindInitializableExecutionOrder<IEventBus>(-100); 
+        Container.BindInterfacesTo<LocalizationService>().AsSingle();
         Container.Bind<INotificationService>().To<NotificationService>().AsSingle();
         if (tutorialCatalog != null)
         {

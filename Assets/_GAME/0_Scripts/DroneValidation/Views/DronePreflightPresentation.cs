@@ -145,7 +145,7 @@ public sealed class DronePreflightPresentation : MonoBehaviour
     {
         var label = CreateRect("Label", parent, position, size).gameObject.AddComponent<TextMeshProUGUI>();
         if (font != null) label.font = font;
-        label.text = value;
+        LocalizedGameText.Set(label, value);
         label.fontSize = fontSize;
         label.alignment = TextAlignmentOptions.Center;
         label.raycastTarget = false;
@@ -156,10 +156,10 @@ public sealed class DronePreflightPresentation : MonoBehaviour
 
     private IEnumerator Present(Vector3 target, DroneReadinessResult result, Action onPresented)
     {
-        _checks.text = "Подготовка к проверке…";
+        LocalizedGameText.Set(_checks, "Подготовка к проверке…");
         yield return Move(target, GetPreviewScale(), _preview.rotation);
         _atInspectionPosition = true;
-        _checks.text = "";
+        LocalizedGameText.Set(_checks, "");
         foreach (var group in result.Groups)
         {
             if (group.Steps.Count == 0)
@@ -173,7 +173,7 @@ public sealed class DronePreflightPresentation : MonoBehaviour
         }
 
         var details = result.GetDetailsText();
-        _summary.text = details.Length == 0 ? result.StatusText : result.StatusText + "\n" + details;
+        LocalizedGameText.Set(_summary, details.Length == 0 ? result.StatusText : result.StatusText + "\n" + details);
         _summary.color = result.IsReady && details.Length == 0
             ? new Color(0.53f, 0.93f, 0.67f)
             : new Color(1f, 0.76f, 0.39f);
@@ -193,20 +193,20 @@ public sealed class DronePreflightPresentation : MonoBehaviour
     {
         var prefix = _checks.text + step.GroupName;
         var beat = new WaitForSecondsRealtime(0.35f);
-        _checks.text = prefix + "  ·";
+        LocalizedGameText.Set(_checks, prefix + "  ·");
         _onStepStarted?.Invoke(step);
         yield return beat;
-        _checks.text = prefix + "  ··";
+        LocalizedGameText.Set(_checks, prefix + "  ··");
         yield return beat;
-        _checks.text = prefix + "  ···";
+        LocalizedGameText.Set(_checks, prefix + "  ···");
         yield return beat;
-        _checks.text = prefix + "  ·";
+        LocalizedGameText.Set(_checks, prefix + "  ·");
         yield return beat;
         var status = !step.IsPassed ? "не пройдено"
             : step.Messages.Exists(message => message.Severity == ValidationSeverity.Warning)
                 ? "есть предупреждения"
                 : "пройдено";
-        _checks.text = $"{prefix} — {status}\n";
+        LocalizedGameText.Set(_checks, $"{prefix} — {status}\n");
         yield return new WaitForSecondsRealtime(0.55f);
     }
 

@@ -144,7 +144,7 @@ public sealed class BackgroundMusic : MonoBehaviour
         toggle.SetIsOnWithoutNotify(!Development);
         toggles.Add(toggle);
         var label = row.GetComponentInChildren<TMP_Text>(true);
-        if (label != null) label.text = "Продакшен музыка";
+        if (label != null) LocalizedGameText.Set(label, "Продакшен музыка");
         toggle.onValueChanged.AddListener(SetProduction);
     }
 

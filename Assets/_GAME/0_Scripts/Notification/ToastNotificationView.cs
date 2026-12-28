@@ -35,7 +35,7 @@ public sealed class ToastNotificationView : MonoBehaviour
 
     public void SetMessage(ToastNotification message)
     {
-        _text.text = message.Text;
+        LocalizedGameText.Set(_text, message.Text);
     }
 
     public void SetAlpha(float value)

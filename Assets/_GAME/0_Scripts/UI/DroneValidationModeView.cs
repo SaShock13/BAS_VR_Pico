@@ -30,7 +30,7 @@ public sealed class DroneValidationModeView : MonoBehaviour
     private static void ToggleMode() =>
         DroneValidationSettings.SetFullValidation(!DroneValidationSettings.FullValidation);
 
-    private void Refresh() => _label.text = DroneValidationSettings.FullValidation
+    private void Refresh() => LocalizedGameText.Set(_label, DroneValidationSettings.FullValidation
         ? "Валидация: полная"
-        : "Валидация: простая";
+        : "Валидация: простая");
 }

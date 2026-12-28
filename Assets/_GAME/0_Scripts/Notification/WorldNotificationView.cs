@@ -22,7 +22,7 @@ public sealed class WorldNotificationView
     {
         _anchor = notification.Anchor;
 
-        _text.text = notification.Text;
+        LocalizedGameText.Set(_text, notification.Text);
 
         StartCoroutine(
             LifeRoutine(notification.Duration));

@@ -11,10 +11,10 @@ public sealed class PartHoverInfoView : MonoBehaviour
     public void Show(PartConfig config, Transform previewAnchor, Transform viewer)
     {
         _anchor = previewAnchor; _viewer = viewer;
-        title.text = PartInfoText.Title(config);
-        description.text = config.Description ?? string.Empty;
-        characteristics.text = PartInfoText.Characteristics(config);
-        additionalInfo.text = config.AdditionalInfo ?? string.Empty;
+        LocalizedGameText.Set(title, PartInfoText.Title(config));
+        LocalizedGameText.Set(description, config.Description ?? string.Empty);
+        LocalizedGameText.Set(characteristics, PartInfoText.Characteristics(config));
+        LocalizedGameText.Set(additionalInfo, config.AdditionalInfo ?? string.Empty);
         float y = 20;
         foreach (var label in new[] { title, description, characteristics, additionalInfo })
         {

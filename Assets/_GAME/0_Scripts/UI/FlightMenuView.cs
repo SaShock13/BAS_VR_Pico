@@ -44,7 +44,7 @@ public sealed class FlightMenuView : MonoBehaviour
             if (e.PausedState != AppState.Flight || _crashed) return;
             if (e.IsPaused)
             {
-                pauseLabel.text = resumeText;
+                LocalizedGameText.Set(pauseLabel, resumeText);
                 PlaceInFrontOfCamera();
             }
             gameObject.SetActive(e.IsPaused);
@@ -63,7 +63,7 @@ public sealed class FlightMenuView : MonoBehaviour
         }
         result.PreparePanel?.Invoke();
         _confirmation?.Cancel();
-        pauseLabel.text = result.Message;
+        LocalizedGameText.Set(pauseLabel, result.Message);
         var statusButton = pauseLabel.GetComponentInParent<Button>(true);
         if (statusButton != null)
             statusButton.interactable = false;
@@ -97,7 +97,7 @@ public sealed class FlightMenuView : MonoBehaviour
         label.color = pauseLabel.color;
         label.alignment = TextAlignmentOptions.Center;
         label.raycastTarget = false;
-        label.text = FormatRecords(outcome);
+        LocalizedGameText.Set(label, FormatRecords(outcome));
     }
 
     private static string FormatRecords(FlightEndedEvent outcome)

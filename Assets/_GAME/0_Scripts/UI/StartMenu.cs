@@ -46,7 +46,7 @@ public class StartMenu : MonoBehaviour
         if (_eventBus == null || _loading) return;
         if (string.IsNullOrWhiteSpace(projectName.text))
         {
-            statusText.text = "Введите имя сборки";
+            LocalizedGameText.Set(statusText, "Введите имя сборки");
             return;
         }
         GlobalNonNativeKeyboard.instance?.HideKeyboard();
@@ -70,15 +70,15 @@ public class StartMenu : MonoBehaviour
         foreach (var panel in new[] { mainWindow, newWindow, loadWindow, settingsWindow, aboutWindow })
             panel.SetActive(panel == window);
         if (tutorialWindow != null) tutorialWindow.SetActive(window == tutorialWindow);
-        statusText.text = string.Empty;
+        LocalizedGameText.Set(statusText, string.Empty);
     }
     private void Refresh() { if (!_loading) _eventBus.Publish(new AssemblyProjectRequest { Operation = "list" }); }
     private void OnList(AssemblyProjectListEvent data)
     {
-        if (!string.IsNullOrEmpty(data.Error)) { statusText.text = data.Error; SetButton(false); return; }
+        if (!string.IsNullOrEmpty(data.Error)) { LocalizedGameText.Set(statusText, data.Error); SetButton(false); return; }
         _projects = data.Projects ?? new List<AssemblyProjectData>();
         _page = 0;
-        statusText.text = _projects.Count == 0 ? "Сохранённых сборок пока нет" : "Выберите сборку для загрузки";
+        LocalizedGameText.Set(statusText, _projects.Count == 0 ? "Сохранённых сборок пока нет" : "Выберите сборку для загрузки");
         Render();
     }
     private void LoadRow(int row)
@@ -106,7 +106,7 @@ public class StartMenu : MonoBehaviour
     private void OnStatusChanged(MenuNavigationStatusEvent status)
     {
         SetButton(status.IsLoading);
-        if (!string.IsNullOrEmpty(status.Error)) statusText.text = status.Error;
+        if (!string.IsNullOrEmpty(status.Error)) LocalizedGameText.Set(statusText, status.Error);
     }
     private void SetButton(bool loading)
     {
@@ -115,8 +115,8 @@ public class StartMenu : MonoBehaviour
         showSaves.interactable = !loading;
         projectName.interactable = !loading;
         foreach (var button in navigationButtons) button.interactable = !loading;
-        startBtnText.text = loading ? "ЗАГРУЗКА…" : "OK";
-        if (loading) statusText.text = "Загрузка сцены сборки…";
+        LocalizedGameText.Set(startBtnText, loading ? "ЗАГРУЗКА…" : "OK");
+        if (loading) LocalizedGameText.Set(statusText, "Загрузка сцены сборки…");
         Render();
     }
     private void OnDestroy() { _subscription?.Dispose(); _listSubscription?.Dispose(); }

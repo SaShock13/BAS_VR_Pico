@@ -91,12 +91,12 @@ public sealed class PhotoStudioView : MonoBehaviour
             // Thin horizontal frame plates must not start exactly edge-on to the headset.
             _drone.transform.rotation = Quaternion.AngleAxis(-20f, transform.right);
             int layer = LayerMask.NameToLayer("PhotoDrone");
-            if (layer < 0) { _status.text = "Не настроен слой PhotoDrone"; yield break; }
+            if (layer < 0) { LocalizedGameText.Set(_status, "Не настроен слой PhotoDrone"); yield break; }
             foreach (var renderer in _drone.GetComponentsInChildren<MeshRenderer>(true)) renderer.gameObject.layer = layer;
             _drone.gameObject.SetActive(true);
             _droneHandles = CreateHandles(_drone.transform, true, .52f);
         }
-        else _status.text = "Выберите дрон в сборке или ангаре";
+        else LocalizedGameText.Set(_status, "Выберите дрон в сборке или ангаре");
         AddLight();
         _ready = true;
     }
@@ -316,7 +316,7 @@ public sealed class PhotoStudioView : MonoBehaviour
         _viewOffset = next;
         if (_viewMotion != null) StopCoroutine(_viewMotion);
         _viewMotion = StartCoroutine(SmoothView());
-        _viewPositionLabel.text = $"X {next.x:0.0} · Y {next.y:0.0} · Z {next.z:0.0} м";
+        LocalizedGameText.Set(_viewPositionLabel, $"X {next.x:0.0} · Y {next.y:0.0} · Z {next.z:0.0} м");
     }
 
     private IEnumerator SmoothView()
@@ -356,9 +356,9 @@ public sealed class PhotoStudioView : MonoBehaviour
         var light = hasLight ? _lights[_selected] : null;
         foreach (var control in _lightControls) control.interactable = hasLight;
         _red.interactable = _green.interactable = _blue.interactable = _intensity.interactable = hasLight;
-        _lightLabel.text = hasLight ? $"Свет {_selected + 1} / {_lights.Count}" : "Нет источников";
-        _typeLabel.text = !hasLight ? "Тип: —" : light.type == LightType.Spot ? "Тип: Спот" : "Тип: Вокруг";
-        _enabledLabel.text = !hasLight ? "Включить" : light.enabled ? "Выключить" : "Включить";
+        LocalizedGameText.Set(_lightLabel, hasLight ? $"Свет {_selected + 1} / {_lights.Count}" : "Нет источников");
+        LocalizedGameText.Set(_typeLabel, !hasLight ? "Тип: —" : light.type == LightType.Spot ? "Тип: Спот" : "Тип: Вокруг");
+        LocalizedGameText.Set(_enabledLabel, !hasLight ? "Включить" : light.enabled ? "Выключить" : "Включить");
         if (hasLight)
             _lightMarkers[_selected].GetComponent<Renderer>().sharedMaterial.SetColor("_BaseColor", light.enabled ? Color.yellow : Color.gray);
         _red.SetValueWithoutNotify(hasLight ? light.color.r : 0);
@@ -464,7 +464,7 @@ public sealed class PhotoStudioView : MonoBehaviour
         _busy = true;
         try
         {
-            _status.text = "Сохраняю снимок…";
+            LocalizedGameText.Set(_status, "Сохраняю снимок…");
             var bytes = PhotoCapture.Render(playerCamera, PhotoCapture.ViewportBounds(playerCamera, _captureFrame));
             Directory.CreateDirectory(GalleryDirectory);
             string path = Path.Combine(GalleryDirectory, DateTime.UtcNow.ToString("yyyyMMdd_HHmmss_fff") + "_" + Guid.NewGuid().ToString("N") + ".png");
@@ -474,12 +474,12 @@ public sealed class PhotoStudioView : MonoBehaviour
                 try { File.WriteAllBytes(temporary, bytes); File.Move(temporary, path); }
                 finally { if (File.Exists(temporary)) File.Delete(temporary); }
             });
-            if (this != null) _status.text = "Снимок сохранён · Меню → Галерея";
+            if (this != null) LocalizedGameText.Set(_status, "Снимок сохранён · Меню → Галерея");
         }
         catch (Exception exception)
         {
             Debug.LogException(exception);
-            if (this != null) _status.text = "Не удалось сохранить снимок";
+            if (this != null) LocalizedGameText.Set(_status, "Не удалось сохранить снимок");
         }
         finally { _busy = false; }
     }
@@ -497,7 +497,7 @@ public sealed class PhotoStudioView : MonoBehaviour
             Array.Reverse(_photos);
             ShowPhoto(0);
         }
-        catch (Exception exception) { Debug.LogException(exception); _galleryLabel.text = "Не удалось открыть галерею"; }
+        catch (Exception exception) { Debug.LogException(exception); LocalizedGameText.Set(_galleryLabel, "Не удалось открыть галерею"); }
     }
 
     private void SetGalleryVisible(bool visible)
@@ -529,7 +529,7 @@ public sealed class PhotoStudioView : MonoBehaviour
         _galleryTexture = null;
         _loadedPhoto = null;
         _galleryImage.texture = null;
-        if (_photos.Length == 0) { _galleryLabel.text = "Галерея пуста · Сделайте первый снимок"; return; }
+        if (_photos.Length == 0) { LocalizedGameText.Set(_galleryLabel, "Галерея пуста · Сделайте первый снимок"); return; }
         _photoIndex = nextIndex;
         try
         {
@@ -542,12 +542,12 @@ public sealed class PhotoStudioView : MonoBehaviour
             _galleryImage.texture = texture;
             _loadedPhoto = path;
             _galleryImage.GetComponent<AspectRatioFitter>().aspectRatio = (float)texture.width / texture.height;
-            _galleryLabel.text = $"Галерея · {_photoIndex + 1} / {_photos.Length} · Свайп для перелистывания";
+            LocalizedGameText.Set(_galleryLabel, $"Галерея · {_photoIndex + 1} / {_photos.Length} · Свайп для перелистывания");
         }
         catch (Exception exception)
         {
             Debug.LogException(exception);
-            if (this != null && load == _galleryLoad) _galleryLabel.text = "Не удалось открыть снимок · Листайте дальше";
+            if (this != null && load == _galleryLoad) LocalizedGameText.Set(_galleryLabel, "Не удалось открыть снимок · Листайте дальше");
         }
     }
 
@@ -556,7 +556,7 @@ public sealed class PhotoStudioView : MonoBehaviour
         if (_busy) return;
         _leaving = true;
         try { await new LoadingSceneTransition().LoadAsync(_drone != null ? _drone.ReturnScene : MenuNavigationService.ConstructorScenePath); }
-        catch (Exception exception) { Debug.LogException(exception); if (this != null) { _leaving = false; _status.text = "Не удалось вернуться"; } }
+        catch (Exception exception) { Debug.LogException(exception); if (this != null) { _leaving = false; LocalizedGameText.Set(_status, "Не удалось вернуться"); } }
     }
 
     private void OnDestroy()

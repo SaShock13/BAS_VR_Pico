@@ -193,7 +193,7 @@ public sealed class ArmCoverAdjustmentView : MonoBehaviour
         _uniformOnly = false;
         _dragging = null;
         if (gizmo != null) gizmo.gameObject.SetActive(false);
-        if (gizmoLabel != null) gizmoLabel.text = "Ручки: выкл.";
+        if (gizmoLabel != null) LocalizedGameText.Set(gizmoLabel, "Ручки: выкл.");
     }
 
     private void Refresh()
@@ -208,14 +208,14 @@ public sealed class ArmCoverAdjustmentView : MonoBehaviour
         if (axisControls != null) foreach (var control in axisControls) if (control != null) control.SetActive(!restricted);
         if (motorScaleControls != null) foreach (var control in motorScaleControls) if (control != null) control.SetActive(restricted);
         if (fittingTitle != null)
-            fittingTitle.text = _landingGear ? "Посадочные опоры • размеры ±5%" : "Кожух луча / мотора • размеры ±5%";
-        if (fittingHint != null) fittingHint.text = _landingGear
+            LocalizedGameText.Set(fittingTitle, _landingGear ? "Посадочные опоры • размеры ±5%" : "Кожух луча / мотора • размеры ±5%");
+        if (fittingHint != null) LocalizedGameText.Set(fittingHint, _landingGear
             ? "Зелёная — высота опоры. Фиолетовая — общий масштаб."
             : planar
             ? "Зелёная — высота. Фиолетовая — ширина и длина. Ведите круговую стрелку вокруг детали для поворота."
             : uniformWithHeight
             ? "Общий масштаб — до и после установки. Высота — только после установки; зелёная ручка или кнопки."
-            : "Красная — длина; зелёная — высота; синяя — ширина; жёлтая — вдоль луча. XYZ — все оси пропорционально.";
+            : "Красная — длина; зелёная — высота; синяя — ширина; жёлтая — вдоль луча. XYZ — все оси пропорционально.");
         bool canMove = _scales != null && _scales.CanMoveAlong(_id);
         if (alongButtons != null) foreach (var button in alongButtons)
             if (button != null) { button.gameObject.SetActive(!planar && !_landingGear); button.interactable = canMove; }
@@ -245,14 +245,14 @@ public sealed class ArmCoverAdjustmentView : MonoBehaviour
         {
             var size = Vector3.Scale(bounds.size, scale) * 1000f;
             if (_landingGear)
-                dimensions.SetText("Д {0:1} / В {1:1} / Ш {2:1} мм", size.z, size.y, size.x);
-            else if (planar) dimensions.SetText("Д {0:1} / В {1:1} / Ш {2:1} мм", size.x, size.y, size.z);
-            else dimensions.SetText("Д {0:1} / В {1:1} / Ш {2:1} мм • Сдвиг {3:1} мм",
+                LocalizedGameText.SetFormat(dimensions, "Д {0:1} / В {1:1} / Ш {2:1} мм", size.z, size.y, size.x);
+            else if (planar) LocalizedGameText.SetFormat(dimensions, "Д {0:1} / В {1:1} / Ш {2:1} мм", size.x, size.y, size.z);
+            else LocalizedGameText.SetFormat(dimensions, "Д {0:1} / В {1:1} / Ш {2:1} мм • Сдвиг {3:1} мм",
                     size.x, size.y, size.z, _scales.GetOffset(_id) * 1000f);
             _nextLabelTime = Time.unscaledTime + 0.1f;
         }
         gizmo.gameObject.SetActive(_showGizmo);
-        gizmoLabel.text = _showGizmo ? "Ручки: вкл." : "Ручки: выкл.";
+        LocalizedGameText.Set(gizmoLabel, _showGizmo ? "Ручки: вкл." : "Ручки: выкл.");
         if (!_showGizmo) return;
         gizmo.SetPositionAndRotation(t.position, t.rotation);
         for (int i = 0; i < handles.Length; i++)

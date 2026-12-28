@@ -103,7 +103,7 @@ public class PartPanelUI : MonoBehaviour
         _presetRepository.Changed += RefreshPresets;
         _materials = _materialsRepository.GetAll().ToList();
         _materialDropdown.ClearOptions();
-        _materialDropdown.AddOptions(_materials.Select(x => x.DisplayName).ToList());
+        LocalizedGameDropdown.SetOptions(_materialDropdown, _materials.Select(x => x.DisplayName).ToList());
         if (colorButtonImage == null) colorButtonImage = colorButton.GetComponent<Image>();
 
         _presetDropdown.onValueChanged.AddListener(OnPresetSelected);
@@ -247,7 +247,7 @@ public class PartPanelUI : MonoBehaviour
         var options = _presets.Select(x => x.Name).ToList();
         options.Insert(0, "Пресеты");
         _presetDropdown.ClearOptions();
-        _presetDropdown.AddOptions(options);
+        LocalizedGameDropdown.SetOptions(_presetDropdown, options, true);
         _presetDropdown.SetValueWithoutNotify(0);
     }
 
@@ -273,12 +273,12 @@ public class PartPanelUI : MonoBehaviour
         savePresetBtn.interactable = editable;
         if (!editable) _colorPicker.gameObject.SetActive(false);
         weight.text = vm.Weight.ToString();
-        name.text = vm.Name;
+        LocalizedGameText.Set(name, vm.Name);
         if (_description != null)
         {
-            _description.text = vm.Description;
-            _characteristics.text = string.IsNullOrWhiteSpace(vm.Characteristics)
-                ? "Характеристики отсутствуют." : vm.Characteristics;
+            LocalizedGameText.Set(_description, vm.Description);
+            LocalizedGameText.Set(_characteristics, string.IsNullOrWhiteSpace(vm.Characteristics)
+                ? "Характеристики отсутствуют." : vm.Characteristics);
             if (changedPart)
             {
                 _wireIndex = 0;
@@ -286,7 +286,7 @@ public class PartPanelUI : MonoBehaviour
             }
             RefreshWiring();
         }
-        material.text = vm.Material;
+        LocalizedGameText.Set(material, vm.Material);
         colorButtonImage.color = vm.Color;
         if (color != null) color.text = ColorUtility.ToHtmlStringRGB(vm.Color);
         if (changedPart) _presetDropdown.SetValueWithoutNotify(0);
@@ -305,7 +305,7 @@ public class PartPanelUI : MonoBehaviour
         {
             _details.SetActive(false);
             _wiringPage.SetActive(true);
-            _detailsToggleLabel.text = "Внешний вид";
+            LocalizedGameText.Set(_detailsToggleLabel, "Внешний вид");
             if (_appearanceHint != null) _appearanceHint.SetAvailable(true);
             RefreshWiring();
             return;
@@ -322,7 +322,7 @@ public class PartPanelUI : MonoBehaviour
         _details.SetActive(show);
         if (_appearanceHint != null) _appearanceHint.SetAvailable(show);
         if (_wiringPage != null) _wiringPage.SetActive(false);
-        _detailsToggleLabel.text = show ? (SupportsWiring() ? "Подключения" : "Внешний вид") : "О детали";
+        LocalizedGameText.Set(_detailsToggleLabel, show ? (SupportsWiring() ? "Подключения" : "Внешний вид") : "О детали");
         if (show) _colorPicker.gameObject.SetActive(false);
     }
 
@@ -349,7 +349,7 @@ public class PartPanelUI : MonoBehaviour
         button.name = title;
         var rect = (RectTransform)button.transform;
         rect.anchoredPosition = new Vector2(10.2f, vertical);
-        button.GetComponentInChildren<TMP_Text>(true).text = title;
+        LocalizedGameText.Set(button.GetComponentInChildren<TMP_Text>(true), title);
         if (button.TryGetComponent<MenuTooltip>(out var tooltip)) tooltip.Configure(title);
         button.onClick = new Button.ButtonClickedEvent();
         button.onClick.AddListener(action);
@@ -370,13 +370,13 @@ public class PartPanelUI : MonoBehaviour
         _wireIndex = Mathf.Clamp(_wireIndex, 0, Mathf.Max(0, _connectedParts.Count - 1));
         _nextWire.gameObject.SetActive(_connectedParts.Count > 1);
         _disconnectWire.gameObject.SetActive(_connectedParts.Count > 0);
-        _wiringText.text = "Нет подключений";
+        LocalizedGameText.Set(_wiringText, "Нет подключений");
         if (_connectedParts.Count == 0) return;
 
         if (_assembly.TryGetPartDomainState(_connectedParts[_wireIndex], out var part))
         {
             var title = PartInfoText.Title(_partConfigs.Get(part.PartId));
-            _wiringText.text = $"Подключено к\n{title}\n{_wireIndex + 1} из {_connectedParts.Count}";
+            LocalizedGameText.Set(_wiringText, $"Подключено к\n{title}\n{_wireIndex + 1} из {_connectedParts.Count}");
         }
     }
 

@@ -9,6 +9,7 @@ public sealed class GraphicsSettingsPageView : MonoBehaviour
     [SerializeField] private GameObject developerPage;
     [SerializeField] private GameObject validationPage;
     [SerializeField] private GameObject comfortPage;
+    [SerializeField] private GameObject languagePage;
     [SerializeField] private GameObject[] settingsControls;
     [SerializeField] private float controllerChoiceY = -213f;
 
@@ -43,7 +44,7 @@ public sealed class GraphicsSettingsPageView : MonoBehaviour
         var rect = (RectTransform)wiringToggle.transform;
         rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, .5f);
         rect.anchoredPosition = new Vector2(0, -48);
-        wiringToggle.GetComponentInChildren<TMP_Text>(true).text = "Система проводки";
+        LocalizedGameText.Set(wiringToggle.GetComponentInChildren<TMP_Text>(true), "Система проводки");
         wiringToggle.onValueChanged = new Toggle.ToggleEvent();
         wiringToggle.onValueChanged.AddListener(DroneValidationSettings.SetWiringValidation);
     }
@@ -72,9 +73,11 @@ public sealed class GraphicsSettingsPageView : MonoBehaviour
 
     private void RefreshControllerChoice()
     {
-        if (controllerLabel) controllerLabel.text = $"Контроллеры: {SparrowControllerModels.Title}";
+        if (controllerLabel) LocalizedGameText.Set(controllerLabel, $"Контроллеры: {SparrowControllerModels.Title}");
     }
     public void OpenValidation() => Show(validationPage);
+    public void OpenLanguage() => Show(languagePage);
+    public void CloseLanguage() => Show(null);
     public void OpenComfort() => Show(comfortPage);
     public void CloseComfort() => Show(null);
     public void CloseValidation() => Show(null);
@@ -88,6 +91,7 @@ public sealed class GraphicsSettingsPageView : MonoBehaviour
         graphicsPage.SetActive(page == graphicsPage);
         if (validationPage != null) validationPage.SetActive(page == validationPage);
         if (comfortPage != null) comfortPage.SetActive(page == comfortPage);
+        if (languagePage != null) languagePage.SetActive(page == languagePage);
         if (developerPage != null) developerPage.SetActive(page == developerPage);
         foreach (var control in settingsControls)
             if (control != null) control.SetActive(page == null);

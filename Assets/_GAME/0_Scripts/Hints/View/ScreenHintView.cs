@@ -10,7 +10,7 @@ public class ScreenHintView : MonoBehaviour
     {
         gameObject.SetActive(true);
 
-        _text.text = hint.Text;
+        LocalizedGameText.Set(_text, hint.Text);
     }
 
     public void Hide()

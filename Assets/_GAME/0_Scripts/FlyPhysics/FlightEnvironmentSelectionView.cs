@@ -79,22 +79,22 @@ public sealed class FlightEnvironmentSelectionView : MonoBehaviour
         var entry = count == 0 ? null : _available[_index];
         var mission = entry != null && !entry.freeFlight ? entry.mission : null;
         var environment = entry == null ? null : _catalog.Find(entry.environmentId);
-        title.text = entry == null ? "Нет доступной миссии" : entry.Title + "  " + (_index + 1) + "/" + count;
-        description.text = entry == null ? string.Empty :
+        LocalizedGameText.Set(title, entry == null ? "Нет доступной миссии" : entry.Title + "  " + (_index + 1) + "/" + count);
+        LocalizedGameText.Set(description, entry == null ? string.Empty :
             $"Локация: {environment?.title ?? "не назначена"}\n" +
-            (entry.freeFlight ? "Свободный полёт без заданий, маршрута и таймера миссии." : mission.Briefing);
+            (entry.freeFlight ? "Свободный полёт без заданий, маршрута и таймера миссии." : mission.Briefing));
         var requirements = mission?.Requirements?.Describe();
         if (!string.IsNullOrEmpty(requirements))
-            description.text += $"\nТребования к дрону: {requirements}";
+            LocalizedGameText.Append(description, $"\nТребования к дрону: {requirements}");
         else if (entry != null)
-            description.text += "\nТребования к дрону: базовая комплектность";
+            LocalizedGameText.Append(description, "\nТребования к дрону: базовая комплектность");
         if (inFlightMenu && entry != null)
-            description.text += "\nЗапуск загрузит локацию миссии с текущим дроном.";
+            LocalizedGameText.Append(description, "\nЗапуск загрузит локацию миссии с текущим дроном.");
         confirm.interactable = entry != null && environment != null;
         var confirmLabel = confirm.GetComponentInChildren<TMP_Text>(true);
         if (confirmLabel != null)
-            confirmLabel.text = entry != null && entry.freeFlight ? "Начать полёт" :
-                inFlightMenu ? "Начать миссию" : "Начать полёт";
+            LocalizedGameText.Set(confirmLabel, entry != null && entry.freeFlight ? "Начать полёт" :
+                inFlightMenu ? "Начать миссию" : "Начать полёт");
         previous.interactable = next.interactable = count > 1;
     }
 

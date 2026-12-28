@@ -63,8 +63,8 @@ public sealed class AssemblyEnvironmentSelectionView : MonoBehaviour
         int count = _catalog.Environments.Count;
         _index = count == 0 ? 0 : (_index + count) % count;
         var entry = count == 0 ? null : _catalog.Environments[_index];
-        title.text = entry == null ? "Нет локаций сборки" : entry.title;
-        description.text = entry == null ? "Настройте каталог локаций сборки" : entry.description;
+        LocalizedGameText.Set(title, entry == null ? "Нет локаций сборки" : entry.title);
+        LocalizedGameText.Set(description, entry == null ? "Настройте каталог локаций сборки" : entry.description);
         confirm.interactable = !_loading && entry != null;
         previous.interactable = next.interactable = !_loading && count > 1;
         cancel.interactable = !_loading;
@@ -79,7 +79,7 @@ public sealed class AssemblyEnvironmentSelectionView : MonoBehaviour
     {
         _loading = status.IsLoading;
         Render();
-        if (!string.IsNullOrEmpty(status.Error)) description.text = status.Error;
+        if (!string.IsNullOrEmpty(status.Error)) LocalizedGameText.Set(description, status.Error);
     }
     private void Close()
     {
