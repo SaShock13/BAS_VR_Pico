@@ -9,6 +9,9 @@ public sealed class ArcadeFlightController : MonoBehaviour
     private DronePhysicsData _physics;
     private float[] _motorThrottles;
     private bool _motorsWereRunning;
+    private FlightWinch _winch;
+    private bool _holdingPayloadHeight;
+    private float _payloadHeight;
     internal float LastThrust { get; private set; }
 
     public void Initialize(Rigidbody body, DroneDebugInput input, ArcadeFlightSettings flightSettings, DronePhysicsData physics)
@@ -23,6 +26,7 @@ public sealed class ArcadeFlightController : MonoBehaviour
         _body = body;
         _input = input;
         _physics = physics;
+        _winch = body.GetComponent<FlightWinch>();
         _motorThrottles = new float[physics.Motors.Count];
         body.isKinematic = false;
         body.useGravity = true;
@@ -42,6 +46,7 @@ public sealed class ArcadeFlightController : MonoBehaviour
         if (_body.linearDamping != drag) _body.linearDamping = drag;
         if (!_input.isActiveAndEnabled || !_input.MotorsRunning)
         {
+            _holdingPayloadHeight = false;
             if (_motorsWereRunning)
             {
                 LastThrust = 0f;
@@ -59,13 +64,30 @@ public sealed class ArcadeFlightController : MonoBehaviour
         var attitude = _body.rotation * Quaternion.Euler(
             rates.x * dt, -input.Yaw * settings.YawSpeed * dt, rates.y * dt);
         _body.MoveRotation(attitude);
-        float hoverThrust = Physics.gravity.magnitude;
+        float gravity = Physics.gravity.magnitude;
+        float payloadMass = _winch != null ? _winch.SuspendedMass : 0f;
+        float massRatio = 1f + payloadMass / Mathf.Max(.001f, _body.mass);
+        float hoverThrust = gravity * massRatio;
         float climbAcceleration = settings.VerticalAcceleration;
         float stick = _input.Vertical;
-        float thrust = hoverThrust + stick * (stick < 0f ? hoverThrust : climbAcceleration);
+        float thrust = hoverThrust + stick * (stick < 0f ? hoverThrust : climbAcceleration * massRatio);
+        float verticalLift = Vector3.Dot(attitude * Vector3.up, Vector3.up);
+        bool uprightAssistance = payloadMass > 0f && verticalLift > .5f;
+        if (uprightAssistance && Mathf.Abs(stick) < .05f)
+        {
+            if (!_holdingPayloadHeight) _payloadHeight = _body.position.y;
+            _holdingPayloadHeight = true;
+            // Arrest deployment/pickup transients and return to the neutral-stick height.
+            float correction = Mathf.Clamp((_payloadHeight - _body.position.y) * 4f - _body.linearVelocity.y * 3f,
+                -gravity * .5f, climbAcceleration);
+            thrust = Mathf.Max(0f, thrust + correction * massRatio);
+        }
+        else _holdingPayloadHeight = false;
+        // A tilted rotor axis must still provide the required vertical force.
+        if (uprightAssistance) thrust /= verticalLift;
         LastThrust = thrust;
         _body.AddForce(attitude * Vector3.up * thrust, ForceMode.Acceleration);
-        UpdateBattery(thrust, hoverThrust, hoverThrust + climbAcceleration, dt);
+        UpdateBattery(thrust, gravity, gravity + climbAcceleration, dt);
     }
 
     private void UpdateBattery(float thrust, float hoverThrust, float maxThrust, float deltaTime)

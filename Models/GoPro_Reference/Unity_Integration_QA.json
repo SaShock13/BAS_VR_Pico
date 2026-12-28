@@ -1,0 +1,315 @@
+{
+  "unity": "6000.3.7f1",
+  "unity_import": "PASS",
+  "prefabs": "PASS",
+  "menu_electronics": "PASS",
+  "shared_material": "PASS",
+  "scene_registration": "PASS",
+  "body_count": 15,
+  "total_triangles": 7000,
+  "play_mode": "NOT_TESTED",
+  "pico_device": "NOT_TESTED",
+  "body_shape_changes": "Ordinary static sockets as requested; not projected again after mesh deformation",
+  "scenes": [
+    {
+      "path": "Assets/Scenes/ConstructorScene/AssemblyCoreScene.unity",
+      "installer": "SceneContext",
+      "registered": true
+    },
+    {
+      "path": "Assets/Scenes/FlightScenes/FlightCoreScene.unity",
+      "installer": "SceneContext",
+      "registered": true
+    },
+    {
+      "path": "Assets/Scenes/HangarScene.unity",
+      "installer": "SceneContext",
+      "registered": true
+    },
+    {
+      "path": "Assets/Scenes/PAintScene.unity",
+      "installer": "SceneContext",
+      "registered": true
+    },
+    {
+      "path": "Assets/Scenes/TerrainTest.unity",
+      "installer": "SceneContext",
+      "registered": true
+    },
+    {
+      "path": "Assets/Scenes/TestHandTracking.unity",
+      "installer": "SceneContext",
+      "registered": true
+    }
+  ],
+  "bodies": [
+    {
+      "name": "Body0_1Config",
+      "prefab": "Assets/_GAME/Prefabs/NewParts/Bodies/Body0_1.prefab",
+      "position_m": [
+        0.000643161358,
+        0.0376667157,
+        0.0698236749
+      ],
+      "normal": [
+        0.0490866229,
+        0.804435968,
+        0.5920078
+      ],
+      "socket": "mount/CameraMount/0",
+      "acceptedType": "CameraMount"
+    },
+    {
+      "name": "Body0_2Config",
+      "prefab": "Assets/_GAME/Prefabs/NewParts/Bodies/OLD/Body0_2.prefab",
+      "position_m": [
+        7.829026E-05,
+        0.0133430585,
+        0.0215463713
+      ],
+      "normal": [
+        0.000109544162,
+        0.9636962,
+        -0.267001152
+      ],
+      "socket": "mount/CameraMount/0",
+      "acceptedType": "CameraMount"
+    },
+    {
+      "name": "Body0_3Config",
+      "prefab": "Assets/_GAME/Prefabs/NewParts/Bodies/OLD/Body0_3.prefab",
+      "position_m": [
+        0.000220640635,
+        0.0153694311,
+        0.0300122947
+      ],
+      "normal": [
+        -0.119064607,
+        0.986529469,
+        0.1121752
+      ],
+      "socket": "mount/CameraMount/0",
+      "acceptedType": "CameraMount"
+    },
+    {
+      "name": "Body1FramedConfig",
+      "prefab": "Assets/_GAME/Prefabs/NewParts/Bodies/OLD/Body1Framed.prefab",
+      "position_m": [
+        1.40145421E-05,
+        0.0450961366,
+        0.0193453338
+      ],
+      "normal": [
+        0.0,
+        0.991540849,
+        0.129794985
+      ],
+      "socket": "mount/CameraMount/0",
+      "acceptedType": "CameraMount"
+    },
+    {
+      "name": "Body3FramedConfig",
+      "prefab": "Assets/_GAME/Prefabs/NewParts/Bodies/OLD/Body3Framed.prefab",
+      "position_m": [
+        -4.64990735E-05,
+        0.0133443894,
+        0.06289859
+      ],
+      "normal": [
+        0.0,
+        1.0,
+        -3.10016077E-07
+      ],
+      "socket": "mount/CameraMount/0",
+      "acceptedType": "CameraMount"
+    },
+    {
+      "name": "Body5Config",
+      "prefab": "Assets/_GAME/Prefabs/NewParts/Bodies/Body5.prefab",
+      "position_m": [
+        -7.379112E-06,
+        0.0220099967,
+        0.0259762816
+      ],
+      "normal": [
+        -0.0143203028,
+        0.994722545,
+        0.1015973
+      ],
+      "socket": "mount/CameraMount/0",
+      "acceptedType": "CameraMount"
+    },
+    {
+      "name": "D10BodyConfig",
+      "prefab": "Assets/_GAME/Prefabs/NewParts/Bodies/OLD/D10Body.prefab",
+      "position_m": [
+        -6.418796E-11,
+        0.0170703344,
+        0.0236181654
+      ],
+      "normal": [
+        -3.20939819E-07,
+        0.9792193,
+        0.202804133
+      ],
+      "socket": "mount/CameraMount/0",
+      "acceptedType": "CameraMount"
+    },
+    {
+      "name": "D6BodyConfig",
+      "prefab": "Assets/_GAME/Prefabs/NewParts/Bodies/D6Body.prefab",
+      "position_m": [
+        -2.01345571E-07,
+        0.0527508929,
+        0.0600260571
+      ],
+      "normal": [
+        -8.994666E-07,
+        0.995961,
+        0.08978689
+      ],
+      "socket": "mount/CameraMount/0",
+      "acceptedType": "CameraMount"
+    },
+    {
+      "name": "D7BodyConfig",
+      "prefab": "Assets/_GAME/Prefabs/NewParts/Bodies/D7Body.prefab",
+      "position_m": [
+        -1.0123741E-05,
+        0.07965563,
+        0.06950956
+      ],
+      "normal": [
+        -0.05061871,
+        0.972212255,
+        0.22856307
+      ],
+      "socket": "mount/CameraMount/0",
+      "acceptedType": "CameraMount"
+    },
+    {
+      "name": "D8BodyConfig",
+      "prefab": "Assets/_GAME/Prefabs/NewParts/Bodies/OLD/D8Body.prefab",
+      "position_m": [
+        0.0,
+        0.0218249336,
+        0.0247337762
+      ],
+      "normal": [
+        0.0,
+        1.0,
+        -2.07112549E-07
+      ],
+      "socket": "mount/CameraMount/0",
+      "acceptedType": "CameraMount"
+    },
+    {
+      "name": "D9BodyConfig",
+      "prefab": "Assets/_GAME/Prefabs/NewParts/Bodies/D9Body.prefab",
+      "position_m": [
+        0.0016986765,
+        0.079587914,
+        0.0689852238
+      ],
+      "normal": [
+        0.153500676,
+        0.821616054,
+        0.5489851
+      ],
+      "socket": "mount/CameraMount/0",
+      "acceptedType": "CameraMount"
+    },
+    {
+      "name": "DRONE1_BodyConfig",
+      "prefab": "Assets/_GAME/Prefabs/NewParts/Bodies/OLD/DRONE1_Body.prefab",
+      "position_m": [
+        -1.44400983E-05,
+        0.00515036564,
+        0.05106077
+      ],
+      "normal": [
+        -0.0006376645,
+        0.999288857,
+        0.0377008766
+      ],
+      "socket": "mount/CameraMount/0",
+      "acceptedType": "CameraMount"
+    },
+    {
+      "name": "Drone1BodyConfig",
+      "prefab": "Assets/_GAME/Prefabs/NewParts/Bodies/Drone1Body.prefab",
+      "position_m": [
+        3.09187344E-05,
+        0.103178278,
+        0.07240491
+      ],
+      "normal": [
+        1.27434241E-05,
+        0.948865,
+        0.315682173
+      ],
+      "socket": "mount/CameraMount/0",
+      "acceptedType": "CameraMount"
+    },
+    {
+      "name": "Drone2BodyConfig",
+      "prefab": "Assets/_GAME/Prefabs/NewParts/Bodies/Drone2Body.prefab",
+      "position_m": [
+        1.16108376E-05,
+        0.119814478,
+        0.0708304
+      ],
+      "normal": [
+        -0.0009544091,
+        0.855173767,
+        0.518340647
+      ],
+      "socket": "mount/CameraMount/0",
+      "acceptedType": "CameraMount"
+    },
+    {
+      "name": "Drone3BodyConfig",
+      "prefab": "Assets/_GAME/Prefabs/NewParts/Bodies/Drone3Body.prefab",
+      "position_m": [
+        -0.0326089337,
+        0.0324632749,
+        0.06943738
+      ],
+      "normal": [
+        -0.280059963,
+        0.766956568,
+        0.577359557
+      ],
+      "socket": "mount/CameraMount/0",
+      "acceptedType": "CameraMount"
+    }
+  ],
+  "models": [
+    {
+      "name": "Экшн-камера GoPro",
+      "type": "Camera",
+      "prefab": "Assets/_GAME/Prefabs/NewParts/GoPro/GoPro_Camera.prefab",
+      "fbx": "Assets/_GAME/3D_Models/GoPro/GoPro_Camera.fbx",
+      "size_m": [
+        0.07397203,
+        0.0492000021,
+        0.04812441
+      ],
+      "triangles": 4500,
+      "unit_scale": true
+    },
+    {
+      "name": "Крепление GoPro",
+      "type": "CameraMount",
+      "prefab": "Assets/_GAME/Prefabs/NewParts/GoPro/GoPro_Mount.prefab",
+      "fbx": "Assets/_GAME/3D_Models/GoPro/GoPro_Mount.fbx",
+      "size_m": [
+        0.07719997,
+        0.0494183935,
+        0.0329266638
+      ],
+      "triangles": 2500,
+      "unit_scale": true
+    }
+  ]
+}

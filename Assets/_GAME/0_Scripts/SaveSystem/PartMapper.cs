@@ -24,6 +24,7 @@ public static class PartMapper
             HasArmCoverOffset = ArmCoverScaleService.IsCover(state.Type),
             ArmCoverOffset = state.ArmCoverOffset,
             PropellerCoverYaw = state.PropellerCoverYaw,
+            CameraMountAngles = state.CameraMountAngles,
             HasBodyCustomization = state.HasBodyCustomization,
             BodyCustomization = state.BodyCustomization
         };
@@ -50,6 +51,7 @@ public static class PartMapper
 
         var state = new PartDomainState(data.InstanceId, data.PartId, data.Type, data.VisualProperties);
         state.SetPropellerCoverYaw(data.PropellerCoverYaw);
+        state.SetCameraMountAngles(data.CameraMountAngles);
         if (data.HasBodyCustomization) state.SetBodyCustomization(data.BodyCustomization);
         // Older saves stored the fitted offset only in an installed part's local transform.
         state.SetArmCoverOffset(data.HasArmCoverOffset ? data.ArmCoverOffset :
@@ -88,6 +90,11 @@ public static class PartMapper
         if (view == null) throw new ArgumentNullException(nameof(view));
 
         ApplyPose(data, view, viewRegistry);
+        if (view.TryGetComponent<CameraMountGeometry>(out var cameraMount))
+        {
+            cameraMount.ApplyAngles(data.CameraMountAngles);
+            view.RefreshGeometryBounds();
+        }
         if (data.HasBodyCustomization && view.TryGetComponent<CustomizableBody>(out var body) && data.BodyCustomization.IsFinite)
         {
             body.ApplyShape(data.BodyCustomization.Clamped());
@@ -131,6 +138,10 @@ public static class PartMapper
 
     public static void ApplySavedScale(TransformSaveData data, Transform target)
     {
-        if (data != null && data.HasLocalScale) target.localScale = data.LocalScale;
+        if (data != null && data.HasLocalScale)
+        {
+            target.localScale = data.LocalScale;
+            if (target.TryGetComponent<DronePartView>(out var view)) view.RefreshScaleIndependentMounts();
+        }
     }
 }

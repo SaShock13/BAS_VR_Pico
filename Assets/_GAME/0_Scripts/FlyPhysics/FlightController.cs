@@ -5,6 +5,8 @@ public class FlightController : MonoBehaviour
 {
     [SerializeField] private Rigidbody _rb;
     private DroneMixer _mixer;
+    private FlightWinch _winch;
+    private float _maximumThrust;
 
     [SerializeField]
     private DronePhysicsSimulation _simulation;
@@ -54,6 +56,9 @@ public class FlightController : MonoBehaviour
         _input = input;
         _simulation = simulation;
         _rb = rb;
+        _winch = rb.GetComponent<FlightWinch>();
+        _maximumThrust = 0f;
+        foreach (var motor in simulation.Motors) _maximumThrust += motor.Data.MaxThrust;
     }
 
 
@@ -69,6 +74,13 @@ public class FlightController : MonoBehaviour
         }
 
         FlightInput input = _input.CurrentInput;
+        float payloadMass = _winch != null ? _winch.SuspendedMass : 0f;
+        float verticalLift = Vector3.Dot(_rb.transform.up, Vector3.up);
+        if (payloadMass > 0f && verticalLift > .5f && input.Throttle > 0f && _maximumThrust > 0f)
+        {
+            input.Throttle = Mathf.Clamp01(input.Throttle + payloadMass * Physics.gravity.magnitude /
+                (_maximumThrust * verticalLift));
+        }
 
         Vector3 localAngularVelocity =
             _rb.transform.InverseTransformDirection(_rb.angularVelocity);

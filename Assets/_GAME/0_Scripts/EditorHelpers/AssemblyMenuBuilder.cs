@@ -73,11 +73,18 @@ public static class AssemblyMenuBuilder
                 PartType.Legs or PartType.SingleFoot or PartType.DoubleFoot => 3,
                 PartType.Motor => 4,
                 PartType.Esc or PartType.FlyController or PartType.Battery or PartType.RadioReceiver or PartType.RadioAntenna
-                    or PartType.VideoUnit or PartType.Camera or PartType.VideoAntenna => 5,
-                PartType.ArmCover or PartType.MotorCover or PartType.PropellerCover => 6,
+                    or PartType.VideoUnit or PartType.Camera or PartType.VideoAntenna or PartType.CameraMount => 5,
+                PartType.ArmCover or PartType.MotorCover or PartType.PropellerCover or PartType.Winch or PartType.RigidCargoGrabber => 6,
                 _ => -1
             };
             if (category >= 0) categorized[category].Add(source);
+        }
+        var rigidGrabber = categorized[6].Find(p => p.GetComponent<PartViewConfigLink>().Config.PartType == PartType.RigidCargoGrabber);
+        if (rigidGrabber != null)
+        {
+            categorized[6].Remove(rigidGrabber);
+            int winchIndex = categorized[6].FindIndex(p => p.GetComponent<PartViewConfigLink>().Config.PartType == PartType.Winch);
+            categorized[6].Insert(winchIndex >= 0 ? winchIndex + 1 : categorized[6].Count, rigidGrabber);
         }
         var contents = PrefabUtility.LoadPrefabContents(PrefabPath);
         try

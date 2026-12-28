@@ -25,5 +25,8 @@
     DoubleFoot,
     PropellerCover,
     RadioReceiver,
-    RadioAntenna
+    RadioAntenna,
+    Winch,
+    CameraMount,
+    RigidCargoGrabber
 }

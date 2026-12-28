@@ -15,9 +15,8 @@ public class PickUpCargoStep : MissionStep
 
     public override void Tick()
     {
-        if (_cargo != null && Target != null &&
-            (Context.Player.position - Target.position).sqrMagnitude <= 2.25f)
-            _cargo.PickUp();
+        // A load caught before this objective becomes active also counts as picked up.
+        if (_cargo != null && _cargo.IsAttached) Complete();
     }
 
     public override string Description => "Pick Up Cargo";
@@ -36,6 +35,6 @@ public class PickUpCargoStep : MissionStep
 
     private void OnCargoPickedUp()
     {
-        Complete();
+        if (_cargo == null || _cargo.IsAttached) Complete();
     }
 }

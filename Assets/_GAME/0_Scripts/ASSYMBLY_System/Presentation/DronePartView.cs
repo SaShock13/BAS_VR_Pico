@@ -109,6 +109,7 @@ public class DronePartView : MonoBehaviour,IHighlightable, IXRHoverFilter, IXRSe
     internal void RemoveHoveredSocket(SocketView socket) => _hoveredSockets.Remove(socket);
 
     private Dictionary<string, SocketView> _sockets;
+    private SocketView[] _scaleIndependentSockets = Array.Empty<SocketView>();
     private Dictionary<PartType, SocketView> _socketsByType;
     private IEventBus _eventBus;
     private Clean_AssemblySystem _assembly;
@@ -507,6 +508,7 @@ public class DronePartView : MonoBehaviour,IHighlightable, IXRHoverFilter, IXRSe
             socket.Init(_eventBus,_assembly);
         }
 
+        _scaleIndependentSockets = Array.FindAll(sockets, socket => socket.HasScaleIsolation);
         _socketsByType = new Dictionary<PartType, SocketView>();
 
 
@@ -571,6 +573,11 @@ public class DronePartView : MonoBehaviour,IHighlightable, IXRHoverFilter, IXRSe
         HasMountingBounds = false;
         RefreshGeometryBounds();
         if (TryGetComponent<CustomizableBody>(out var body)) body.SetOwner(this);
+    }
+
+    public void RefreshScaleIndependentMounts()
+    {
+        foreach (var socket in _scaleIndependentSockets) socket.RefreshOwnerScale();
     }
 
     public void RefreshGeometryBounds()

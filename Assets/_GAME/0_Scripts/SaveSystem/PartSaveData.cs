@@ -25,6 +25,7 @@ public class PartSaveData
     public bool HasArmCoverOffset;
     public float ArmCoverOffset;
     public float PropellerCoverYaw;
+    public UnityEngine.Vector2 CameraMountAngles;
     public bool HasBodyCustomization;
     public BodyCustomizationState BodyCustomization;
 

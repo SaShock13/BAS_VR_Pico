@@ -1102,6 +1102,7 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery, IDisposable
         PartDomainState domainState = new PartDomainState(dublicateInstanceId, partId, config.PartType, oldDomain.VisualProperties);
         domainState.SetArmCoverOffset(oldDomain.ArmCoverOffset);
         domainState.SetPropellerCoverYaw(oldDomain.PropellerCoverYaw);
+        domainState.SetCameraMountAngles(oldDomain.CameraMountAngles);
         if (oldDomain.HasBodyCustomization) domainState.SetBodyCustomization(oldDomain.BodyCustomization);
 
 
@@ -1130,6 +1131,11 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery, IDisposable
 
 
         view.Init(dublicateInstanceId, _eventBus, config.HasConstantMaterial);
+        if (go.TryGetComponent<CameraMountGeometry>(out var cameraMount))
+        {
+            cameraMount.ApplyAngles(domainState.CameraMountAngles);
+            view.RefreshGeometryBounds();
+        }
         if (domainState.HasBodyCustomization && go.TryGetComponent<CustomizableBody>(out var customBody))
         {
             customBody.ApplyShape(domainState.BodyCustomization);
@@ -1398,8 +1404,9 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery, IDisposable
             bool shape = fresh || old.HasBodyCustomization != next.HasBodyCustomization ||
                 !old.BodyCustomization.Equals(next.BodyCustomization);
             bool visual = fresh || !old.VisualProperties.Equals(next.VisualProperties);
+            bool articulation = fresh || old.CameraMountAngles != next.CameraMountAngles;
             bool metadata = fresh || old.ArmCoverOffset != next.ArmCoverOffset ||
-                old.PropellerCoverYaw != next.PropellerCoverYaw;
+                old.PropellerCoverYaw != next.PropellerCoverYaw || articulation;
             if (fresh || moved.Contains(next.InstanceId) || shape || visual || metadata)
             {
                 var domain = PartMapper.ToDomain(next);
@@ -1408,6 +1415,11 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery, IDisposable
                 _parts[next.InstanceId] = domain;
             }
             if (pose) PartMapper.ApplyPose(next, view, _viewRegistry);
+            if (articulation && view.TryGetComponent<CameraMountGeometry>(out var cameraMount))
+            {
+                cameraMount.ApplyAngles(next.CameraMountAngles);
+                view.RefreshGeometryBounds();
+            }
             if (shape && view.TryGetComponent<CustomizableBody>(out var body))
             {
                 body.ApplyShape(next.HasBodyCustomization ? next.BodyCustomization.Clamped() : BodyCustomizationState.Default);
@@ -1421,7 +1433,7 @@ public class Clean_AssemblySystem : IInitializable, IAssemblyQuery, IDisposable
             standoffs |= pose && (next.Type == PartType.TopPlate || next.Type == DroneAssemblyRules.RootPartType) &&
                 (next.LifecycleState == PartLifecycleState.Installed || fresh ||
                  (old.Transform != null && next.Transform != null && !old.Transform.LocalScale.Equals(next.Transform.LocalScale)));
-            geometry |= pose || shape;
+            geometry |= pose || shape || articulation;
         }
         if (standoffs)
             foreach (var next in target.Parts)

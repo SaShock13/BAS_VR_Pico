@@ -35,6 +35,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
     private DronePhysicsStatsBuilder _physicsBuilder;
     private INotificationService _notifications;
     private IEventBus _events;
+    [Inject] private FlightWinchService _winchService;
     [Inject(Optional = true)] private SFXLibrary _sfxLibrary;
     private bool _restoringUiInput;
     private bool _applicationPaused;
@@ -118,6 +119,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
         if (missionController != null) missionController.TimedFlightEnded -= OnTimedFlightEnded;
         _motorEffects?.Stop();
         _input.ViewChangeRequested -= ChangeView;
+        _input.WinchActionRequested -= RequestWinchAction;
         RestorePlayerView();
         _hud?.SetVisible(false);
     }
@@ -126,6 +128,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
     {
         if (missionController != null) missionController.TimedFlightEnded += OnTimedFlightEnded;
         _input.ViewChangeRequested += ChangeView;
+        _input.WinchActionRequested += RequestWinchAction;
         UpdatePilotVisibility();
         _hud?.SetVisible(_view != FlightView.Player || _feedCamera != null);
     }
@@ -211,6 +214,12 @@ public class FlightSceneBootsttrap : MonoBehaviour
     {
         if (_menuPaused || _flightCrashed) return;
         AdvanceView();
+    }
+
+    private void RequestWinchAction()
+    {
+        if (!_menuPaused && !_tutorialPanelInteractive && !_flightCrashed && !_applicationPaused)
+            _events?.Publish(new WinchActionRequest { Timestamp = DateTime.UtcNow });
     }
 
     private void AdvanceView()
@@ -636,6 +645,16 @@ public class FlightSceneBootsttrap : MonoBehaviour
         }
         float spawnHeight = PlaceDroneOnGround(root, body, groundPose.position.y);
         SetupFlightViews(root.transform);
+        foreach (var view in views)
+        {
+            var type = _assemblySystem.GetPartDomainState(view.InstanceId)?.Type;
+            if ((type != PartType.Winch && type != PartType.RigidCargoGrabber) ||
+                !view.TryGetComponent<WinchMount>(out var mount) || body == null) continue;
+            var winch = root.gameObject.AddComponent<FlightWinch>();
+            winch.Initialize(body, mount, environment.cargo);
+            _winchService.Bind(winch);
+            break;
+        }
         var propellers = new List<DronePartView>();
         foreach (var view in views)
             if (_assemblySystem.GetPartDomainState(view.InstanceId)?.Type == PartType.Propeller)
@@ -749,7 +768,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
     private void CrashDrone(Transform drone, Rigidbody body, DronePhysicsSimulation simulation, string reason)
     {
         if (_flightCrashed || _batteryRundownPower.HasValue) return;
-        EndFlightControl(drone, body, simulation);
+        EndFlightControl(drone, body, simulation, fadeMotorSound: true);
         missionController.FailFlightMission(reason);
         if (crashPanelDelay > 0f && _view != FlightView.ThirdPerson)
             SelectView(FlightView.ThirdPerson);
@@ -817,8 +836,9 @@ public class FlightSceneBootsttrap : MonoBehaviour
         _events.Publish(new FlightEndedEvent("Маршрут пройден", records: records, result: result));
     }
 
-    private void EndFlightControl(Transform drone, Rigidbody body, DronePhysicsSimulation simulation)
+    private void EndFlightControl(Transform drone, Rigidbody body, DronePhysicsSimulation simulation, bool fadeMotorSound = false)
     {
+        if (drone.TryGetComponent<FlightWinch>(out var winch)) winch.enabled = false;
         _flightCrashed = true;
         if (_flightBattery != null) _flightBattery.CurrentDraw = 0f;
         _flightController.enabled = false;
@@ -834,7 +854,8 @@ public class FlightSceneBootsttrap : MonoBehaviour
             body.useGravity = true;
         }
         _input.enabled = false;
-        _motorEffects?.Stop();
+        if (fadeMotorSound) _motorEffects?.FadeOut(1.2f);
+        else _motorEffects?.Stop();
     }
 
     private void PrepareEndPanel()

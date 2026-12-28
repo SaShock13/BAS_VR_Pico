@@ -168,6 +168,9 @@ public class SocketView : MountPoint
 
     private Clean_AssemblySystem _assemblySystem;
     private IDisposable _attachedSubscription;
+    private Transform _scaleIsolation;
+    private Transform _scaleSource;
+    internal bool HasScaleIsolation => _scaleIsolation != null;
     
 
 
@@ -176,10 +179,39 @@ public class SocketView : MountPoint
 
         _eventBus = eventBus;
         _assemblySystem = assemblySystem;
+        // Cancel body scaling before the socket's rotation, so non-uniform body scale
+        // cannot shear the mount, its hinge, or the camera installed on it.
+        if (_scaleIsolation == null && AllowedTypes != null && Array.IndexOf(AllowedTypes, PartType.CameraMount) >= 0)
+        {
+            _scaleSource = transform.parent;
+            if (_scaleSource != null)
+            {
+                var position = transform.localPosition;
+                var rotation = transform.localRotation;
+                var scale = transform.localScale;
+                _scaleIsolation = new GameObject("CameraMountScaleIsolation").transform;
+                _scaleIsolation.gameObject.layer = gameObject.layer;
+                _scaleIsolation.SetParent(_scaleSource, false);
+                _scaleIsolation.localPosition = position;
+                transform.SetParent(_scaleIsolation, false);
+                transform.localPosition = Vector3.zero;
+                transform.localRotation = rotation;
+                transform.localScale = scale;
+                RefreshOwnerScale();
+            }
+        }
         _attachedSubscription?.Dispose();
         _attachedSubscription = _eventBus.Subscribe<PartSocketAttachedEvent>(OnPartAttached);
     }
 
+
+    internal void RefreshOwnerScale()
+    {
+        if (_scaleIsolation == null || _scaleSource == null) return;
+        var scale = _scaleSource.localScale;
+        if (Mathf.Abs(scale.x) < 1e-6f || Mathf.Abs(scale.y) < 1e-6f || Mathf.Abs(scale.z) < 1e-6f) return;
+        _scaleIsolation.localScale = new Vector3(1f / scale.x, 1f / scale.y, 1f / scale.z);
+    }
 
     private void Awake()
     {

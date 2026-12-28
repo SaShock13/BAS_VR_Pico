@@ -1,0 +1,40 @@
+{
+  "unity": "6000.3.7f1",
+  "editor_integration_tests": "PASS",
+  "base_stays_fixed": "PASS",
+  "camera_follows_upper_socket": "PASS",
+  "json_restore": "PASS",
+  "legacy_default": "PASS",
+  "undo_redo": "PASS",
+  "button_and_XR_handle_tests": "PASS",
+  "service_subscription_cleanup": "PASS",
+  "play_mode": "NOT_TESTED",
+  "pico_device": "NOT_TESTED",
+  "perf_review": "OK; no critical findings; not a device measurement",
+  "total_triangles": 7000,
+  "pivot_m": [
+    0.0,
+    0.035,
+    0.0
+  ],
+  "tilt_degrees": [
+    -60.0,
+    60.0
+  ],
+  "yaw": "Full rotation, normalized -180..180",
+  "source_blend": "Models/GoPro_Reference/GoPro_Articulated.blend",
+  "meshes": [
+    {
+      "name": "GoPro_Mount_Lower",
+      "triangles": 1724,
+      "fbx": "Assets/_GAME/3D_Models/GoPro/GoPro_Mount.fbx",
+      "moving": false
+    },
+    {
+      "name": "GoPro_Mount_Upper",
+      "triangles": 776,
+      "fbx": "Assets/_GAME/3D_Models/GoPro/GoPro_Mount.fbx",
+      "moving": true
+    }
+  ]
+}

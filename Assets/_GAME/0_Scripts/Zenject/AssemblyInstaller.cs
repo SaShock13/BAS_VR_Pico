@@ -50,12 +50,14 @@ public class AssemblyInstaller : MonoInstaller
         Container.BindInterfacesAndSelfTo<PartTransformAdjustmentService>().AsSingle();
         Container.BindInterfacesAndSelfTo<ArmCoverScaleService>().AsSingle();
         Container.BindInterfacesAndSelfTo<BodyCustomizationService>().AsSingle();
+        Container.BindInterfacesAndSelfTo<CameraMountAdjustmentService>().AsSingle();
 
         Container.BindInterfacesAndSelfTo<UserActivityService>().AsSingle();
 
         // Selection Install
         Container.BindInterfacesAndSelfTo<InspectorService>().AsSingle();
         Container.BindInterfacesAndSelfTo<DronePhysicsStatsBuilder>().AsSingle();
+        Container.BindInterfacesAndSelfTo<FlightWinchService>().AsSingle();
 
 
 

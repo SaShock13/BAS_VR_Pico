@@ -9,6 +9,8 @@ public sealed class FlightMotorEffects
     private readonly DroneDebugInput _input;
     private readonly AudioSource _sound;
     private float _rundownThrottle;
+    private bool _fadingOut, _fadePaused;
+    private float _fadeDuration, _fadeElapsed, _fadeVolume, _fadePitch, _fadeSpin, _lastSpin;
 
     public FlightMotorEffects(Transform drone, DroneDebugInput input, AudioClip clip,
         IReadOnlyList<DronePartView> propellers)
@@ -72,6 +74,24 @@ public sealed class FlightMotorEffects
     public void Refresh(float? residualPower = null)
     {
         if (_sound == null) return;
+        if (_fadingOut)
+        {
+            if (Time.timeScale <= 0f)
+            {
+                if (_sound.isPlaying) _sound.Pause();
+                _fadePaused = true;
+                return;
+            }
+            if (_fadePaused) { _sound.UnPause(); _fadePaused = false; }
+            _fadeElapsed += Time.deltaTime;
+            float remaining = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_fadeElapsed / _fadeDuration));
+            _sound.volume = _fadeVolume * remaining;
+            float flutter = Mathf.Sin(_fadeElapsed * 24f) * .035f * remaining * (1f - remaining);
+            _sound.pitch = Mathf.Lerp(.35f, _fadePitch, remaining) + flutter;
+            RotateVisuals(_fadeSpin * remaining);
+            if (_fadeElapsed >= _fadeDuration) Stop();
+            return;
+        }
         bool running = Time.timeScale > 0f &&
             (residualPower.HasValue ? residualPower.Value > 0f : _input.isActiveAndEnabled && _input.MotorsRunning);
         if (!running)
@@ -80,6 +100,7 @@ public sealed class FlightMotorEffects
             return;
         }
         if (!_sound.isPlaying && _sound.clip != null) _sound.Play();
+        _sound.volume = .65f;
         float throttle = residualPower.HasValue
             ? _rundownThrottle * residualPower.Value
             : Mathf.Clamp01(_input.CurrentInput.Throttle);
@@ -87,6 +108,12 @@ public sealed class FlightMotorEffects
         float spin = residualPower.HasValue
             ? Mathf.Lerp(720f, 3600f, _rundownThrottle) * residualPower.Value
             : Mathf.Lerp(720f, 3600f, throttle);
+        _lastSpin = spin;
+        RotateVisuals(spin);
+    }
+
+    private void RotateVisuals(float spin)
+    {
         float angle = spin * Time.deltaTime;
         for (int i = 0; i < _visuals.Count; i++)
             if (_visuals[i] != null && _hubs[i] != null)
@@ -95,6 +122,19 @@ public sealed class FlightMotorEffects
 
     public void Stop()
     {
+        _fadingOut = _fadePaused = false;
         if (_sound != null) _sound.Stop();
+    }
+
+    public void FadeOut(float duration)
+    {
+        if (_sound == null || !_sound.isPlaying || duration <= 0f) { Stop(); return; }
+        _fadingOut = true;
+        _fadePaused = false;
+        _fadeElapsed = 0f;
+        _fadeDuration = duration;
+        _fadeVolume = _sound.volume;
+        _fadePitch = _sound.pitch;
+        _fadeSpin = _lastSpin;
     }
 }

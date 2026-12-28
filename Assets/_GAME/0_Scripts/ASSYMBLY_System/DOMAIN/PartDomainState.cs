@@ -24,6 +24,13 @@ public class PartDomainState
     public PartType Type { get; private set; }
     public float ArmCoverOffset { get; private set; }
     public float PropellerCoverYaw { get; private set; }
+    public Vector2 CameraMountAngles { get; private set; }
+
+    public void SetCameraMountAngles(Vector2 angles)
+    {
+        if (Type == PartType.CameraMount && CameraMountRotation.IsFinite(angles))
+            CameraMountAngles = CameraMountRotation.Clamp(angles);
+    }
 
     public void SetPropellerCoverYaw(float degrees)
     {

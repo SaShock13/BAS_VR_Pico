@@ -13,6 +13,9 @@ public class DroneDebugInput : MonoBehaviour
     private InputAction _left, _right;
     private InputAction _viewChange;
     private InputAction _modeSwitch;
+    private InputAction _winchLeft, _winchRight;
+    private bool _winchChordLatched;
+    public event Action WinchActionRequested;
     public FlightControlMode ControlMode { get; private set; }
     public static event Action<FlightControlMode> ControlModeSelected;
     public static void SelectControlMode(FlightControlMode mode) => ControlModeSelected?.Invoke(mode);
@@ -29,6 +32,8 @@ public class DroneDebugInput : MonoBehaviour
         _viewChange = new InputAction("ViewChange", InputActionType.Button);
         _viewChange.AddBinding("<XRController>{LeftHand}/primary2DAxisClick");
         _viewChange.AddBinding("<Keyboard>/pageDown");
+        _winchLeft = new InputAction("WinchLeft", InputActionType.Button, "<XRController>{LeftHand}/grip");
+        _winchRight = new InputAction("WinchRight", InputActionType.Button, "<XRController>{RightHand}/grip");
     }
 
     private void OnEnable()
@@ -45,6 +50,9 @@ public class DroneDebugInput : MonoBehaviour
             _modeSwitch.Enable();
         }
         _left.Enable();
+        _winchLeft.Enable();
+        _winchRight.Enable();
+        _winchChordLatched = false;
         _right.Enable();
         _viewChange.performed += OnViewChange;
         _viewChange.Enable();
@@ -59,6 +67,8 @@ public class DroneDebugInput : MonoBehaviour
         _viewChange.performed -= OnViewChange;
         _viewChange.Disable();
         _left.Disable();
+        _winchLeft.Disable();
+        _winchRight.Disable();
         _right.Disable();
         CurrentInput = default;
         Vertical = 0;
@@ -67,6 +77,8 @@ public class DroneDebugInput : MonoBehaviour
     private void OnDestroy()
     {
         _left.Dispose();
+        _winchLeft.Dispose();
+        _winchRight.Dispose();
         _right.Dispose();
         _viewChange.Dispose();
     }
@@ -91,6 +103,10 @@ public class DroneDebugInput : MonoBehaviour
     private void ApplyControlMode(FlightControlMode mode) => ControlMode = mode;
     private void Update()
     {
+        bool both = _winchLeft.IsPressed() && _winchRight.IsPressed();
+        if (both && !_winchChordLatched && Time.timeScale > 0f) WinchActionRequested?.Invoke();
+        if (both) _winchChordLatched = true;
+        else if (!_winchLeft.IsPressed() && !_winchRight.IsPressed()) _winchChordLatched = false;
         var left = _left.ReadValue<Vector2>();
         var right = _right.ReadValue<Vector2>();
         var keyboard = Keyboard.current;

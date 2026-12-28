@@ -15,8 +15,9 @@ public class DeliverCargoStep : MissionStep
 
     public override void Tick()
     {
-        if (_cargo != null && Target != null &&
-            (Context.Player.position - Target.position).sqrMagnitude <= 2.25f)
+        if (_cargo != null && Target != null && !_cargo.IsAttached && _cargo.WasPickedUp &&
+            (_cargo.transform.position - Target.position).sqrMagnitude <= 2.25f &&
+            _cargo.HasSupport && _cargo.Body != null && _cargo.Body.linearVelocity.sqrMagnitude < 0.25f)
             _cargo.Deliver();
     }
 
@@ -36,6 +37,6 @@ public class DeliverCargoStep : MissionStep
 
     private void OnCargoDelivered()
     {
-        Complete();
+        if (_cargo == null || _cargo.IsDelivered) Complete();
     }
 }

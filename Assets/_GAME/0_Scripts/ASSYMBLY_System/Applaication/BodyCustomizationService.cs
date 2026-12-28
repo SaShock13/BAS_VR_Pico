@@ -59,6 +59,7 @@ public sealed class BodyCustomizationService : IInitializable, IDisposable
         t.localPosition += state.Offset - previous.Offset;
         t.localRotation = t.localRotation * Quaternion.Inverse(Quaternion.Euler(previous.EulerAngles)) * Quaternion.Euler(state.EulerAngles);
         t.localScale = state.Scale;
+        session.View.RefreshScaleIndependentMounts();
         session.Body.ApplyShape(state);
         session.Current = state;
         session.Part.SetBodyCustomization(state);
