@@ -1,0 +1,647 @@
+{
+  "unity": "6000.3.7f1",
+  "models": [
+    {
+      "path": "Assets/_GAME/Art/DroneWinch/Models/RigidGrab.fbx",
+      "rootScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rootRotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "boundsMin": [
+        -0.02,
+        -0.05853383,
+        -0.02
+      ],
+      "boundsMax": [
+        0.0217449628,
+        1.86264515E-09,
+        0.0199999977
+      ],
+      "totalTris": 3724,
+      "allMaterialsShared": true,
+      "meshes": [
+        {
+          "name": "RigidGrab_Jaw_A",
+          "vertices": 186,
+          "tris": 216,
+          "bounds": [
+            0.0115,
+            0.0028,
+            0.0325
+          ]
+        },
+        {
+          "name": "RigidGrab_Jaw_B",
+          "vertices": 186,
+          "tris": 216,
+          "bounds": [
+            0.0115,
+            0.0028,
+            0.0325
+          ]
+        },
+        {
+          "name": "RigidGrab_Jaw_C",
+          "vertices": 186,
+          "tris": 216,
+          "bounds": [
+            0.0115,
+            0.0028,
+            0.0325
+          ]
+        },
+        {
+          "name": "RigidGrab_Base",
+          "vertices": 3316,
+          "tris": 3076,
+          "bounds": [
+            0.04,
+            0.04,
+            0.0296
+          ]
+        }
+      ],
+      "hierarchy": [
+        {
+          "name": "RigidGrab",
+          "parent": null,
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "quaternion": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "name": "RigidGrab_Root",
+          "parent": "RigidGrab",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            89.98022,
+            0.0,
+            0.0
+          ],
+          "quaternion": [
+            0.7071068,
+            0.0,
+            0.0,
+            0.7071067
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Hinge_A",
+          "parent": "RigidGrab_Root",
+          "position": [
+            0.0105,
+            0.0,
+            0.0273
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "quaternion": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "name": "RigidGrab_Jaw_A",
+          "parent": "Hinge_A",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            22.0000038,
+            0.0
+          ],
+          "quaternion": [
+            0.0,
+            0.190809041,
+            0.0,
+            0.9816272
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Hinge_B",
+          "parent": "RigidGrab_Root",
+          "position": [
+            -0.00524999853,
+            0.009093268,
+            0.0273
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            120.000008
+          ],
+          "quaternion": [
+            0.0,
+            0.0,
+            0.866025448,
+            0.49999997
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "name": "RigidGrab_Jaw_B",
+          "parent": "Hinge_B",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            22.0000038,
+            0.0
+          ],
+          "quaternion": [
+            0.0,
+            0.190809041,
+            0.0,
+            0.9816272
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Hinge_C",
+          "parent": "RigidGrab_Root",
+          "position": [
+            -0.00524999853,
+            -0.009093268,
+            0.0273
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            240.0
+          ],
+          "quaternion": [
+            0.0,
+            0.0,
+            0.866025448,
+            -0.49999997
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "name": "RigidGrab_Jaw_C",
+          "parent": "Hinge_C",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            22.00001,
+            0.0
+          ],
+          "quaternion": [
+            0.0,
+            0.190809056,
+            0.0,
+            0.981627166
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "name": "RigidGrab_Base",
+          "parent": "RigidGrab_Root",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "quaternion": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      ]
+    },
+    {
+      "path": "Assets/_GAME/Art/DroneWinch/Models/Winch_Assembly.fbx",
+      "rootScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rootRotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "boundsMin": [
+        -0.035,
+        -0.1370075,
+        -0.0162399989
+      ],
+      "boundsMax": [
+        0.035,
+        0.0017999988,
+        0.0155
+      ],
+      "totalTris": 4168,
+      "allMaterialsShared": true,
+      "meshes": [
+        {
+          "name": "Winch_Body",
+          "vertices": 2602,
+          "tris": 2580,
+          "bounds": [
+            0.07,
+            0.0449249968,
+            0.03174
+          ]
+        },
+        {
+          "name": "Winch_Grab",
+          "vertices": 1600,
+          "tris": 1588,
+          "bounds": [
+            0.024,
+            0.0541574955,
+            0.024
+          ]
+        }
+      ],
+      "hierarchy": [
+        {
+          "name": "Winch_Assembly",
+          "parent": null,
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "quaternion": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Winch_Body",
+          "parent": "Winch_Assembly",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "quaternion": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Winch_Grab",
+          "parent": "Winch_Assembly",
+          "position": [
+            0.0,
+            -0.083,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "quaternion": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      ]
+    },
+    {
+      "path": "Assets/_GAME/Art/DroneWinch/Models/Winch_Body.fbx",
+      "rootScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rootRotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "boundsMin": [
+        -0.035,
+        -0.0431249961,
+        -0.0162399989
+      ],
+      "boundsMax": [
+        0.035,
+        0.0017999988,
+        0.0155
+      ],
+      "totalTris": 2580,
+      "allMaterialsShared": true,
+      "meshes": [
+        {
+          "name": "Winch_Body",
+          "vertices": 2602,
+          "tris": 2580,
+          "bounds": [
+            0.07,
+            0.0449249968,
+            0.03174
+          ]
+        }
+      ],
+      "hierarchy": [
+        {
+          "name": "Winch_Body",
+          "parent": null,
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "quaternion": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Winch_Body",
+          "parent": "Winch_Body",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "quaternion": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      ]
+    },
+    {
+      "path": "Assets/_GAME/Art/DroneWinch/Models/Winch_Grab.fbx",
+      "rootScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rootRotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "boundsMin": [
+        -0.012,
+        -0.0540075,
+        -0.012
+      ],
+      "boundsMax": [
+        0.012,
+        0.000149995089,
+        0.012
+      ],
+      "totalTris": 1588,
+      "allMaterialsShared": true,
+      "meshes": [
+        {
+          "name": "Winch_Grab",
+          "vertices": 1600,
+          "tris": 1588,
+          "bounds": [
+            0.024,
+            0.0541574955,
+            0.024
+          ]
+        }
+      ],
+      "hierarchy": [
+        {
+          "name": "Winch_Grab",
+          "parent": null,
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "quaternion": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Winch_Grab",
+          "parent": "Winch_Grab",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "quaternion": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "path": "Assets/_GAME/Art/DroneWinch/Textures/Winch_BaseColor.png",
+      "width": 2048,
+      "height": 2048,
+      "format": "ASTC_6x6",
+      "sRGB": true,
+      "type": "Default",
+      "mipmaps": true,
+      "androidOverride": false,
+      "androidFormat": "AutomaticCompressed"
+    },
+    {
+      "path": "Assets/_GAME/Art/DroneWinch/Textures/Winch_MetallicSmoothness.png",
+      "width": 2048,
+      "height": 2048,
+      "format": "ASTC_6x6",
+      "sRGB": false,
+      "type": "Default",
+      "mipmaps": true,
+      "androidOverride": false,
+      "androidFormat": "AutomaticCompressed"
+    },
+    {
+      "path": "Assets/_GAME/Art/DroneWinch/Textures/Winch_Normal.png",
+      "width": 2048,
+      "height": 2048,
+      "format": "ASTC_6x6",
+      "sRGB": false,
+      "type": "NormalMap",
+      "mipmaps": true,
+      "androidOverride": false,
+      "androidFormat": "AutomaticCompressed"
+    },
+    {
+      "path": "Assets/_GAME/Art/DroneWinch/Textures/Winch_Occlusion.png",
+      "width": 2048,
+      "height": 2048,
+      "format": "ASTC_6x6",
+      "sRGB": false,
+      "type": "Default",
+      "mipmaps": true,
+      "androidOverride": false,
+      "androidFormat": "AutomaticCompressed"
+    }
+  ]
+}

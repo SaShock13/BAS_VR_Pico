@@ -8,6 +8,9 @@ public sealed class ComfortSettingsPageView : MonoBehaviour
     [SerializeField] private Button movement, turning;
     [SerializeField] private Slider walkSpeed, turnSpeed, snapAngle;
     [SerializeField] private TMP_Text movementLabel, turningLabel, walkLabel, turnLabel, angleLabel;
+    [SerializeField] private Toggle vignette;
+    [SerializeField] private Slider vignetteFadeTime, vignetteStrength;
+    [SerializeField] private TMP_Text vignetteFadeLabel, vignetteStrengthLabel;
     private IEventBus bus;
     private IComfortSettings settings;
 
@@ -23,6 +26,9 @@ public sealed class ComfortSettingsPageView : MonoBehaviour
         walkSpeed.onValueChanged.AddListener(ChangeWalk);
         turnSpeed.onValueChanged.AddListener(ChangeTurn);
         snapAngle.onValueChanged.AddListener(ChangeAngle);
+        if (vignette) vignette.onValueChanged.AddListener(ChangeVignette);
+        if (vignetteFadeTime) vignetteFadeTime.onValueChanged.AddListener(ChangeVignetteFade);
+        if (vignetteStrength) vignetteStrength.onValueChanged.AddListener(ChangeVignetteStrength);
     }
     private void OnEnable() => Refresh();
     private void OnDisable() => PlayerPrefs.Save();
@@ -32,6 +38,9 @@ public sealed class ComfortSettingsPageView : MonoBehaviour
     private void ChangeWalk(float value) => Send(ComfortOption.WalkSpeed, value);
     private void ChangeTurn(float value) => Send(ComfortOption.TurnSpeed, value);
     private void ChangeAngle(float value) => Send(ComfortOption.SnapAngle, value * 15);
+    private void ChangeVignette(bool value) => Send(ComfortOption.Vignette, value ? 1 : 0);
+    private void ChangeVignetteFade(float value) => Send(ComfortOption.VignetteFadeTime, 1 / Mathf.Max(.5f, value));
+    private void ChangeVignetteStrength(float value) => Send(ComfortOption.VignetteStrength, value);
 
     private void Refresh()
     {
@@ -47,6 +56,19 @@ public sealed class ComfortSettingsPageView : MonoBehaviour
         walkLabel.text = $"Скорость ходьбы: {settings.WalkSpeed:0.0} м/с";
         turnLabel.text = $"Скорость поворота: {settings.TurnSpeed:0}°/с";
         angleLabel.text = $"Угол поворота: {settings.SnapAngle:0}°";
+        if (vignette) vignette.SetIsOnWithoutNotify(settings.Vignette);
+        if (vignetteFadeTime)
+        {
+            vignetteFadeTime.SetValueWithoutNotify(1 / settings.VignetteFadeTime);
+            vignetteFadeTime.interactable = settings.Vignette;
+            vignetteFadeLabel.text = $"Скорость появления: {1 / settings.VignetteFadeTime:0.0}×\nВремя: {settings.VignetteFadeTime:0.0} с";
+        }
+        if (vignetteStrength)
+        {
+            vignetteStrength.SetValueWithoutNotify(settings.VignetteStrength);
+            vignetteStrength.interactable = settings.Vignette;
+            vignetteStrengthLabel.text = $"Сила виньетки: {Mathf.Lerp(10, 50, settings.VignetteStrength):0}%";
+        }
     }
     private void OnDestroy()
     {
@@ -54,5 +76,8 @@ public sealed class ComfortSettingsPageView : MonoBehaviour
         movement.onClick.RemoveListener(ChangeMovement); turning.onClick.RemoveListener(ChangeTurning);
         walkSpeed.onValueChanged.RemoveListener(ChangeWalk); turnSpeed.onValueChanged.RemoveListener(ChangeTurn);
         snapAngle.onValueChanged.RemoveListener(ChangeAngle);
+        if (vignette) vignette.onValueChanged.RemoveListener(ChangeVignette);
+        if (vignetteFadeTime) vignetteFadeTime.onValueChanged.RemoveListener(ChangeVignetteFade);
+        if (vignetteStrength) vignetteStrength.onValueChanged.RemoveListener(ChangeVignetteStrength);
     }
 }

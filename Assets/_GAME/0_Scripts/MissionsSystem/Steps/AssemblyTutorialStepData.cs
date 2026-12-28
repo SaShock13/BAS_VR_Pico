@@ -4,7 +4,7 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Mission System/Steps/Assembly Tutorial")]
 public sealed class AssemblyTutorialStepData : MissionStepData
 {
-    public enum Objective { GrabBottomPlate, Install, Validate, InspectInstalledPart, DetachSelectedPart, ReinstallSelectedPart, CreateBottomPlate }
+    public enum Objective { GrabBottomPlate, Install, Validate, InspectInstalledPart, DetachSelectedPart, ReinstallSelectedPart, CreateBottomPlate, ValidateMissingPropeller }
 
     public Objective Action;
     public PartType PartType;
@@ -60,6 +60,13 @@ public sealed class AssemblyTutorialStep : MissionStep
                 break;
             case AssemblyTutorialStepData.Objective.Validate:
                 _subscription = _binder.EventBus.Subscribe<ManualDroneValidationPassedEvent>(OnValidationPassed);
+                break;
+            case AssemblyTutorialStepData.Objective.ValidateMissingPropeller:
+                _subscription = _binder.EventBus.Subscribe<ManualDroneValidationFailedEvent>(e =>
+                {
+                    if (e.DroneId == Context.TutorialDroneId && !HasRequiredParts(_data))
+                        Complete();
+                });
                 break;
             case AssemblyTutorialStepData.Objective.InspectInstalledPart:
                 Context.TutorialDisassemblyPartId = null;

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FlightEnvironmentCatalog
   missions:
   - mission: {fileID: 11400000, guid: 1138bc5fbbf96d24d9d42be197287bb2, type: 2}
-    environmentId: training
+    environmentId: cargo-delivery
     freeFlight: 0
   - mission: {fileID: 11400000, guid: 84c95a388af1417418dccf5a990b0544, type: 2}
     environmentId: obstacles
@@ -36,3 +36,10 @@ MonoBehaviour:
       \u0441 \u0432\u043E\u0440\u043E\u0442\u0430\u043C\u0438 \u0438 \u043F\u0440\u0435\u043F\u044F\u0442\u0441\u0442\u0432\u0438\u044F\u043C\u0438
       \u0434\u043B\u044F \u0442\u0440\u0435\u043D\u0438\u0440\u043E\u0432\u043A\u0438."
     scenePath: Assets/Scenes/FlightScenes/FlightScene_Obstacles.unity
+  - id: cargo-delivery
+    title: "\u0414\u043E\u0441\u0442\u0430\u0432\u043A\u0430 \u0445\u0440\u0443\u043F\u043A\u043E\u0433\u043E
+      \u0433\u0440\u0443\u0437\u0430"
+    description: "\u041B\u0430\u0431\u0438\u0440\u0438\u043D\u0442 \u0441 \u0433\u0440\u0443\u0437\u043E\u043C
+      \u0438 \u0430\u043A\u043A\u0443\u0440\u0430\u0442\u043D\u0430\u044F \u0432\u044B\u0433\u0440\u0443\u0437\u043A\u0430
+      \u043D\u0430 \u043F\u043B\u043E\u0449\u0430\u0434\u043A\u0443."
+    scenePath: Assets/Scenes/FlightScenes/FlightScene_CargoDelivery.unity

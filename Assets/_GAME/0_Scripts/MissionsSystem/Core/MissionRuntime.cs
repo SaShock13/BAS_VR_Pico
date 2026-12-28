@@ -47,7 +47,8 @@ public class MissionRuntime
         State = MissionState.Running;
 
         MissionEvents.MissionStarted?.Invoke(_definition.MissionName);
-        _eventBus?.Publish(new MissionBriefingEvent(_definition.Briefing,
+        if (!_definition.IsTutorial)
+            _eventBus?.Publish(new MissionBriefingEvent(_definition.Briefing,
             _definition.BriefingNotificationDuration));
 
 
@@ -97,7 +98,8 @@ public class MissionRuntime
 
         var stepData = _currentStepIndex < _definition.Steps.Count
             ? _definition.Steps[_currentStepIndex] : null;
-        _eventBus?.Publish(new MissionCompletionFeedbackEvent(
+        if (!_definition.IsTutorial)
+            _eventBus?.Publish(new MissionCompletionFeedbackEvent(
             stepData != null ? stepData.CompletionMessage : "Отлично, вы сделали это!",
             stepData == null || stepData.PlayCompletionSound
                 ? (SFXId?)(stepData != null ? stepData.CompletionSound : SFXId.MissionStepComplete) : null,
@@ -232,7 +234,8 @@ public class MissionRuntime
             stepData != null ? stepData.WithControllerNames(CurrentStep.Description) : CurrentStep.Description,
             _currentStepIndex,
             _steps.Count,
-            stepData != null ? stepData.ObjectiveNotificationDuration : 0f
+            stepData != null ? stepData.ObjectiveNotificationDuration : 0f,
+            !_definition.IsTutorial && !(stepData is CargoHandlingStepData)
         );
     }
 }

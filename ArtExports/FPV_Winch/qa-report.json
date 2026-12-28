@@ -1,0 +1,1725 @@
+{
+  "batch_id": "Drone_Attachments",
+  "revision": 2,
+  "pipeline": "blender_direct",
+  "source_images": [
+    "User winch reference; rigid grab created from text specification"
+  ],
+  "image_asset_mapping": {
+    "upper_red_outline": "Winch_Body",
+    "lower_red_outline": "Winch_Grab",
+    "text_40x40mm_three_fingers": "RigidGrab"
+  },
+  "blender_version": "5.2.3 LTS",
+  "unity_version": "6000.3.7f1",
+  "render_pipeline": "URP",
+  "assumptions": [
+    "Rigid mounting plate 40x40x3mm; four assumed clearance holes diameter3.3mm on 30x30mm pitch.",
+    "Rigid grab height ~59mm; three radial 2.8mm-thick metal hook jaws; open tip diameter ~29.2mm, closed ~7.3mm measured from sampled inner tip vertices.",
+    "Conceptual compatible cargo fitting: approximately 6mm shaft with 12-14mm flange/head. Actual cargo hardware dimensions and mechanical load capacity were not supplied.",
+    "No hanging rope or spring. Existing winch width remains70mm. Hidden reference surfaces remain inferred.",
+    "Existing FlightWinch now controls both real FBX prefabs: moving hook/lower-ring ±20deg grip and articulated rigid jaws. Isolated Editor physics suites passed."
+  ],
+  "asset_group_totals": {
+    "Winch": 4168,
+    "RigidGrab": 3724,
+    "per_asset_limit": 5000
+  },
+  "material": {
+    "name": "MAT_FPV_Winch_Atlas",
+    "identity_shared": true,
+    "different_materials": 1,
+    "slots_per_mesh": 1,
+    "atlas_size": [
+      2048,
+      2048
+    ],
+    "maps": {
+      "BaseColor": "Textures/Winch_BaseColor.png sRGB",
+      "Normal": "Textures/Winch_Normal.png Non-Color tangent space",
+      "MetallicSmoothness": "Textures/Winch_MetallicSmoothness.png linear, R metallic / A smoothness",
+      "Occlusion": "Textures/Winch_Occlusion.png linear G AO"
+    },
+    "body_grain": "Physical-scale Noise ~0.31mm pitch, effective relief up to0.19mm before strength; baked normals. Roughness 0.43-0.64.",
+    "packed": true,
+    "relative_paths": true,
+    "unity_material": "Assets/_GAME/Art/DroneWinch/MAT_FPV_Winch_Atlas.mat",
+    "unity_texture_formats": [
+      "ASTC_6x6",
+      "ASTC_6x6",
+      "ASTC_6x6",
+      "ASTC_6x6"
+    ],
+    "packed_reopen_check": "PASS"
+  },
+  "assets": [
+    {
+      "id": "Winch_Body",
+      "asset_group": "Winch",
+      "source_images": [
+        "User winch photo"
+      ],
+      "category": "Drone attachment hard surface",
+      "complexity": "simple",
+      "budget_tris": 5000,
+      "budget_note": "Limit applies to complete asset group, not each component.",
+      "evaluated_vertices": 1352,
+      "evaluated_faces": 2580,
+      "final_triangles": 2580,
+      "exported_vertices": 2602,
+      "vertex_growth_note": "UV and normal splits increase FBX/Unity vertex count.",
+      "blender_world_bounds_m": {
+        "min": [
+          -0.035000000149011612,
+          -0.016239998862147331,
+          -0.04312499612569809
+        ],
+        "max": [
+          0.035000000149011612,
+          0.01549999974668026,
+          0.0017999988049268723
+        ]
+      },
+      "unity_mesh_local_dimensions_m": [
+        0.07,
+        0.0449249968,
+        0.03174
+      ],
+      "unity_asset_root_bounds_m": {
+        "min": [
+          -0.035,
+          -0.1370075,
+          -0.0162399989
+        ],
+        "max": [
+          0.035,
+          0.0017999988,
+          0.0155
+        ]
+      },
+      "target_dimensions_m": [
+        0.07,
+        null,
+        null
+      ],
+      "axis_mapping": "Outer Unity model root is identity, +Y up. Winch axes converted on geometry. RigidGrab preserves FBX hinge frames beneath an imported root basis.",
+      "pivot": "Mount center / lifting eye",
+      "front": "Visible drum side for winch; radial three-fold symmetry for rigid grab",
+      "object_transforms": {
+        "location": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "parent": null,
+      "checks": {
+        "duplicate_geometry": {
+          "status": "PASS",
+          "method": "Position quantization 1e-8 m",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "loose_geometry": {
+          "status": "PASS",
+          "method": "BMesh face incidence",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "degenerate_faces": {
+          "status": "PASS",
+          "method": "Area <1e-14 m2",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "unexpected_boundaries": {
+          "status": "PASS",
+          "method": "BMesh edge incidence",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "nonmanifold_edges": {
+          "status": "PASS",
+          "method": "BMesh edge incidence",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "self_intersections": {
+          "status": "PASS",
+          "method": "BVH + segment-triangle / coplanar clipping, adjacent faces excluded",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "normals": {
+          "status": "PASS",
+          "method": "Outward recalc and positive component signed volumes",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "triangle_budget": {
+          "status": "PASS",
+          "method": "Asset-group totals: Winch=4168, RigidGrab=3724",
+          "observed": 4168,
+          "expected": 5000,
+          "notes": ""
+        },
+        "component_intersections": {
+          "status": "NOT_TESTED",
+          "method": "Measured fitted solid contacts; no engineering certification of all individual contacts",
+          "observed": 774,
+          "expected": null,
+          "notes": "Assembly intentionally contains housing/fastener/contact solids; see geometry-measurements.json."
+        },
+        "internal_shells": {
+          "status": "NOT_TESTED",
+          "method": "No full-shell containment certification",
+          "observed": null,
+          "expected": null,
+          "notes": ""
+        },
+        "uv_overlap": {
+          "status": "PASS",
+          "method": "Joint UV atlas; 2D hash + convex clipping threshold 1e-10 UV2",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "uv_padding": {
+          "status": "NOT_TESTED",
+          "method": "16px bake dilation; smart project margin 0.018; no measured minimum mip gutter",
+          "observed": null,
+          "expected": null,
+          "notes": ""
+        },
+        "atlas_bake": {
+          "status": "PASS",
+          "method": "Cycles emission albedo, linear metallic + actual roughness shader transfer, tangent-space normal and AO, inspected final atlas renders",
+          "observed": 2048,
+          "expected": 2048,
+          "notes": ""
+        },
+        "material_identity": {
+          "status": "PASS",
+          "method": "Same Blender datablock and Unity asset on all export renderers",
+          "observed": true,
+          "expected": true,
+          "notes": ""
+        },
+        "unity_scale": {
+          "status": "PASS",
+          "method": "Imported root-local world vertex measurements, all hierarchy scales one",
+          "observed": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "expected": [
+            1,
+            1,
+            1
+          ],
+          "notes": ""
+        },
+        "unity_orientation": {
+          "status": "PASS",
+          "method": "Imported outer root identity; hinge hierarchy deliberately preserves local axes and rest rotations",
+          "observed": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expected": [
+            0,
+            0,
+            0
+          ],
+          "notes": ""
+        },
+        "unity_shading": {
+          "status": "NOT_TESTED",
+          "method": "Correct NormalMap importer, URP Lit and shared texture references; final target garage/PICO lighting not inspected",
+          "observed": null,
+          "expected": null,
+          "notes": ""
+        },
+        "export_roundtrip": {
+          "status": "PASS",
+          "method": "Blender FBX import world-space bounds",
+          "observed": "max error <=1.12e-8m",
+          "expected": "<=1e-6m",
+          "notes": ""
+        }
+      },
+      "connected_components": {
+        "count": 35,
+        "classification": "Intentional distinct manufactured hardware, housing and fasteners; each jaw is one connected closed solid."
+      },
+      "intersection_details": {
+        "broadphase": 842,
+        "self_confirmed": 0,
+        "fitted_contacts": 774
+      },
+      "previews": [
+        "Previews/Material_Comparison.png",
+        "Previews/02_Atlas_Perspective.png"
+      ],
+      "exceptions": [
+        "Concept art for a game, not a load-rated manufactured gripper."
+      ],
+      "fixes_applied": []
+    },
+    {
+      "id": "Winch_Grab",
+      "asset_group": "Winch",
+      "source_images": [
+        "User winch photo"
+      ],
+      "category": "Drone attachment hard surface",
+      "complexity": "simple",
+      "budget_tris": 5000,
+      "budget_note": "Limit applies to complete asset group, not each component.",
+      "evaluated_vertices": 824,
+      "evaluated_faces": 1588,
+      "final_triangles": 1588,
+      "exported_vertices": 1600,
+      "vertex_growth_note": "UV and normal splits increase FBX/Unity vertex count.",
+      "blender_world_bounds_m": {
+        "min": [
+          -0.012000000104308128,
+          -0.012000000104308128,
+          -0.13700750470161438
+        ],
+        "max": [
+          0.012000000104308128,
+          0.012000000104308128,
+          -0.082850001752376556
+        ]
+      },
+      "unity_mesh_local_dimensions_m": [
+        0.024,
+        0.0541574955,
+        0.024
+      ],
+      "unity_asset_root_bounds_m": {
+        "min": [
+          -0.035,
+          -0.1370075,
+          -0.0162399989
+        ],
+        "max": [
+          0.035,
+          0.0017999988,
+          0.0155
+        ]
+      },
+      "target_dimensions_m": null,
+      "axis_mapping": "Outer Unity model root is identity, +Y up. Winch axes converted on geometry. RigidGrab preserves FBX hinge frames beneath an imported root basis.",
+      "pivot": "Mount center / lifting eye",
+      "front": "Visible drum side for winch; radial three-fold symmetry for rigid grab",
+      "object_transforms": {
+        "location": [
+          0.0,
+          0.0,
+          -0.082999996840953827
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "parent": null,
+      "checks": {
+        "duplicate_geometry": {
+          "status": "PASS",
+          "method": "Position quantization 1e-8 m",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "loose_geometry": {
+          "status": "PASS",
+          "method": "BMesh face incidence",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "degenerate_faces": {
+          "status": "PASS",
+          "method": "Area <1e-14 m2",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "unexpected_boundaries": {
+          "status": "PASS",
+          "method": "BMesh edge incidence",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "nonmanifold_edges": {
+          "status": "PASS",
+          "method": "BMesh edge incidence",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "self_intersections": {
+          "status": "PASS",
+          "method": "BVH + segment-triangle / coplanar clipping, adjacent faces excluded",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "normals": {
+          "status": "PASS",
+          "method": "Outward recalc and positive component signed volumes",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "triangle_budget": {
+          "status": "PASS",
+          "method": "Asset-group totals: Winch=4168, RigidGrab=3724",
+          "observed": 4168,
+          "expected": 5000,
+          "notes": ""
+        },
+        "component_intersections": {
+          "status": "NOT_TESTED",
+          "method": "Measured fitted solid contacts; no engineering certification of all individual contacts",
+          "observed": 486,
+          "expected": null,
+          "notes": "Assembly intentionally contains housing/fastener/contact solids; see geometry-measurements.json."
+        },
+        "internal_shells": {
+          "status": "NOT_TESTED",
+          "method": "No full-shell containment certification",
+          "observed": null,
+          "expected": null,
+          "notes": ""
+        },
+        "uv_overlap": {
+          "status": "PASS",
+          "method": "Joint UV atlas; 2D hash + convex clipping threshold 1e-10 UV2",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "uv_padding": {
+          "status": "NOT_TESTED",
+          "method": "16px bake dilation; smart project margin 0.018; no measured minimum mip gutter",
+          "observed": null,
+          "expected": null,
+          "notes": ""
+        },
+        "atlas_bake": {
+          "status": "PASS",
+          "method": "Cycles emission albedo, linear metallic + actual roughness shader transfer, tangent-space normal and AO, inspected final atlas renders",
+          "observed": 2048,
+          "expected": 2048,
+          "notes": ""
+        },
+        "material_identity": {
+          "status": "PASS",
+          "method": "Same Blender datablock and Unity asset on all export renderers",
+          "observed": true,
+          "expected": true,
+          "notes": ""
+        },
+        "unity_scale": {
+          "status": "PASS",
+          "method": "Imported root-local world vertex measurements, all hierarchy scales one",
+          "observed": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "expected": [
+            1,
+            1,
+            1
+          ],
+          "notes": ""
+        },
+        "unity_orientation": {
+          "status": "PASS",
+          "method": "Imported outer root identity; hinge hierarchy deliberately preserves local axes and rest rotations",
+          "observed": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expected": [
+            0,
+            0,
+            0
+          ],
+          "notes": ""
+        },
+        "unity_shading": {
+          "status": "NOT_TESTED",
+          "method": "Correct NormalMap importer, URP Lit and shared texture references; final target garage/PICO lighting not inspected",
+          "observed": null,
+          "expected": null,
+          "notes": ""
+        },
+        "export_roundtrip": {
+          "status": "PASS",
+          "method": "Blender FBX import world-space bounds",
+          "observed": "max error <=1.12e-8m",
+          "expected": "<=1e-6m",
+          "notes": ""
+        }
+      },
+      "connected_components": {
+        "count": 17,
+        "classification": "Intentional distinct manufactured hardware, housing and fasteners; each jaw is one connected closed solid."
+      },
+      "intersection_details": {
+        "broadphase": 549,
+        "self_confirmed": 0,
+        "fitted_contacts": 486
+      },
+      "previews": [
+        "Previews/Material_Comparison.png",
+        "Previews/02_Atlas_Perspective.png"
+      ],
+      "exceptions": [
+        "Concept art for a game, not a load-rated manufactured gripper."
+      ],
+      "fixes_applied": []
+    },
+    {
+      "id": "RigidGrab_Base",
+      "asset_group": "RigidGrab",
+      "source_images": [],
+      "category": "Drone attachment hard surface",
+      "complexity": "simple",
+      "budget_tris": 5000,
+      "budget_note": "Limit applies to complete asset group, not each component.",
+      "evaluated_vertices": 1572,
+      "evaluated_faces": 3076,
+      "final_triangles": 3076,
+      "exported_vertices": 3316,
+      "vertex_growth_note": "UV and normal splits increase FBX/Unity vertex count.",
+      "blender_world_bounds_m": {
+        "min": [
+          0.084999993443489075,
+          -0.019999999552965164,
+          -0.029600000008940697
+        ],
+        "max": [
+          0.125,
+          0.019999999552965164,
+          0.0
+        ]
+      },
+      "unity_mesh_local_dimensions_m": [
+        0.04,
+        0.04,
+        0.0296
+      ],
+      "unity_asset_root_bounds_m": {
+        "min": [
+          -0.02,
+          -0.05853383,
+          -0.02
+        ],
+        "max": [
+          0.0217449628,
+          1.86264515E-09,
+          0.0199999977
+        ]
+      },
+      "target_dimensions_m": [
+        0.04,
+        0.04,
+        0.003
+      ],
+      "axis_mapping": "Outer Unity model root is identity, +Y up. Winch axes converted on geometry. RigidGrab preserves FBX hinge frames beneath an imported root basis.",
+      "pivot": "Mount plate upper center",
+      "front": "Visible drum side for winch; radial three-fold symmetry for rigid grab",
+      "object_transforms": {
+        "location": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "parent": "RigidGrab_Root",
+      "checks": {
+        "duplicate_geometry": {
+          "status": "PASS",
+          "method": "Position quantization 1e-8 m",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "loose_geometry": {
+          "status": "PASS",
+          "method": "BMesh face incidence",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "degenerate_faces": {
+          "status": "PASS",
+          "method": "Area <1e-14 m2",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "unexpected_boundaries": {
+          "status": "PASS",
+          "method": "BMesh edge incidence",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "nonmanifold_edges": {
+          "status": "PASS",
+          "method": "BMesh edge incidence",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "self_intersections": {
+          "status": "PASS",
+          "method": "BVH + segment-triangle / coplanar clipping, adjacent faces excluded",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "normals": {
+          "status": "PASS",
+          "method": "Outward recalc and positive component signed volumes",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "triangle_budget": {
+          "status": "PASS",
+          "method": "Asset-group totals: Winch=4168, RigidGrab=3724",
+          "observed": 3724,
+          "expected": 5000,
+          "notes": ""
+        },
+        "component_intersections": {
+          "status": "NOT_TESTED",
+          "method": "Measured fitted solid contacts; no engineering certification of all individual contacts",
+          "observed": 1842,
+          "expected": null,
+          "notes": "Assembly intentionally contains housing/fastener/contact solids; see geometry-measurements.json."
+        },
+        "internal_shells": {
+          "status": "NOT_TESTED",
+          "method": "No full-shell containment certification",
+          "observed": null,
+          "expected": null,
+          "notes": ""
+        },
+        "uv_overlap": {
+          "status": "PASS",
+          "method": "Joint UV atlas; 2D hash + convex clipping threshold 1e-10 UV2",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "uv_padding": {
+          "status": "NOT_TESTED",
+          "method": "16px bake dilation; smart project margin 0.018; no measured minimum mip gutter",
+          "observed": null,
+          "expected": null,
+          "notes": ""
+        },
+        "atlas_bake": {
+          "status": "PASS",
+          "method": "Cycles emission albedo, linear metallic + actual roughness shader transfer, tangent-space normal and AO, inspected final atlas renders",
+          "observed": 2048,
+          "expected": 2048,
+          "notes": ""
+        },
+        "material_identity": {
+          "status": "PASS",
+          "method": "Same Blender datablock and Unity asset on all export renderers",
+          "observed": true,
+          "expected": true,
+          "notes": ""
+        },
+        "unity_scale": {
+          "status": "PASS",
+          "method": "Imported root-local world vertex measurements, all hierarchy scales one",
+          "observed": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "expected": [
+            1,
+            1,
+            1
+          ],
+          "notes": ""
+        },
+        "unity_orientation": {
+          "status": "PASS",
+          "method": "Imported outer root identity; hinge hierarchy deliberately preserves local axes and rest rotations",
+          "observed": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expected": [
+            0,
+            0,
+            0
+          ],
+          "notes": ""
+        },
+        "unity_shading": {
+          "status": "NOT_TESTED",
+          "method": "Correct NormalMap importer, URP Lit and shared texture references; final target garage/PICO lighting not inspected",
+          "observed": null,
+          "expected": null,
+          "notes": ""
+        },
+        "export_roundtrip": {
+          "status": "PASS",
+          "method": "Blender FBX import world-space bounds",
+          "observed": "max error <=1.12e-8m",
+          "expected": "<=1e-6m",
+          "notes": ""
+        }
+      },
+      "connected_components": {
+        "count": 25,
+        "classification": "Intentional distinct manufactured hardware, housing and fasteners; each jaw is one connected closed solid."
+      },
+      "intersection_details": {
+        "broadphase": 1877,
+        "self_confirmed": 0,
+        "fitted_contacts": 1842
+      },
+      "previews": [
+        "Previews/RigidGrab_Poses.png",
+        "Previews/RigidGrab_SixViews.png",
+        "Previews/RigidGrab_Wireframe.png"
+      ],
+      "exceptions": [
+        "Concept art for a game, not a load-rated manufactured gripper."
+      ],
+      "fixes_applied": [
+        "Fixed custom normals on flat machined planes; rebaked normal map."
+      ]
+    },
+    {
+      "id": "RigidGrab_Jaw_A",
+      "asset_group": "RigidGrab",
+      "source_images": [],
+      "category": "Drone attachment hard surface",
+      "complexity": "simple",
+      "budget_tris": 5000,
+      "budget_note": "Limit applies to complete asset group, not each component.",
+      "evaluated_vertices": 110,
+      "evaluated_faces": 216,
+      "final_triangles": 216,
+      "exported_vertices": 186,
+      "vertex_growth_note": "UV and normal splits increase FBX/Unity vertex count.",
+      "blender_world_bounds_m": {
+        "min": [
+          0.11360178887844086,
+          -0.00139999995008111,
+          -0.058533832430839539
+        ],
+        "max": [
+          0.12674495577812195,
+          0.00139999995008111,
+          -0.025429869070649147
+        ]
+      },
+      "unity_mesh_local_dimensions_m": [
+        0.0115,
+        0.0028,
+        0.0325
+      ],
+      "unity_asset_root_bounds_m": {
+        "min": [
+          -0.02,
+          -0.05853383,
+          -0.02
+        ],
+        "max": [
+          0.0217449628,
+          1.86264515E-09,
+          0.0199999977
+        ]
+      },
+      "target_dimensions_m": null,
+      "axis_mapping": "Outer Unity model root is identity, +Y up. Winch axes converted on geometry. RigidGrab preserves FBX hinge frames beneath an imported root basis.",
+      "pivot": "At hinge axle in parent Hinge_A/B/C; Unity jaw local Y 22deg open -> 0deg closed",
+      "front": "Visible drum side for winch; radial three-fold symmetry for rigid grab",
+      "object_transforms": {
+        "location": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          -0.38397243618965149,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "parent": "Hinge_A",
+      "checks": {
+        "duplicate_geometry": {
+          "status": "PASS",
+          "method": "Position quantization 1e-8 m",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "loose_geometry": {
+          "status": "PASS",
+          "method": "BMesh face incidence",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "degenerate_faces": {
+          "status": "PASS",
+          "method": "Area <1e-14 m2",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "unexpected_boundaries": {
+          "status": "PASS",
+          "method": "BMesh edge incidence",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "nonmanifold_edges": {
+          "status": "PASS",
+          "method": "BMesh edge incidence",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "self_intersections": {
+          "status": "PASS",
+          "method": "BVH + segment-triangle / coplanar clipping, adjacent faces excluded",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "normals": {
+          "status": "PASS",
+          "method": "Outward recalc and positive component signed volumes",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "triangle_budget": {
+          "status": "PASS",
+          "method": "Asset-group totals: Winch=4168, RigidGrab=3724",
+          "observed": 3724,
+          "expected": 5000,
+          "notes": ""
+        },
+        "component_intersections": {
+          "status": "NOT_TESTED",
+          "method": "Measured fitted solid contacts; no engineering certification of all individual contacts",
+          "observed": 0,
+          "expected": null,
+          "notes": "Assembly intentionally contains housing/fastener/contact solids; see geometry-measurements.json."
+        },
+        "internal_shells": {
+          "status": "NOT_TESTED",
+          "method": "No full-shell containment certification",
+          "observed": null,
+          "expected": null,
+          "notes": ""
+        },
+        "uv_overlap": {
+          "status": "PASS",
+          "method": "Joint UV atlas; 2D hash + convex clipping threshold 1e-10 UV2",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "uv_padding": {
+          "status": "NOT_TESTED",
+          "method": "16px bake dilation; smart project margin 0.018; no measured minimum mip gutter",
+          "observed": null,
+          "expected": null,
+          "notes": ""
+        },
+        "atlas_bake": {
+          "status": "PASS",
+          "method": "Cycles emission albedo, linear metallic + actual roughness shader transfer, tangent-space normal and AO, inspected final atlas renders",
+          "observed": 2048,
+          "expected": 2048,
+          "notes": ""
+        },
+        "material_identity": {
+          "status": "PASS",
+          "method": "Same Blender datablock and Unity asset on all export renderers",
+          "observed": true,
+          "expected": true,
+          "notes": ""
+        },
+        "unity_scale": {
+          "status": "PASS",
+          "method": "Imported root-local world vertex measurements, all hierarchy scales one",
+          "observed": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "expected": [
+            1,
+            1,
+            1
+          ],
+          "notes": ""
+        },
+        "unity_orientation": {
+          "status": "PASS",
+          "method": "Imported outer root identity; hinge hierarchy deliberately preserves local axes and rest rotations",
+          "observed": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expected": [
+            0,
+            0,
+            0
+          ],
+          "notes": ""
+        },
+        "unity_shading": {
+          "status": "NOT_TESTED",
+          "method": "Correct NormalMap importer, URP Lit and shared texture references; final target garage/PICO lighting not inspected",
+          "observed": null,
+          "expected": null,
+          "notes": ""
+        },
+        "export_roundtrip": {
+          "status": "PASS",
+          "method": "Blender FBX import world-space bounds",
+          "observed": "max error <=1.12e-8m",
+          "expected": "<=1e-6m",
+          "notes": ""
+        }
+      },
+      "connected_components": {
+        "count": 1,
+        "classification": "Intentional distinct manufactured hardware, housing and fasteners; each jaw is one connected closed solid."
+      },
+      "intersection_details": {
+        "broadphase": 0,
+        "self_confirmed": 0,
+        "fitted_contacts": 0
+      },
+      "previews": [
+        "Previews/RigidGrab_Poses.png",
+        "Previews/RigidGrab_SixViews.png",
+        "Previews/RigidGrab_Wireframe.png"
+      ],
+      "exceptions": [
+        "Concept art for a game, not a load-rated manufactured gripper."
+      ],
+      "fixes_applied": []
+    },
+    {
+      "id": "RigidGrab_Jaw_B",
+      "asset_group": "RigidGrab",
+      "source_images": [],
+      "category": "Drone attachment hard surface",
+      "complexity": "simple",
+      "budget_tris": 5000,
+      "budget_note": "Limit applies to complete asset group, not each component.",
+      "evaluated_vertices": 110,
+      "evaluated_faces": 216,
+      "final_triangles": 216,
+      "exported_vertices": 186,
+      "vertex_growth_note": "UV and normal splits increase FBX/Unity vertex count.",
+      "blender_world_bounds_m": {
+        "min": [
+          0.093048602342605591,
+          0.00688294880092144,
+          -0.058533832430839539
+        ],
+        "max": [
+          0.10175552219152451,
+          0.0194169282913208,
+          -0.025429869070649147
+        ]
+      },
+      "unity_mesh_local_dimensions_m": [
+        0.0115,
+        0.0028,
+        0.0325
+      ],
+      "unity_asset_root_bounds_m": {
+        "min": [
+          -0.02,
+          -0.05853383,
+          -0.02
+        ],
+        "max": [
+          0.0217449628,
+          1.86264515E-09,
+          0.0199999977
+        ]
+      },
+      "target_dimensions_m": null,
+      "axis_mapping": "Outer Unity model root is identity, +Y up. Winch axes converted on geometry. RigidGrab preserves FBX hinge frames beneath an imported root basis.",
+      "pivot": "At hinge axle in parent Hinge_A/B/C; Unity jaw local Y 22deg open -> 0deg closed",
+      "front": "Visible drum side for winch; radial three-fold symmetry for rigid grab",
+      "object_transforms": {
+        "location": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          -0.38397243618965149,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "parent": "Hinge_B",
+      "checks": {
+        "duplicate_geometry": {
+          "status": "PASS",
+          "method": "Position quantization 1e-8 m",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "loose_geometry": {
+          "status": "PASS",
+          "method": "BMesh face incidence",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "degenerate_faces": {
+          "status": "PASS",
+          "method": "Area <1e-14 m2",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "unexpected_boundaries": {
+          "status": "PASS",
+          "method": "BMesh edge incidence",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "nonmanifold_edges": {
+          "status": "PASS",
+          "method": "BMesh edge incidence",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "self_intersections": {
+          "status": "PASS",
+          "method": "BVH + segment-triangle / coplanar clipping, adjacent faces excluded",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "normals": {
+          "status": "PASS",
+          "method": "Outward recalc and positive component signed volumes",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "triangle_budget": {
+          "status": "PASS",
+          "method": "Asset-group totals: Winch=4168, RigidGrab=3724",
+          "observed": 3724,
+          "expected": 5000,
+          "notes": ""
+        },
+        "component_intersections": {
+          "status": "NOT_TESTED",
+          "method": "Measured fitted solid contacts; no engineering certification of all individual contacts",
+          "observed": 0,
+          "expected": null,
+          "notes": "Assembly intentionally contains housing/fastener/contact solids; see geometry-measurements.json."
+        },
+        "internal_shells": {
+          "status": "NOT_TESTED",
+          "method": "No full-shell containment certification",
+          "observed": null,
+          "expected": null,
+          "notes": ""
+        },
+        "uv_overlap": {
+          "status": "PASS",
+          "method": "Joint UV atlas; 2D hash + convex clipping threshold 1e-10 UV2",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "uv_padding": {
+          "status": "NOT_TESTED",
+          "method": "16px bake dilation; smart project margin 0.018; no measured minimum mip gutter",
+          "observed": null,
+          "expected": null,
+          "notes": ""
+        },
+        "atlas_bake": {
+          "status": "PASS",
+          "method": "Cycles emission albedo, linear metallic + actual roughness shader transfer, tangent-space normal and AO, inspected final atlas renders",
+          "observed": 2048,
+          "expected": 2048,
+          "notes": ""
+        },
+        "material_identity": {
+          "status": "PASS",
+          "method": "Same Blender datablock and Unity asset on all export renderers",
+          "observed": true,
+          "expected": true,
+          "notes": ""
+        },
+        "unity_scale": {
+          "status": "PASS",
+          "method": "Imported root-local world vertex measurements, all hierarchy scales one",
+          "observed": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "expected": [
+            1,
+            1,
+            1
+          ],
+          "notes": ""
+        },
+        "unity_orientation": {
+          "status": "PASS",
+          "method": "Imported outer root identity; hinge hierarchy deliberately preserves local axes and rest rotations",
+          "observed": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expected": [
+            0,
+            0,
+            0
+          ],
+          "notes": ""
+        },
+        "unity_shading": {
+          "status": "NOT_TESTED",
+          "method": "Correct NormalMap importer, URP Lit and shared texture references; final target garage/PICO lighting not inspected",
+          "observed": null,
+          "expected": null,
+          "notes": ""
+        },
+        "export_roundtrip": {
+          "status": "PASS",
+          "method": "Blender FBX import world-space bounds",
+          "observed": "max error <=1.12e-8m",
+          "expected": "<=1e-6m",
+          "notes": ""
+        }
+      },
+      "connected_components": {
+        "count": 1,
+        "classification": "Intentional distinct manufactured hardware, housing and fasteners; each jaw is one connected closed solid."
+      },
+      "intersection_details": {
+        "broadphase": 0,
+        "self_confirmed": 0,
+        "fitted_contacts": 0
+      },
+      "previews": [
+        "Previews/RigidGrab_Poses.png",
+        "Previews/RigidGrab_SixViews.png",
+        "Previews/RigidGrab_Wireframe.png"
+      ],
+      "exceptions": [
+        "Concept art for a game, not a load-rated manufactured gripper."
+      ],
+      "fixes_applied": []
+    },
+    {
+      "id": "RigidGrab_Jaw_C",
+      "asset_group": "RigidGrab",
+      "source_images": [],
+      "category": "Drone attachment hard surface",
+      "complexity": "simple",
+      "budget_tris": 5000,
+      "budget_note": "Limit applies to complete asset group, not each component.",
+      "evaluated_vertices": 110,
+      "evaluated_faces": 216,
+      "final_triangles": 216,
+      "exported_vertices": 186,
+      "vertex_growth_note": "UV and normal splits increase FBX/Unity vertex count.",
+      "blender_world_bounds_m": {
+        "min": [
+          0.093048602342605591,
+          -0.0194169282913208,
+          -0.058533832430839539
+        ],
+        "max": [
+          0.10175552219152451,
+          -0.00688294880092144,
+          -0.025429869070649147
+        ]
+      },
+      "unity_mesh_local_dimensions_m": [
+        0.0115,
+        0.0028,
+        0.0325
+      ],
+      "unity_asset_root_bounds_m": {
+        "min": [
+          -0.02,
+          -0.05853383,
+          -0.02
+        ],
+        "max": [
+          0.0217449628,
+          1.86264515E-09,
+          0.0199999977
+        ]
+      },
+      "target_dimensions_m": null,
+      "axis_mapping": "Outer Unity model root is identity, +Y up. Winch axes converted on geometry. RigidGrab preserves FBX hinge frames beneath an imported root basis.",
+      "pivot": "At hinge axle in parent Hinge_A/B/C; Unity jaw local Y 22deg open -> 0deg closed",
+      "front": "Visible drum side for winch; radial three-fold symmetry for rigid grab",
+      "object_transforms": {
+        "location": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          -0.38397243618965149,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "parent": "Hinge_C",
+      "checks": {
+        "duplicate_geometry": {
+          "status": "PASS",
+          "method": "Position quantization 1e-8 m",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "loose_geometry": {
+          "status": "PASS",
+          "method": "BMesh face incidence",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "degenerate_faces": {
+          "status": "PASS",
+          "method": "Area <1e-14 m2",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "unexpected_boundaries": {
+          "status": "PASS",
+          "method": "BMesh edge incidence",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "nonmanifold_edges": {
+          "status": "PASS",
+          "method": "BMesh edge incidence",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "self_intersections": {
+          "status": "PASS",
+          "method": "BVH + segment-triangle / coplanar clipping, adjacent faces excluded",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "normals": {
+          "status": "PASS",
+          "method": "Outward recalc and positive component signed volumes",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "triangle_budget": {
+          "status": "PASS",
+          "method": "Asset-group totals: Winch=4168, RigidGrab=3724",
+          "observed": 3724,
+          "expected": 5000,
+          "notes": ""
+        },
+        "component_intersections": {
+          "status": "NOT_TESTED",
+          "method": "Measured fitted solid contacts; no engineering certification of all individual contacts",
+          "observed": 0,
+          "expected": null,
+          "notes": "Assembly intentionally contains housing/fastener/contact solids; see geometry-measurements.json."
+        },
+        "internal_shells": {
+          "status": "NOT_TESTED",
+          "method": "No full-shell containment certification",
+          "observed": null,
+          "expected": null,
+          "notes": ""
+        },
+        "uv_overlap": {
+          "status": "PASS",
+          "method": "Joint UV atlas; 2D hash + convex clipping threshold 1e-10 UV2",
+          "observed": 0,
+          "expected": 0,
+          "notes": ""
+        },
+        "uv_padding": {
+          "status": "NOT_TESTED",
+          "method": "16px bake dilation; smart project margin 0.018; no measured minimum mip gutter",
+          "observed": null,
+          "expected": null,
+          "notes": ""
+        },
+        "atlas_bake": {
+          "status": "PASS",
+          "method": "Cycles emission albedo, linear metallic + actual roughness shader transfer, tangent-space normal and AO, inspected final atlas renders",
+          "observed": 2048,
+          "expected": 2048,
+          "notes": ""
+        },
+        "material_identity": {
+          "status": "PASS",
+          "method": "Same Blender datablock and Unity asset on all export renderers",
+          "observed": true,
+          "expected": true,
+          "notes": ""
+        },
+        "unity_scale": {
+          "status": "PASS",
+          "method": "Imported root-local world vertex measurements, all hierarchy scales one",
+          "observed": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "expected": [
+            1,
+            1,
+            1
+          ],
+          "notes": ""
+        },
+        "unity_orientation": {
+          "status": "PASS",
+          "method": "Imported outer root identity; hinge hierarchy deliberately preserves local axes and rest rotations",
+          "observed": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expected": [
+            0,
+            0,
+            0
+          ],
+          "notes": ""
+        },
+        "unity_shading": {
+          "status": "NOT_TESTED",
+          "method": "Correct NormalMap importer, URP Lit and shared texture references; final target garage/PICO lighting not inspected",
+          "observed": null,
+          "expected": null,
+          "notes": ""
+        },
+        "export_roundtrip": {
+          "status": "PASS",
+          "method": "Blender FBX import world-space bounds",
+          "observed": "max error <=1.12e-8m",
+          "expected": "<=1e-6m",
+          "notes": ""
+        }
+      },
+      "connected_components": {
+        "count": 1,
+        "classification": "Intentional distinct manufactured hardware, housing and fasteners; each jaw is one connected closed solid."
+      },
+      "intersection_details": {
+        "broadphase": 0,
+        "self_confirmed": 0,
+        "fitted_contacts": 0
+      },
+      "previews": [
+        "Previews/RigidGrab_Poses.png",
+        "Previews/RigidGrab_SixViews.png",
+        "Previews/RigidGrab_Wireframe.png"
+      ],
+      "exceptions": [
+        "Concept art for a game, not a load-rated manufactured gripper."
+      ],
+      "fixes_applied": []
+    }
+  ],
+  "articulation": {
+    "blender_12_sample_poses": {
+      "poses": [
+        {
+          "blender_local_y_degrees": -22,
+          "candidate_pairs": 0,
+          "exact_jaw_jaw_intersections": 0
+        },
+        {
+          "blender_local_y_degrees": -20,
+          "candidate_pairs": 0,
+          "exact_jaw_jaw_intersections": 0
+        },
+        {
+          "blender_local_y_degrees": -18,
+          "candidate_pairs": 0,
+          "exact_jaw_jaw_intersections": 0
+        },
+        {
+          "blender_local_y_degrees": -16,
+          "candidate_pairs": 0,
+          "exact_jaw_jaw_intersections": 0
+        },
+        {
+          "blender_local_y_degrees": -14,
+          "candidate_pairs": 0,
+          "exact_jaw_jaw_intersections": 0
+        },
+        {
+          "blender_local_y_degrees": -12,
+          "candidate_pairs": 0,
+          "exact_jaw_jaw_intersections": 0
+        },
+        {
+          "blender_local_y_degrees": -10,
+          "candidate_pairs": 0,
+          "exact_jaw_jaw_intersections": 0
+        },
+        {
+          "blender_local_y_degrees": -8,
+          "candidate_pairs": 0,
+          "exact_jaw_jaw_intersections": 0
+        },
+        {
+          "blender_local_y_degrees": -6,
+          "candidate_pairs": 0,
+          "exact_jaw_jaw_intersections": 0
+        },
+        {
+          "blender_local_y_degrees": -4,
+          "candidate_pairs": 0,
+          "exact_jaw_jaw_intersections": 0
+        },
+        {
+          "blender_local_y_degrees": -2,
+          "candidate_pairs": 0,
+          "exact_jaw_jaw_intersections": 0
+        },
+        {
+          "blender_local_y_degrees": 0,
+          "candidate_pairs": 0,
+          "exact_jaw_jaw_intersections": 0
+        }
+      ],
+      "status": "PASS",
+      "note": "Sampled jaw-to-jaw surface intersections only; no engineering load certification or collision solver."
+    },
+    "unity_4_sample_poses": {
+      "jawCount": 3,
+      "axis": "Jaw mesh local Y; imported open=22deg, closed=0deg",
+      "poses": [
+        {
+          "angleDegrees": 22.0,
+          "tipRadii": [
+            {
+              "name": "RigidGrab_Jaw_A",
+              "minTipRadius": 0.0145988045
+            },
+            {
+              "name": "RigidGrab_Jaw_B",
+              "minTipRadius": 0.0145987961
+            },
+            {
+              "name": "RigidGrab_Jaw_C",
+              "minTipRadius": 0.01459881
+            }
+          ],
+          "rootLocalBoundsMin": [
+            -0.02,
+            -0.0585338324,
+            -0.02
+          ],
+          "rootLocalBoundsMax": [
+            0.0217449591,
+            1.86264515E-09,
+            0.0199999977
+          ]
+        },
+        {
+          "angleDegrees": 15.0,
+          "tipRadii": [
+            {
+              "name": "RigidGrab_Jaw_A",
+              "minTipRadius": 0.0110968268
+            },
+            {
+              "name": "RigidGrab_Jaw_B",
+              "minTipRadius": 0.01109682
+            },
+            {
+              "name": "RigidGrab_Jaw_C",
+              "minTipRadius": 0.01109683
+            }
+          ],
+          "rootLocalBoundsMin": [
+            -0.02,
+            -0.05896485,
+            -0.02
+          ],
+          "rootLocalBoundsMax": [
+            0.02,
+            1.86264515E-09,
+            0.0199999977
+          ]
+        },
+        {
+          "angleDegrees": 8.0,
+          "tipRadii": [
+            {
+              "name": "RigidGrab_Jaw_A",
+              "minTipRadius": 0.00758669153
+            },
+            {
+              "name": "RigidGrab_Jaw_B",
+              "minTipRadius": 0.00758668454
+            },
+            {
+              "name": "RigidGrab_Jaw_C",
+              "minTipRadius": 0.00758669665
+            }
+          ],
+          "rootLocalBoundsMin": [
+            -0.02,
+            -0.05892381,
+            -0.02
+          ],
+          "rootLocalBoundsMax": [
+            0.02,
+            1.86264515E-09,
+            0.0199999977
+          ]
+        },
+        {
+          "angleDegrees": 0.0,
+          "tipRadii": [
+            {
+              "name": "RigidGrab_Jaw_A",
+              "minTipRadius": 0.00365410442
+            },
+            {
+              "name": "RigidGrab_Jaw_B",
+              "minTipRadius": 0.00365410023
+            },
+            {
+              "name": "RigidGrab_Jaw_C",
+              "minTipRadius": 0.00365411048
+            }
+          ],
+          "rootLocalBoundsMin": [
+            -0.02,
+            -0.0583,
+            -0.02
+          ],
+          "rootLocalBoundsMax": [
+            0.02,
+            1.86264515E-09,
+            0.0199999977
+          ]
+        }
+      ]
+    },
+    "unity_axis": "Jaw mesh local Y, open22deg closed0deg, identical on all three jaw objects"
+  },
+  "exports": {
+    "files": [
+      "FBX/Winch_Body.fbx",
+      "FBX/Winch_Grab.fbx",
+      "FBX/Winch_Assembly.fbx",
+      "FBX/RigidGrab.fbx"
+    ],
+    "settings": {
+      "units": "meters",
+      "global_scale": 1,
+      "apply_unit_scale": true,
+      "apply_scale_options": "FBX_SCALE_UNITS",
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "bake_space_transform_winches": true,
+      "bake_space_transform_rigid_hierarchy": false,
+      "bake_anim": false,
+      "export_cameras_lights": false
+    },
+    "unity_import": "PASS scale, shared material, hierarchy, pivot articulation",
+    "roundtrip": "PASS",
+    "file_presence": {
+      "FPV_Winch.blend": 8083555,
+      "FBX/RigidGrab.fbx": 327356,
+      "FBX/Winch_Body.fbx": 219244,
+      "FBX/Winch_Grab.fbx": 156140,
+      "FBX/Winch_Assembly.fbx": 358412,
+      "Textures/Winch_Normal.png": 2064683
+    }
+  },
+  "performance_review": {
+    "reviewer": "pico-perf-reviewer",
+    "verdict": "OK",
+    "critical": [],
+    "warnings": [
+      "Rigid grab has4 renderers; common material does not merge articulated parts into1 draw call."
+    ],
+    "facts": [
+      "No per-frame gameplay code added.",
+      "Same four2048 atlases, current Android import ASTC6x6 with mipmaps.",
+      "Stronger normals/roughness do not add map samples over previous material."
+    ],
+    "on_device": "NOT_TESTED; inspect grain shimmer at distance, GPU frame time and batches after thermal soak at maximum expected drone count."
+  },
+  "remaining_issues": [
+    "Final target garage and PICO visual/performance validation pending.",
+    "No full engineering certification of fitted component contacts, containment or gripping strength.",
+    "Minimum numeric gutter across all mip levels not measured."
+  ],
+  "overall_status": "DRAFT_PENDING_TARGET_QA",
+  "file_reopen": {
+    "status": "PASS",
+    "method": "Reopened final .blend in connected Blender; six export meshes, three hinge parents and four packed 2048 PNG maps confirmed.",
+    "notes": "Existing HumGen3D addon reports a missing humans library in its load handler. Model, materials and packed resources loaded successfully; no addon settings changed."
+  },
+  "runtime_integration": {
+    "unity": "6000.3.7f1",
+    "prefabs": [
+      {
+        "path": "Assets/_GAME/Prefabs/NewParts/Winch/Winch.prefab",
+        "guid": "f89aeee637b67b543a71e499e706bd1c",
+        "rigid": false,
+        "meshSources": [
+          "Assets/_GAME/Art/DroneWinch/Models/Winch_Body.fbx",
+          "Assets/_GAME/Art/DroneWinch/Models/Winch_Grab.fbx"
+        ],
+        "renderers": 2,
+        "stowedCableGap": 0.0,
+        "capturePoint": [
+          0.0,
+          -0.048,
+          0.0
+        ],
+        "captureRadius": 0.008,
+        "jaws": [],
+        "xrColliders": 2
+      },
+      {
+        "path": "Assets/_GAME/Prefabs/NewParts/RigidCargoGrabber/RigidCargoGrabber.prefab",
+        "guid": "9dca3a1687c8e8042b4c6f73d79fcbeb",
+        "rigid": true,
+        "meshSources": [
+          "Assets/_GAME/Art/DroneWinch/Models/RigidGrab.fbx"
+        ],
+        "renderers": 4,
+        "stowedCableGap": null,
+        "capturePoint": [
+          0.0,
+          -0.0565,
+          0.0
+        ],
+        "captureRadius": 0.008,
+        "jaws": [
+          "RigidGrab_Jaw_A",
+          "RigidGrab_Jaw_B",
+          "RigidGrab_Jaw_C"
+        ],
+        "xrColliders": 1
+      }
+    ],
+    "checks": {
+      "compilation": "PASS",
+      "catalogSocketsAndAddresses": "PASS",
+      "realPrefabPhysics": "PASS",
+      "legacyWinchPhysics": "PASS",
+      "legacyRigidPhysics": "PASS",
+      "picoPerfReview": "OK",
+      "onDevice": "NOT_TESTED",
+      "playModeEntered": false
+    }
+  }
+}

@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using Zenject;
 
-public enum ComfortOption { Teleport, WalkSpeed, SmoothTurn, TurnSpeed, SnapAngle }
+public enum ComfortOption { Teleport, WalkSpeed, SmoothTurn, TurnSpeed, SnapAngle, Vignette, VignetteFadeTime, VignetteStrength }
 
 public sealed class SetComfortRequest : IAppEvent
 {
@@ -20,6 +20,9 @@ public interface IComfortSettings
     float WalkSpeed { get; }
     float TurnSpeed { get; }
     float SnapAngle { get; }
+    bool Vignette { get; }
+    float VignetteFadeTime { get; }
+    float VignetteStrength { get; }
     event Action Changed;
 }
 
@@ -35,6 +38,9 @@ public sealed class ComfortSettings : IComfortSettings, IInitializable, IDisposa
     public float WalkSpeed { get; private set; }
     public float TurnSpeed { get; private set; }
     public float SnapAngle { get; private set; }
+    public bool Vignette { get; private set; }
+    public float VignetteFadeTime { get; private set; }
+    public float VignetteStrength { get; private set; }
     public event Action Changed;
 
     public ComfortSettings(IEventBus bus, Scene scene) { this.bus = bus; this.scene = scene; }
@@ -46,6 +52,9 @@ public sealed class ComfortSettings : IComfortSettings, IInitializable, IDisposa
         WalkSpeed = Clamp(PlayerPrefs.GetFloat(Prefix + ComfortOption.WalkSpeed, 1.5f), .5f, 4, 1.5f);
         TurnSpeed = Clamp(PlayerPrefs.GetFloat(Prefix + ComfortOption.TurnSpeed, 60), 15, 120, 60);
         SnapAngle = Angle(PlayerPrefs.GetFloat(Prefix + ComfortOption.SnapAngle, 30));
+        Vignette = PlayerPrefs.GetInt(Prefix + ComfortOption.Vignette, 1) != 0;
+        VignetteFadeTime = Clamp(PlayerPrefs.GetFloat(Prefix + ComfortOption.VignetteFadeTime, .5f), .1f, 2, .5f);
+        VignetteStrength = Clamp(PlayerPrefs.GetFloat(Prefix + ComfortOption.VignetteStrength, 0), 0, 1, 0);
         subscription = bus.Subscribe<SetComfortRequest>(Set);
     }
 
@@ -63,9 +72,12 @@ public sealed class ComfortSettings : IComfortSettings, IInitializable, IDisposa
             case ComfortOption.WalkSpeed: value = WalkSpeed = Clamp(request.Value, .5f, 4, 1.5f); break;
             case ComfortOption.TurnSpeed: value = TurnSpeed = Clamp(request.Value, 15, 120, 60); break;
             case ComfortOption.SnapAngle: value = SnapAngle = Angle(request.Value); break;
+            case ComfortOption.Vignette: Vignette = request.Value > .5f; value = Vignette ? 1 : 0; break;
+            case ComfortOption.VignetteFadeTime: value = VignetteFadeTime = Clamp(request.Value, .1f, 2, .5f); break;
+            case ComfortOption.VignetteStrength: value = VignetteStrength = Clamp(request.Value, 0, 1, 0); break;
             default: return;
         }
-        if (request.Option == ComfortOption.Teleport || request.Option == ComfortOption.SmoothTurn)
+        if (request.Option == ComfortOption.Teleport || request.Option == ComfortOption.SmoothTurn || request.Option == ComfortOption.Vignette)
             PlayerPrefs.SetInt(Prefix + request.Option, (int)value);
         else PlayerPrefs.SetFloat(Prefix + request.Option, value);
         Changed?.Invoke();

@@ -8,6 +8,7 @@ public class FlyToPointStepData : MissionStepData
 
     public float Radius = 3f;
     public bool RequireGateCrossing;
+    public bool RequireAttachedCargo;
 
     public override MissionStep CreateStep(
         SceneMissionBinder binder)
@@ -17,6 +18,6 @@ public class FlyToPointStepData : MissionStepData
         return new FlyToPointStep(
             point.transform,
             Radius,
-            RequireGateCrossing);
+            RequireGateCrossing, RequireAttachedCargo ? binder.Cargo : null);
     }
 }

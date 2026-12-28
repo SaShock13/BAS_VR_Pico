@@ -45,6 +45,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
     private Action _batteryDepleted;
     private FlightView _view;
     private Transform _viewDrone;
+    private Cargo _missionCargo;
     private Camera _playerCamera;
     private Camera _droneCamera;
     private AudioListener _playerListener;
@@ -113,6 +114,7 @@ public class FlightSceneBootsttrap : MonoBehaviour
 
     private void OnDisable()
     {
+        if (_missionCargo != null) _missionCargo.Broken -= OnCargoBroken;
         if (_tutorialStartup != null) StopCoroutine(_tutorialStartup);
         _tutorialStartup = null;
         _tutorial?.Unbind();
@@ -126,6 +128,11 @@ public class FlightSceneBootsttrap : MonoBehaviour
 
     private void OnEnable()
     {
+        if (_missionCargo != null)
+        {
+            _missionCargo.Broken -= OnCargoBroken;
+            _missionCargo.Broken += OnCargoBroken;
+        }
         if (missionController != null) missionController.TimedFlightEnded += OnTimedFlightEnded;
         _input.ViewChangeRequested += ChangeView;
         _input.WinchActionRequested += RequestWinchAction;
@@ -667,6 +674,9 @@ public class FlightSceneBootsttrap : MonoBehaviour
                 throw new InvalidOperationException("The flight environment has no mission start zone.");
             missionBinder.BindFlightEnvironment(environment);
             var mission = FlightSession.Mission;
+            _missionCargo = mission.Steps.Exists(step => step is PickUpCargoStepData || step is DeliverCargoStepData)
+                ? environment.cargo : null;
+            if (_missionCargo != null) _missionCargo.Broken += OnCargoBroken;
             var runtime = MissionFactory.CreateRuntime(mission, missionBinder);
             missionController.ArmFlightMission(runtime, root.transform, environment.missionStart,
                 environment.missionStartRadius);
@@ -773,6 +783,15 @@ public class FlightSceneBootsttrap : MonoBehaviour
         if (crashPanelDelay > 0f && _view != FlightView.ThirdPerson)
             SelectView(FlightView.ThirdPerson);
         _events.Publish(new FlightEndedEvent(reason, crashPanelDelay, preparePanel: PrepareEndPanel));
+    }
+
+    private void OnCargoBroken(Cargo cargo)
+    {
+        if (cargo != _missionCargo || _viewDrone == null ||
+            missionController.State == MissionState.Completed) return;
+        CrashDrone(_viewDrone, _viewDrone.GetComponent<Rigidbody>(),
+            _viewDrone.GetComponent<DronePhysicsSimulation>(),
+            "Миссия провалена\nГруз разрушен сильным ударом");
     }
 
     private void OnTimedFlightEnded(bool completed, float seconds)

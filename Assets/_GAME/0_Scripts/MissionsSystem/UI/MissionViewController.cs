@@ -41,6 +41,7 @@ public class MissionViewController : MonoBehaviour
 
         _tablet.SetMission(info);
         _userActivity.NotifyActivity();
-        _notification.Info(info.Objective, info.NotificationDuration);
+        if (info.ShowNotification)
+            _notification.Info(info.Objective, info.NotificationDuration);
     }
 }

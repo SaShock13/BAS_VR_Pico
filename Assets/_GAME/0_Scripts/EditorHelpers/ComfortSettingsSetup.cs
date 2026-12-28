@@ -126,7 +126,7 @@ public static class ComfortSettingsSetup
         var button=item.GetComponent<Button>(); button.onClick=new Button.ButtonClickedEvent(); item.SetActive(true); return button;
     }
 
-    private static Slider Slider(GameObject textTemplate,Transform parent,string name,float y,float min,float max,bool whole,out TMP_Text label)
+    internal static Slider Slider(GameObject textTemplate,Transform parent,string name,float y,float min,float max,bool whole,out TMP_Text label)
     {
         var row=new GameObject(name+"Row",typeof(RectTransform)); row.transform.SetParent(parent,false);
         Place((RectTransform)row.transform,y,new Vector2(700,80));

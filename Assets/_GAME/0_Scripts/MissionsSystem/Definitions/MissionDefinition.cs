@@ -21,6 +21,9 @@ public class MissionDefinition : ScriptableObject
 
     public List<MissionStepData> Steps = new();
 
+    public bool IsTutorial => Steps.Exists(step => step is AssemblyTutorialStepData ||
+        step is CustomizationTutorialStepData || step is FlightTutorialStepData);
+
     [Min(0f), Tooltip("Flight time limit in seconds. Zero leaves the mission untimed.")]
     public float FlightTimeLimit;
 

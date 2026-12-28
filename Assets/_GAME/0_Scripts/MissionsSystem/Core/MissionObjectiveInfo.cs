@@ -9,9 +9,10 @@ public readonly struct MissionObjectiveInfo
     public int TotalSteps { get; }
     public string Briefing { get;}
     public float NotificationDuration { get; }
+    public bool ShowNotification { get; }
 
     public MissionObjectiveInfo(string name, string briefing, string objective, int stepNum , int totalSteps,
-        float notificationDuration = 0f)
+        float notificationDuration = 0f, bool showNotification = true)
     {
         MissionName = name;
         Briefing = briefing;
@@ -19,5 +20,6 @@ public readonly struct MissionObjectiveInfo
         CurrentStep = stepNum;
         TotalSteps = totalSteps;
         NotificationDuration = notificationDuration > 0f ? notificationDuration : 3f;
+        ShowNotification = showNotification;
     }
 }

@@ -68,6 +68,8 @@ public sealed class DroneValidationStateService : IInitializable, IDisposable
             {
                 if (result.IsReady && GetResult(droneId) == result)
                     _bus.Publish(new ManualDroneValidationPassedEvent(droneId));
+                else if (!result.IsReady && GetResult(droneId) == result)
+                    _bus.Publish(new ManualDroneValidationFailedEvent(droneId));
             }, () => _geometryHighlights?.Clear(droneId), step =>
             {
                 if (step.GeometryCollisions.Count > 0)
@@ -77,6 +79,8 @@ public sealed class DroneValidationStateService : IInitializable, IDisposable
         {
             _geometryHighlights?.Clear(droneId);
             ShowValidationResult(result);
+            if (!result.IsReady && GetResult(droneId) == result)
+                _bus.Publish(new ManualDroneValidationFailedEvent(droneId));
         }
     }
 

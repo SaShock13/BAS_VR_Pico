@@ -76,6 +76,7 @@ public static class RigidCargoGrabberSetup
         ArmCoverPrototypeSetup.AddMenuEntry(config);
         PlaceNextToWinch(config, winch);
         AssetDatabase.SaveAssets();
+        DroneAttachmentModelSetup.Run();
         Verify();
         Debug.Log("Rigid cargo grabber configured: yellow prefab, 5cm capture, menu neighbour and shared bottom socket.");
     }
@@ -134,11 +135,11 @@ public static class RigidCargoGrabberSetup
         if (config == null || config.PartType != PartType.RigidCargoGrabber || config.Prefab == null)
             throw new InvalidOperationException("Rigid grabber config missing.");
         var mount = config.Prefab.GetComponent<WinchMount>();
-        if (mount == null || !mount.RigidCapture || Mathf.Abs(mount.RigidReach - .05f) > .0001f)
+        if (mount == null || !mount.RigidCapture || mount.RigidCargoAnchor == null || mount.RigidJaws.Length != 3)
             throw new InvalidOperationException("Rigid capture mode/reach incorrect.");
-        var color = config.Prefab.GetComponentInChildren<MeshRenderer>().sharedMaterial.GetColor("_BaseColor");
-        if (color.r < .9f || color.g < .7f || color.b > .1f)
-            throw new InvalidOperationException("Rigid grabber is not yellow.");
+        var material = AssetDatabase.LoadAssetAtPath<Material>(DroneAttachmentModelSetup.ArtPath + "/MAT_FPV_Winch_Atlas.mat");
+        if (config.Prefab.GetComponentsInChildren<MeshRenderer>().Any(r => r.sharedMaterial != material))
+            throw new InvalidOperationException("Rigid grabber does not use the imported PBR material.");
         var winch = AssetDatabase.LoadAssetAtPath<PartConfig>(WinchConfigPath);
         var menu = AssetDatabase.LoadAssetAtPath<GameObject>(MenuPath);
         var links = menu.GetComponentsInChildren<PartViewConfigLink>(true);
@@ -159,7 +160,7 @@ public static class RigidCargoGrabberSetup
         var address = AddressableAssetSettingsDefaultObject.Settings.FindAssetEntry(
             AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(config.Prefab)))?.address;
         if (address != config.PrefabAddress) throw new InvalidOperationException("Addressables registration missing.");
-        Debug.Log($"Rigid grabber verification passed: yellow prefab, neighbouring menu entry, 5cm reach, {sockets} bottom mounts.");
+        Debug.Log($"Rigid grabber verification passed: articulated FBX, neighbouring menu entry, capture point, {sockets} bottom mounts.");
     }
 }
 #endif

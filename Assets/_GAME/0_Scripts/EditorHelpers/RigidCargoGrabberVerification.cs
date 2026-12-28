@@ -26,6 +26,11 @@ public static class RigidCargoGrabberVerification
             var mount = drone.AddComponent<WinchMount>();
             mount.RigidCapture = true;
             mount.RigidReach = .05f;
+            var capturePoint = new GameObject("CargoAttachPoint").transform;
+            capturePoint.SetParent(drone.transform, false);
+            capturePoint.localPosition = mount.CableExit + Vector3.down * mount.RigidReach;
+            mount.RigidCargoAnchor = capturePoint;
+            mount.CaptureRadius = .001f;
             var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
             SceneManager.MoveGameObjectToScene(cube, scene);
             cube.transform.localScale = Vector3.one * .2f;
@@ -53,11 +58,15 @@ public static class RigidCargoGrabberVerification
 
             PlaceCargo(.055f);
             grabber.Toggle();
+            for (int i = 0; i < 12; i++) tick.Invoke(grabber, null);
             if (cargo.IsAttached) throw new Exception("Rigid grabber reaches beyond 5cm.");
+            grabber.Toggle();
+            for (int i = 0; i < 12; i++) tick.Invoke(grabber, null);
             PlaceCargo(.049f);
             tick.Invoke(grabber, null);
             if (cargo.IsAttached) throw new Exception("Rigid grabber captures without a button press.");
             grabber.Toggle();
+            for (int i = 0; i < 12; i++) tick.Invoke(grabber, null);
             if (!cargo.IsAttached || Mathf.Abs(grabber.SuspendedMass - cargoBody.mass) > .0001f)
                 throw new Exception("Rigid grabber did not capture or has the wrong payload mass.");
             var grip = drone.GetComponent<ConfigurableJoint>();

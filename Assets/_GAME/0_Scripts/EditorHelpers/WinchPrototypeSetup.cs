@@ -173,6 +173,7 @@ public static class WinchPrototypeSetup
         ArmCoverPrototypeSetup.AddMenuEntry(config);
         ConfigureSockets();
         AssetDatabase.SaveAssets();
+        DroneAttachmentModelSetup.Run();
         Verify();
         Debug.Log("Winch prototype configured: part, menu, Addressables and bottom-plate sockets.");
     }
@@ -186,10 +187,10 @@ public static class WinchPrototypeSetup
         var prefab = config.Prefab;
         var mount = prefab.GetComponent<WinchMount>();
         if (mount == null || mount.CableMaterial == null || prefab.GetComponent<Rigidbody>() == null ||
-            prefab.GetComponent<XRGrabInteractable>()?.colliders.Count != 1)
+            prefab.GetComponent<XRGrabInteractable>()?.colliders.Count != 2 || mount.HookVisual == null)
             throw new InvalidOperationException("Winch prefab components are incomplete.");
         if (Vector3.Distance(prefab.GetComponentInChildren<MeshFilter>().sharedMesh.bounds.size,
-                new Vector3(.10f, .05f, .07f)) > .0001f)
+                new Vector3(.07f, .044925f, .03174f)) > .0001f)
             throw new InvalidOperationException("Winch housing dimensions are incorrect.");
         var settings = AddressableAssetSettingsDefaultObject.Settings;
         if (settings.FindAssetEntry(AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(prefab)))?.address != config.PrefabAddress)

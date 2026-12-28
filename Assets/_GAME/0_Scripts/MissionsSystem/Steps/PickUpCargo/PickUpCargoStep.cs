@@ -19,7 +19,7 @@ public class PickUpCargoStep : MissionStep
         if (_cargo != null && _cargo.IsAttached) Complete();
     }
 
-    public override string Description => "Pick Up Cargo";
+    public override string Description => "Зацепите груз лебёдкой или жёстким захватом. Начните подъём плавно.";
 
     public override void Enter()
     {

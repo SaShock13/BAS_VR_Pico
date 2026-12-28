@@ -1,0 +1,56 @@
+{
+  "unity": "6000.3.7f1",
+  "prefabs": [
+    {
+      "path": "Assets/_GAME/Prefabs/NewParts/Winch/Winch.prefab",
+      "guid": "f89aeee637b67b543a71e499e706bd1c",
+      "rigid": false,
+      "meshSources": [
+        "Assets/_GAME/Art/DroneWinch/Models/Winch_Body.fbx",
+        "Assets/_GAME/Art/DroneWinch/Models/Winch_Grab.fbx"
+      ],
+      "renderers": 2,
+      "stowedCableGap": 0.0,
+      "capturePoint": [
+        0.0,
+        -0.048,
+        0.0
+      ],
+      "captureRadius": 0.008,
+      "jaws": [],
+      "xrColliders": 2
+    },
+    {
+      "path": "Assets/_GAME/Prefabs/NewParts/RigidCargoGrabber/RigidCargoGrabber.prefab",
+      "guid": "9dca3a1687c8e8042b4c6f73d79fcbeb",
+      "rigid": true,
+      "meshSources": [
+        "Assets/_GAME/Art/DroneWinch/Models/RigidGrab.fbx"
+      ],
+      "renderers": 4,
+      "stowedCableGap": null,
+      "capturePoint": [
+        0.0,
+        -0.0565,
+        0.0
+      ],
+      "captureRadius": 0.008,
+      "jaws": [
+        "RigidGrab_Jaw_A",
+        "RigidGrab_Jaw_B",
+        "RigidGrab_Jaw_C"
+      ],
+      "xrColliders": 1
+    }
+  ],
+  "checks": {
+    "compilation": "PASS",
+    "catalogSocketsAndAddresses": "PASS",
+    "realPrefabPhysics": "PASS",
+    "legacyWinchPhysics": "PASS",
+    "legacyRigidPhysics": "PASS",
+    "picoPerfReview": "OK",
+    "onDevice": "NOT_TESTED",
+    "playModeEntered": false
+  }
+}

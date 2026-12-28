@@ -10,6 +10,8 @@ public sealed class CustomizationTutorialStepData : MissionStepData
     [TextArea(2, 5)] public string Description;
 
     public override MissionStep CreateStep(SceneMissionBinder binder) => new CustomizationTutorialStep(this, binder);
+
+    public override string WithControllerNames(string description) => description;
 }
 
 public sealed class CustomizationTutorialStep : MissionStep

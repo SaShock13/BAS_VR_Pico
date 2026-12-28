@@ -3,20 +3,28 @@ using UnityEngine.SceneManagement;
 
 public class Cargo : MonoBehaviour
 {
+    [SerializeField, Min(.01f)] private float breakingImpulse = .55f;
+    [SerializeField] private GameObject brokenVisual;
+    public bool IsBroken { get; private set; }
+    public Vector3 LastReleasePosition { get; private set; }
+    public event System.Action<Cargo> Broken;
     public Rigidbody Body { get; private set; }
     public bool IsAttached { get; private set; }
     public bool WasPickedUp { get; private set; }
     public bool IsDelivered { get; private set; }
     private Collider[] _captureShapes;
+    private Renderer _intactRenderer;
     private PhysicsScene _physicsScene;
     private float _lastSupportTime = float.NegativeInfinity;
     public bool HasSupport => Time.time - _lastSupportTime <= Time.fixedDeltaTime * 2f ||
         (_lastSupportTime > float.NegativeInfinity && Body != null && Body.IsSleeping());
-    public bool CanAttach => isActiveAndEnabled && !IsAttached && !IsDelivered && Body != null && !Body.isKinematic;
+    public bool CanAttach => isActiveAndEnabled && !IsBroken && !IsAttached && !IsDelivered && Body != null && !Body.isKinematic;
+    public bool CanRemainAttached => isActiveAndEnabled && !IsBroken && IsAttached && !IsDelivered && Body != null && !Body.isKinematic;
 
     private void Awake()
     {
         Body = GetComponent<Rigidbody>();
+        _intactRenderer = GetComponent<Renderer>();
         _captureShapes = GetComponentsInChildren<Collider>();
         _physicsScene = gameObject.scene.GetPhysicsScene();
     }
@@ -50,8 +58,30 @@ public class Cargo : MonoBehaviour
 
     private void OnCollisionStay(Collision collision)
     {
+        CheckImpact(collision);
         for (int i = 0; i < collision.contactCount; i++)
             if (collision.GetContact(i).normal.y > 0.5f) { _lastSupportTime = Time.time; break; }
+    }
+
+    private void OnCollisionEnter(Collision collision) => CheckImpact(collision);
+
+    private void CheckImpact(Collision collision)
+    {
+        if (!isActiveAndEnabled || IsBroken || IsDelivered || Body == null) return;
+        ApplyImpact(collision.impulse.magnitude);
+    }
+
+    public void ApplyImpact(float impulse)
+    {
+        if (IsBroken || IsDelivered || impulse <= breakingImpulse) return;
+        IsBroken = true;
+        IsAttached = false;
+        if (brokenVisual != null)
+        {
+            if (_intactRenderer != null) _intactRenderer.enabled = false;
+            brokenVisual.SetActive(true);
+        }
+        Broken?.Invoke(this);
     }
 
     public void PickUp()
@@ -63,11 +93,15 @@ public class Cargo : MonoBehaviour
         MissionEvents.CargoPickedUp?.Invoke();
     }
 
-    public void Release() => IsAttached = false;
+    public void Release()
+    {
+        if (IsAttached) LastReleasePosition = transform.position;
+        IsAttached = false;
+    }
 
     public void Deliver()
     {
-        if (!WasPickedUp || IsAttached || IsDelivered) return;
+        if (!WasPickedUp || IsAttached || IsDelivered || IsBroken) return;
         IsDelivered = true;
         MissionEvents.CargoDelivered?.Invoke();
     }

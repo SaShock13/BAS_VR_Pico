@@ -17,7 +17,10 @@ public static class AssemblyDisassemblyTutorialVerification
         Require(!Application.isPlaying, "Edit Mode only.");
         var mission = AssetDatabase.LoadAssetAtPath<MissionDefinition>(
             "Assets/_GAME/0_Scripts/MissionsSystem/Definitions/AssTutorMission.asset");
-        Require(mission.Steps.Count == 15, "Expected creation, grabbing, nine installation steps, three detail steps and validation.");
+        Require(mission.Steps.Count == 16, "Expected assembly, disassembly, failed validation, repair and successful validation.");
+        Require(((AssemblyTutorialStepData)mission.Steps[13]).Action == AssemblyTutorialStepData.Objective.ValidateMissingPropeller &&
+                ((AssemblyTutorialStepData)mission.Steps[14]).Action == AssemblyTutorialStepData.Objective.ReinstallSelectedPart,
+            "Failed validation must precede repair.");
         Require(((AssemblyTutorialStepData)mission.Steps[0]).Action == AssemblyTutorialStepData.Objective.CreateBottomPlate &&
                 ((AssemblyTutorialStepData)mission.Steps[1]).Action == AssemblyTutorialStepData.Objective.GrabBottomPlate,
             "Creation must precede the dedicated grabbing step.");
@@ -111,6 +114,16 @@ public static class AssemblyDisassemblyTutorialVerification
             detach.Tick(); Require(!detach.IsCompleted, "Wrong detach completed the step.");
             bus.Publish(new PartSocketDetachRequest { PartInstanceId = "prop" });
             detach.Tick(); Require(detach.IsCompleted, "Actual detachment not detected."); Exit(detach);
+
+            var failedValidation = Step(AssemblyTutorialStepData.Objective.ValidateMissingPropeller);
+            data[data.Count - 1].RequiredCount = 4;
+            bus.Publish(new ManualDroneValidationFailedEvent("other"));
+            Require(!failedValidation.IsCompleted, "Another drone's failed validation accepted.");
+            bus.Publish(new ManualDroneValidationPassedEvent("root"));
+            Require(!failedValidation.IsCompleted, "Successful validation accepted as the missing-propeller lesson.");
+            bus.Publish(new ManualDroneValidationFailedEvent("root"));
+            Require(failedValidation.IsCompleted, "Failed validation with a missing propeller not detected.");
+            Exit(failedValidation);
 
             var reinstall = Step(AssemblyTutorialStepData.Objective.ReinstallSelectedPart);
             reinstall.Tick(); Require(!reinstall.IsCompleted, "Free part accepted as installed.");
