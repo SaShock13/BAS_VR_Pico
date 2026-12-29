@@ -24,6 +24,14 @@ public static class TutorialSession
     private static void Reset() => Pending = null;
 }
 
+public sealed class SkipTutorialStepRequest : IAppEvent
+{
+    public string EventId => nameof(SkipTutorialStepRequest);
+    public DateTime Timestamp { get; set; } = DateTime.UtcNow;
+    public TutorialKind Kind;
+    public int StepIndex;
+}
+
 public sealed class TutorialNavigationService : IInitializable, IDisposable
 {
     private readonly IEventBus _bus;
@@ -32,7 +40,7 @@ public sealed class TutorialNavigationService : IInitializable, IDisposable
     private readonly Clean_AssemblySystem _assembly;
     private readonly FlightTutorialService _flight;
     private readonly Scene _scene;
-    private IDisposable _subscription, _stopSubscription;
+    private IDisposable _subscription, _stopSubscription, _skipSubscription;
     private MissionController _controller;
     private SceneMissionBinder _binder;
     private Action _cancelAssemblyAutoStart;
@@ -47,6 +55,12 @@ public sealed class TutorialNavigationService : IInitializable, IDisposable
     public void Initialize()
     {
         _subscription = _bus.Subscribe<StartTutorialRequest>(e => Start(e.Kind));
+        _skipSubscription = _bus.Subscribe<SkipTutorialStepRequest>(e =>
+        {
+            var definition = _catalog.Get(e.Kind);
+            if (e.Kind == TutorialKind.Flight) _flight?.SkipTutorialStep(definition, e.StepIndex);
+            else _controller?.SkipTutorialStep(definition, e.StepIndex);
+        });
         _stopSubscription = _bus.Subscribe<StopTutorialRequest>(e =>
         {
             if (e.Kind == TutorialKind.Flight) _flight?.StopTutorial();
@@ -161,7 +175,7 @@ public sealed class TutorialNavigationService : IInitializable, IDisposable
         finally { _busy = false; }
     }
 
-    public void Dispose() { _disposed = true; _subscription?.Dispose(); _stopSubscription?.Dispose(); }
+    public void Dispose() { _disposed = true; _subscription?.Dispose(); _stopSubscription?.Dispose(); _skipSubscription?.Dispose(); }
 }
 
 public sealed class TutorialSceneTransitionRequest : IAppEvent

@@ -33,6 +33,9 @@ public class MissionController : MonoBehaviour  /// todo UI сделать ил�
     public MissionState State =>
         _runtime?.State ?? MissionState.Inactive;
 
+    public void SkipTutorialStep(MissionDefinition definition, int expectedStep) =>
+        _runtime?.SkipTutorialStep(definition, expectedStep);
+
     private void Update()
     {
         if (_armedMission != null && player != null && _startZone != null &&

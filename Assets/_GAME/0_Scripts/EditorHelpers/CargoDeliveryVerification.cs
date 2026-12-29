@@ -73,6 +73,15 @@ public static class CargoDeliveryVerification
             Require(!routeStep.IsCompleted, "Dropped cargo completed passage.");
             cargo.PickUp(); routeStep.Tick();
             Require(routeStep.IsCompleted, "Attached cargo cannot pass checkpoint.");
+            var earlyPickupLesson = new CargoHandlingStep((CargoHandlingStepData)mission.Steps[0], bus, cargo);
+            earlyPickupLesson.Enter();
+            var outdatedPage = (MissionCompletionFeedbackEvent)bus.Last;
+            earlyPickupLesson.Tick();
+            Require(earlyPickupLesson.IsCompleted, "Early pickup must skip remaining instruction pages.");
+            earlyPickupLesson.Exit();
+            var lastRequest = bus.Last;
+            outdatedPage.OnDismissed();
+            Require(ReferenceEquals(lastRequest, bus.Last), "Expired lesson queued another page after pickup.");
 
             int brokenEvents = 0;
             cargo.Broken += _ => brokenEvents++;

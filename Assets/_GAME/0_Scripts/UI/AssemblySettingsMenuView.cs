@@ -12,6 +12,7 @@ public sealed class AssemblySettingsMenuView : MonoBehaviour
     {
         settingsPage.SetActive(false);
         foreach (var control in mainControls) control.SetActive(false);
+        tutorialPage.GetComponentInChildren<TutorialMenuView>(true)?.SetMissionEntryAllowed(false);
         tutorialPage.SetActive(true);
     }
     public void CloseTutorials() => Show(false);
@@ -22,5 +23,7 @@ public sealed class AssemblySettingsMenuView : MonoBehaviour
         settingsPage.SetActive(settings);
         if (tutorialPage != null) tutorialPage.SetActive(false);
         foreach (var control in mainControls) control.SetActive(!settings);
+        if (tutorialPage != null)
+            tutorialPage.GetComponentInChildren<TutorialMenuView>(true)?.SetMissionEntryAllowed(!settings);
     }
 }

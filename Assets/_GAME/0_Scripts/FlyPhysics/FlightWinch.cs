@@ -1,14 +1,14 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// Three short constrained segments: bounded physics cost for a 20 cm cable.
+// One hard distance constraint avoids elastic error accumulating through a light chain.
 public sealed class FlightWinch : MonoBehaviour
 {
-    private const int SegmentCount = 3;
+    private const int SegmentCount = 1;
     private const float MaximumLength = .20f;
     private const float MinimumLength = .018f;
     private const float CableSpeed = .10f;
-    private const float SegmentMass = .015f;
+    private const float SegmentMass = .045f;
     private const float HookRadius = .015f;
     private const float CargoSwingDegrees = 20f;
     private readonly Rigidbody[] _segments = new Rigidbody[SegmentCount];
@@ -20,6 +20,8 @@ public sealed class FlightWinch : MonoBehaviour
     private GameObject _cable;
     private Cargo _cargo;
     private ConfigurableJoint _grip;
+    private Collider[] _payloadShapes;
+    private Collider[] _payloadIgnoredShapes;
     private Cargo _captureTarget;
     private Collider[] _droneColliders;
     private Transform _hookParent;
@@ -107,7 +109,8 @@ public sealed class FlightWinch : MonoBehaviour
             rb.linearDamping = 1.5f;
             rb.angularDamping = 3f;
             rb.interpolation = RigidbodyInterpolation.Interpolate;
-            rb.solverIterations = 8;
+            rb.solverIterations = 16;
+            rb.solverVelocityIterations = 8;
             _segments[i] = rb;
             var joint = segment.AddComponent<ConfigurableJoint>();
             joint.autoConfigureConnectedAnchor = false;
@@ -188,6 +191,17 @@ public sealed class FlightWinch : MonoBehaviour
     {
         var point = CapturePoint;
         _cargo = cargo;
+        // A held payload must not fight its own carrier/hook collision constraints.
+        // Cache at capture time, including the flight-generated propeller disks.
+        _payloadShapes = cargo.GetComponentsInChildren<Collider>();
+        _payloadIgnoredShapes = _drone.GetComponentsInChildren<Collider>();
+        foreach (var payload in _payloadShapes)
+            foreach (var shape in _payloadIgnoredShapes)
+                if (payload != null && shape != null && shape.attachedRigidbody == _drone)
+                    Physics.IgnoreCollision(payload, shape, true);
+        if (_mount.HookCollider != null)
+            foreach (var payload in _payloadShapes)
+                if (payload != null) Physics.IgnoreCollision(payload, _mount.HookCollider, true);
         _state = CableState.Attached;
         _grip = owner.gameObject.AddComponent<ConfigurableJoint>();
         _grip.autoConfigureConnectedAnchor = false;
@@ -201,7 +215,7 @@ public sealed class FlightWinch : MonoBehaviour
         {
             // Balance effective masses only in this grip solver. The tiny offset
             // hook otherwise oscillates against a heavier payload; actual masses stay intact.
-            _grip.massScale = Mathf.Clamp(owner.mass / cargo.Body.mass, .01f, 1f);
+            _grip.massScale = 1f;
             _grip.lowAngularXLimit = new SoftJointLimit { limit = -CargoSwingDegrees };
             _grip.highAngularXLimit = new SoftJointLimit { limit = CargoSwingDegrees };
             _grip.angularYLimit = _grip.angularZLimit = new SoftJointLimit { limit = CargoSwingDegrees };
@@ -212,6 +226,18 @@ public sealed class FlightWinch : MonoBehaviour
 
     private void Release()
     {
+        if (_payloadShapes != null)
+            foreach (var payload in _payloadShapes)
+            {
+                if (payload == null) continue;
+                if (_payloadIgnoredShapes != null)
+                    foreach (var shape in _payloadIgnoredShapes)
+                        if (shape != null && shape.attachedRigidbody == _drone)
+                            Physics.IgnoreCollision(payload, shape, false);
+                if (_mount != null && _mount.HookCollider != null)
+                    Physics.IgnoreCollision(payload, _mount.HookCollider, false);
+            }
+        _payloadShapes = _payloadIgnoredShapes = null;
         if (_grip != null)
         {
             _grip.xMotion = _grip.yMotion = _grip.zMotion = ConfigurableJointMotion.Free;
@@ -339,3 +365,4 @@ public sealed class FlightWinch : MonoBehaviour
 
     private void OnDestroy() { if (_cable != null) DestroyOwned(_cable); }
 }
+

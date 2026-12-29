@@ -28,6 +28,8 @@ public sealed class TutorialMissionPanel : MonoBehaviour
     [SerializeField] private RectTransform completionActions, customizationOffer;
     [SerializeField] private RectTransform finishAction;
     [SerializeField] private GameObject repeatAction;
+    [SerializeField] private RectTransform nextAction;
+    [SerializeField] private TutorialFinishHoldButton finishHold;
     [SerializeField] private MeshFilter assemblyDroneSurface;
     [SerializeField] private MovablePanelView movable;
     [SerializeField] private CanvasGroup interaction;
@@ -39,6 +41,7 @@ public sealed class TutorialMissionPanel : MonoBehaviour
     private bool _subscribed, _active, _placed;
     private bool _completed, _interactive;
     private TutorialKind _kind;
+    private int _stepIndex;
 
     [Inject]
     public void Construct(IEventBus events)
@@ -105,6 +108,7 @@ public sealed class TutorialMissionPanel : MonoBehaviour
         if (!_active) CaptureHeading();
         _active = true;
         _completed = false;
+        _stepIndex = info.CurrentStep;
         SetActions(false, false);
         LocalizedGameText.Set(title, info.MissionName);
         LocalizedGameText.Set(progress, $"Шаг {info.CurrentStep + 1} / {info.TotalSteps}");
@@ -167,9 +171,11 @@ public sealed class TutorialMissionPanel : MonoBehaviour
 
     private void SetActions(bool completed, bool offer)
     {
+        if (finishHold != null) finishHold.CancelHold();
         if (completionActions != null) completionActions.gameObject.SetActive(_active);
         if (repeatAction != null) repeatAction.SetActive(completed);
-        if (finishAction != null) finishAction.anchoredPosition = new Vector2(completed ? -(panel.rect.width * .25f - 15f) : 0f, 0f);
+        if (nextAction != null) nextAction.gameObject.SetActive(_active && !completed);
+        if (finishAction != null) finishAction.anchoredPosition = new Vector2(-(panel.rect.width * .25f - 15f), 0f);
         if (customizationOffer != null) customizationOffer.gameObject.SetActive(offer);
         if (interaction != null)
         { interaction.interactable = _active; interaction.blocksRaycasts = _active; }
@@ -184,6 +190,12 @@ public sealed class TutorialMissionPanel : MonoBehaviour
         if (!_active) return;
         if (!_completed) _events?.Publish(new StopTutorialRequest { Kind = _kind });
         Hide();
+    }
+
+    public void NextStep()
+    {
+        if (!_active || _completed || _events == null) return;
+        _events.Publish(new SkipTutorialStepRequest { Kind = _kind, StepIndex = _stepIndex });
     }
 
     public void RepeatTutorial()

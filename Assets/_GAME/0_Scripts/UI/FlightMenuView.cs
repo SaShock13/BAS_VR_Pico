@@ -256,6 +256,11 @@ public sealed class FlightMenuView : MonoBehaviour
     {
         foreach (var button in _mainButtons)
             button.SetActive(visible && (!_crashed || IsCrashAction(button)));
+        if (_tutorialPage != null)
+        {
+            var tutorial = _tutorialPage.GetComponentInChildren<TutorialMenuView>(true);
+            if (tutorial != null) tutorial.SetMissionEntryAllowed(visible && !_crashed);
+        }
     }
 
     private bool IsCrashAction(GameObject action)

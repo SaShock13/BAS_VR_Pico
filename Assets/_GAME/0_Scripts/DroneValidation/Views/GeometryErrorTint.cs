@@ -18,6 +18,7 @@ internal sealed class GeometryErrorTint
 
     public void Add(Renderer renderer)
     {
+        _entries.RemoveAll(entry => entry.Renderer == null);
         var entry = new Entry { Renderer = renderer };
         entry.Slots = new MaterialPropertyBlock[renderer.sharedMaterials.Length];
         for (int i = 0; i < entry.Slots.Length; i++) entry.Slots[i] = new MaterialPropertyBlock();

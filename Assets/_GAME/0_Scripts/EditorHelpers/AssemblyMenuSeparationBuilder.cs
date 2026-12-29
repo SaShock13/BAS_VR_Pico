@@ -89,10 +89,6 @@ public static class AssemblyMenuSeparationBuilder
         var statsRect=(RectTransform)droneUI.transform;
         statsRect.sizeDelta=new Vector2(statsRect.sizeDelta.x,Mathf.Max(11,statsRect.sizeDelta.y));
         panelRect.sizeDelta=new Vector2(panelRect.sizeDelta.x,0);
-        var renameDrone=(Button)droneBinding.FindProperty("renameButton").objectReferenceValue;
-        var renameRect=(RectTransform)renameDrone.transform;
-        renameRect.anchorMin=new Vector2(0,1); renameRect.anchorMax=new Vector2(1,1);
-        renameRect.pivot=new Vector2(.5f,1); renameRect.anchoredPosition=new Vector2(0,-9.6f);
         var partsRect=(RectTransform)partsCanvas.transform;
         partsRect.sizeDelta=new Vector2(partsRect.sizeDelta.x,650);
         binding.FindProperty("systemMenu").objectReferenceValue=system;

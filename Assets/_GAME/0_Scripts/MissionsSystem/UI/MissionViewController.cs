@@ -8,11 +8,13 @@ public class MissionViewController : MonoBehaviour
     [Inject] private ITabletService _tablet;
     [Inject] private INotificationService _notification;
     [Inject] private IUserActivityService _userActivity;
+    [Inject] private IEventBus _events;
 
     private void OnEnable()
     {
         MissionEvents.MissionCompleted += OnMissionCompleted;
         MissionEvents.MissionFailed += OnMissionFailed;
+        MissionEvents.MissionStopped += OnMissionCompleted;
         MissionEvents.ObjectiveChanged += OnObjectiveChanged;
     }
 
@@ -21,6 +23,7 @@ public class MissionViewController : MonoBehaviour
     {
         MissionEvents.MissionCompleted -= OnMissionCompleted;
         MissionEvents.MissionFailed -= OnMissionFailed;
+        MissionEvents.MissionStopped -= OnMissionCompleted;
         MissionEvents.ObjectiveChanged -= OnObjectiveChanged;
     }
 
@@ -42,6 +45,11 @@ public class MissionViewController : MonoBehaviour
         _tablet.SetMission(info);
         _userActivity.NotifyActivity();
         if (info.ShowNotification)
-            _notification.Info(info.Objective, info.NotificationDuration);
+        {
+            if (info.NotificationLifetime != null)
+                _events.Publish(new MissionToastRequest(new ToastNotification(info.Objective,
+                    NotificationType.Info, info.NotificationDuration, lifetime: info.NotificationLifetime)));
+            else _notification.Info(info.Objective, info.NotificationDuration);
+        }
     }
 }

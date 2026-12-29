@@ -8,6 +8,7 @@ public class MissionContext
 
     public float ElapsedMissionTime;
     public MissionDefinition Definition;
+    public NotificationLifetime NotificationLifetime;
     public string TutorialDroneId;
     public string TutorialBodyId;
     public string TutorialDisassemblyPartId;

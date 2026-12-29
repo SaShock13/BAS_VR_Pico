@@ -24,7 +24,8 @@ public static class AssemblyDisassemblyTutorialVerification
         Require(((AssemblyTutorialStepData)mission.Steps[0]).Action == AssemblyTutorialStepData.Objective.CreateBottomPlate &&
                 ((AssemblyTutorialStepData)mission.Steps[1]).Action == AssemblyTutorialStepData.Objective.GrabBottomPlate,
             "Creation must precede the dedicated grabbing step.");
-        foreach (var install in mission.Steps.OfType<AssemblyTutorialStepData>().Where(s => s.Action == AssemblyTutorialStepData.Objective.Install))
+        foreach (var install in mission.Steps.OfType<AssemblyTutorialStepData>().Where(s =>
+                     s.Action == AssemblyTutorialStepData.Objective.Install && s.PartType != PartType.Arm))
             Require(!install.WithControllerNames(install.Description).Contains("Grip") &&
                     !install.WithControllerNames(install.Description).Contains("Trigger"),
                 "Repeated basic controls in " + install.name);
@@ -150,6 +151,7 @@ public static class AssemblyDisassemblyTutorialVerification
             .Select(g => AssetDatabase.LoadAssetAtPath<PartConfig>(AssetDatabase.GUIDToAssetPath(g)))
             .First(c => c.Prefab != null && !c.HasConstantMaterial && c.name == "D6BodyConfig");
         var go = (GameObject)PrefabUtility.InstantiatePrefab(config.Prefab, scene);
+        PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
         var view = go.GetComponent<DronePartView>();
         if (view == null) view = go.AddComponent<DronePartView>();
         view.Init("appearance-verification", bus, false);

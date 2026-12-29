@@ -205,7 +205,7 @@ public sealed class AssemblyTutorialStep : MissionStep
             _binder.EventBus.Publish(new MissionBriefingEvent(
                 (requirement.PartType == PartType.RadioAntenna
                     ? "Установите антенну приёмника на верхнюю пластину учебного дрона."
-                    : requirement.Description) + " Затем повторите валидацию.", 6f));
+                    : requirement.Description) + " Затем повторите валидацию.", 6f, Context.NotificationLifetime));
             return;
         }
         Complete();

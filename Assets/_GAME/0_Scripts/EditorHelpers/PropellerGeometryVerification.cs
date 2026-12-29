@@ -54,6 +54,7 @@ public static class PropellerGeometryVerification
         }
 
         VerifyErrorTint();
+        VerifyDeferredPreviewTint();
         VerifyTutorialMenuClosure();
 
         foreach (var path in new[] { "Assets/Scenes/BootMenu.unity",
@@ -115,6 +116,63 @@ public static class PropellerGeometryVerification
         finally
         {
             UnityEngine.Object.DestroyImmediate(node);
+        }
+    }
+
+    private static void VerifyDeferredPreviewTint()
+    {
+        var source = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        var preview = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        source.SetActive(false);
+        try
+        {
+            var part = source.AddComponent<DronePartView>();
+            typeof(DronePartView).GetField("_renderers", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(part, new[] { source.GetComponent<Renderer>() });
+            var renderer = preview.GetComponent<Renderer>();
+            var properties = new MaterialPropertyBlock();
+            properties.SetColor(ShaderIds.BaseColor, Color.green);
+            renderer.SetPropertyBlock(properties);
+
+            part.RegisterGeometryPreview(renderer);
+            renderer.GetPropertyBlock(properties);
+            Check(properties.GetColor(ShaderIds.BaseColor) == Color.green,
+                "Preview registration must not enable the tint before Geometry.");
+            renderer.GetPropertyBlock(properties, 0);
+            Check(properties.isEmpty, "Preview slots must remain unchanged before Geometry.");
+
+            part.SetGeometryErrorPulse(true);
+            renderer.GetPropertyBlock(properties, 0);
+            Check(properties.GetColor(ShaderIds.BaseColor) == Color.red,
+                "The first Geometry pulse must reach a preview registered before tint initialization.");
+
+            part.SetGeometryErrorPulse(false);
+            renderer.GetPropertyBlock(properties);
+            Check(properties.GetColor(ShaderIds.BaseColor) == Color.green,
+                "Clearing the highlight on panel closure must restore the preview color.");
+            renderer.GetPropertyBlock(properties, 0);
+            Check(properties.isEmpty, "Panel closure must remove the preview slot tint.");
+
+            var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            var tint = typeof(DronePartView).GetField("_geometryErrorTint", flags).GetValue(part);
+            var entries = (System.Collections.ICollection)typeof(GeometryErrorTint)
+                .GetField("_entries", flags).GetValue(tint);
+            int entryCount = entries.Count;
+            UnityEngine.Object.DestroyImmediate(preview);
+            preview = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            renderer = preview.GetComponent<Renderer>();
+            part.RegisterGeometryPreview(renderer);
+            Check(entries.Count == entryCount, "Reopening preflight must discard destroyed preview renderers.");
+            part.SetGeometryErrorPulse(true);
+            renderer.GetPropertyBlock(properties, 0);
+            Check(properties.GetColor(ShaderIds.BaseColor) == Color.red,
+                "A replacement preview must receive the Geometry pulse.");
+            part.SetGeometryErrorPulse(false);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(source);
+            UnityEngine.Object.DestroyImmediate(preview);
         }
     }
 

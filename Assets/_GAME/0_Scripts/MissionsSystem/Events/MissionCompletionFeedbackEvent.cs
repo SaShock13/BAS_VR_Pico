@@ -10,9 +10,10 @@ public sealed class MissionCompletionFeedbackEvent : IAppEvent
     public float Duration { get; }
     public Action OnDismissed { get; }
     public Action OnCancelled { get; }
+    public NotificationLifetime Lifetime { get; }
 
     public MissionCompletionFeedbackEvent(string message, SFXId? sound, bool isMissionComplete,
-        float duration = 0f, Action onDismissed = null, Action onCancelled = null)
+        float duration = 0f, Action onDismissed = null, Action onCancelled = null, NotificationLifetime lifetime = null)
     {
         Message = message;
         Sound = sound;
@@ -20,5 +21,6 @@ public sealed class MissionCompletionFeedbackEvent : IAppEvent
         Duration = duration;
         OnDismissed = onDismissed;
         OnCancelled = onCancelled;
+        Lifetime = lifetime;
     }
 }

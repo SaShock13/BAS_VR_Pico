@@ -67,6 +67,12 @@ public sealed class FlightTutorialService : IInitializable, IDisposable
 
     public void CancelAutoStart() => AutoStartPending = false;
 
+    public void SkipTutorialStep(MissionDefinition definition, int expectedStep)
+    {
+        if (!_ended && definition == _definition)
+            _controller?.SkipTutorialStep(definition, expectedStep);
+    }
+
     public void StopTutorial()
     {
         AutoStartPending = false;

@@ -37,6 +37,7 @@ public class MissionRuntime
     {
         _context = context;
         _context.Definition = _definition;
+        _context.NotificationLifetime = new NotificationLifetime();
 
         foreach (var step in _steps)
             step.Initialize(context);
@@ -49,7 +50,7 @@ public class MissionRuntime
         MissionEvents.MissionStarted?.Invoke(_definition.MissionName);
         if (!_definition.IsTutorial)
             _eventBus?.Publish(new MissionBriefingEvent(_definition.Briefing,
-            _definition.BriefingNotificationDuration));
+            _definition.BriefingNotificationDuration, _context.NotificationLifetime));
 
 
         if (_steps.Count > 0)
@@ -93,18 +94,33 @@ public class MissionRuntime
         if (!currentStep.IsCompleted)
             return;
 
-        currentStep.Exit();
+        AdvanceCurrentStep();
+    }
+
+    public void SkipTutorialStep(MissionDefinition definition, int expectedStep)
+    {
+        if (State != MissionState.Running || !_definition.IsTutorial ||
+            _definition != definition || _currentStepIndex != expectedStep || CurrentStep == null)
+            return;
+        AdvanceCurrentStep();
+    }
+
+    private void AdvanceCurrentStep()
+    {
+        CurrentStep.Exit();
         HideControllerButtonHint();
+        var previousNotifications = _context.NotificationLifetime;
+        previousNotifications?.Cancel();
+        _context.NotificationLifetime = new NotificationLifetime();
 
         var stepData = _currentStepIndex < _definition.Steps.Count
             ? _definition.Steps[_currentStepIndex] : null;
-        if (!_definition.IsTutorial)
-            _eventBus?.Publish(new MissionCompletionFeedbackEvent(
-            stepData != null ? stepData.CompletionMessage : "Отлично, вы сделали это!",
-            stepData == null || stepData.PlayCompletionSound
-                ? (SFXId?)(stepData != null ? stepData.CompletionSound : SFXId.MissionStepComplete) : null,
-            false,
-            stepData != null ? stepData.CompletionNotificationDuration : 0f));
+        // The completed step's text is obsolete; keep its sound immediate rather than queued.
+        if (!_definition.IsTutorial && (stepData == null || stepData.PlayCompletionSound))
+            _eventBus?.Publish(new PlaySFXRequest
+            {
+                SFXId = stepData != null ? stepData.CompletionSound : SFXId.MissionStepComplete
+            });
 
         _currentStepIndex++;
 
@@ -159,6 +175,7 @@ public class MissionRuntime
         bool wasActive = State == MissionState.Running || State == MissionState.Paused;
         if (wasActive)
             CurrentStep?.Exit();
+        _context?.NotificationLifetime?.Cancel();
         CancelPendingTransition();
         HideControllerButtonHint();
         State = MissionState.Inactive;
@@ -176,6 +193,8 @@ public class MissionRuntime
 
     private void Complete()
     {
+        _context.NotificationLifetime?.Cancel();
+        _context.NotificationLifetime = new NotificationLifetime();
         HideControllerButtonHint();
         State = MissionState.Completed;
         MissionEvents.TargetChanged?.Invoke(null);
@@ -187,12 +206,13 @@ public class MissionRuntime
             true,
             _definition.CompletionNotificationDuration,
             _context.CompletionNotificationDismissed,
-            _context.CompletionNotificationCancelled));
+            _context.CompletionNotificationCancelled, _context.NotificationLifetime));
     }
 
     private void Fail(string reason)
     {
         CurrentStep?.Exit();
+        _context?.NotificationLifetime?.Cancel();
         CancelPendingTransition();
         HideControllerButtonHint();
         State = MissionState.Failed;
@@ -235,7 +255,8 @@ public class MissionRuntime
             _currentStepIndex,
             _steps.Count,
             stepData != null ? stepData.ObjectiveNotificationDuration : 0f,
-            !_definition.IsTutorial && !(stepData is CargoHandlingStepData)
+            !_definition.IsTutorial && !(stepData is CargoHandlingStepData),
+            _context.NotificationLifetime
         );
     }
 }

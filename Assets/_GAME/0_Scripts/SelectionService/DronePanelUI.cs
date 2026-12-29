@@ -2,6 +2,7 @@ using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.XR.Interaction.Toolkit.Samples.SpatialKeyboard;
 using Zenject;
 
 public class DronePanelUI : MonoBehaviour
@@ -19,7 +20,7 @@ public class DronePanelUI : MonoBehaviour
     [SerializeField] private TMP_Text validationStatus;
     [SerializeField] private TMP_Text validationDetails;
     [SerializeField] private TMP_InputField nameInputField;
-    [SerializeField] private Button renameButton;
+    private XRKeyboardDisplay _nameKeyboard;
 
     [Inject]
     public void Construct(InspectorService inspector, DroneValidationStateService validation, IEventBus bus)
@@ -29,7 +30,9 @@ public class DronePanelUI : MonoBehaviour
         _bus = bus;
         _validation.Changed += RenderValidation;
         validateButton.onClick.AddListener(ValidateSelectedDrone);
-        renameButton.onClick.AddListener(RenameSelectedDrone);
+        _nameKeyboard = nameInputField.GetComponent<XRKeyboardDisplay>();
+        if (_nameKeyboard != null) _nameKeyboard.onTextSubmitted.AddListener(RenameSelectedDrone);
+        else nameInputField.onSubmit.AddListener(RenameSelectedDrone);
         Hide();
     }
 
@@ -63,10 +66,10 @@ public class DronePanelUI : MonoBehaviour
             _bus.Publish(new ValidateDroneRequest { DroneId = _droneId, PresentationFont = validationStatus.font });
     }
 
-    private void RenameSelectedDrone()
+    private void RenameSelectedDrone(string submittedName)
     {
-        if (_inspector.RenameSelectedDrone(nameInputField.text))
-            nameInputField.SetTextWithoutNotify(nameInputField.text.Trim());
+        if (!string.IsNullOrEmpty(_droneId) && _inspector.RenameSelectedDrone(submittedName))
+            nameInputField.SetTextWithoutNotify(submittedName.Trim());
     }
 
     private void RenderValidation()
@@ -104,6 +107,7 @@ public class DronePanelUI : MonoBehaviour
         }
         if (_validation != null) _validation.Changed -= RenderValidation;
         if (validateButton != null) validateButton.onClick.RemoveListener(ValidateSelectedDrone);
-        if (renameButton != null) renameButton.onClick.RemoveListener(RenameSelectedDrone);
+        if (_nameKeyboard != null) _nameKeyboard.onTextSubmitted.RemoveListener(RenameSelectedDrone);
+        else if (nameInputField != null) nameInputField.onSubmit.RemoveListener(RenameSelectedDrone);
     }
 }

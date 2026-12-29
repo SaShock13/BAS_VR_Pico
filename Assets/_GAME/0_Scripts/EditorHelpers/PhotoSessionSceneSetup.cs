@@ -123,21 +123,58 @@ public static class PhotoSessionSceneSetup
         Debug.Log("Photo session scene and entry buttons created.");
     }
 
+    [MenuItem("Tools/BAS VR/Photo Session/Move entries to drone panels")]
+    public static void MoveEntriesToDronePanels()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Edit Mode only.");
+        foreach (var path in new[] { MenuNavigationService.ConstructorScenePath, "Assets/Scenes/HangarScene.unity" })
+        {
+            var scene = SceneManager.GetSceneByPath(path);
+            bool opened = !scene.IsValid() || !scene.isLoaded;
+            if (opened) scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+            try
+            {
+                if (path == MenuNavigationService.ConstructorScenePath) AddAssemblyEntry(scene);
+                else
+                {
+                    var panel = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<GarageDronePanel>(true)).Single();
+                    if (panel.transform.Find("PhotoSession") == null)
+                        CreateEntry(panel.GetComponentsInChildren<Button>(true).Single(b => b.name == "ReturnDrone"),
+                            panel.transform, new Vector2(0, -1.15f), new Vector2(8.5f, 1.03f));
+                }
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene);
+            }
+            finally { if (opened) EditorSceneManager.CloseScene(scene, true); }
+        }
+    }
+
     private static void AddAssemblyEntry(Scene scene)
     {
         var menu = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<AssemblySettingsMenuView>(true)).Single();
-        var template = menu.GetComponentsInChildren<Button>(true).Single(b => b.name == "OpenGarage");
-        if (template.transform.parent.Find("PhotoSession") != null) return;
-        var quit = menu.GetComponentsInChildren<Button>(true).Single(b => b.name == "QuitGame");
-        var rect = (RectTransform)quit.transform;
-        rect.anchoredPosition = new Vector2(-265, -280);
-        rect.sizeDelta = new Vector2(510, 56);
-        var entry = CreateEntry(template, template.transform.parent, new Vector2(265, -280), new Vector2(510, 56));
         var settings = new SerializedObject(menu);
         var controls = settings.FindProperty("mainControls");
-        controls.InsertArrayElementAtIndex(controls.arraySize);
-        controls.GetArrayElementAtIndex(controls.arraySize - 1).objectReferenceValue = entry.gameObject;
+        var kept = new System.Collections.Generic.List<GameObject>();
+        for (int i = 0; i < controls.arraySize; i++)
+        {
+            var control = controls.GetArrayElementAtIndex(i).objectReferenceValue as GameObject;
+            if (control != null && control.GetComponent<PhotoSessionEntryView>() == null) kept.Add(control);
+        }
+        controls.arraySize = kept.Count;
+        for (int i = 0; i < kept.Count; i++) controls.GetArrayElementAtIndex(i).objectReferenceValue = kept[i];
         settings.ApplyModifiedPropertiesWithoutUndo();
+        foreach (var old in menu.GetComponentsInChildren<PhotoSessionEntryView>(true))
+            Undo.DestroyObjectImmediate(old.gameObject);
+        var quit = menu.GetComponentsInChildren<Button>(true).Single(b => b.name == "QuitGame");
+        var rect = (RectTransform)quit.transform;
+        rect.anchoredPosition = new Vector2(0, -280);
+        rect.sizeDelta = new Vector2(650, 56);
+        foreach (var panel in scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<DronePanelUI>(true)))
+        {
+            var template = panel.GetComponentsInChildren<Button>(true).SingleOrDefault(b => b.name == "SendToGarage");
+            if (template == null || template.transform.parent.Find("PhotoSession") != null) continue;
+            CreateEntry(template, template.transform.parent, new Vector2(.55f, -6.15f), new Vector2(7.7f, 1.05f));
+        }
     }
 
     private static Button CreateEntry(Button template, Transform parent, Vector2 position, Vector2 size)
@@ -149,7 +186,7 @@ public static class PhotoSessionSceneSetup
         rect.anchoredPosition = position;
         rect.sizeDelta = size;
         var label = button.GetComponentInChildren<TMP_Text>(true);
-        label.text = "Фотосессия";
+        LocalizedGameText.Set(label, "Фотосессия");
         if (button.TryGetComponent<MenuTooltip>(out var tooltip)) tooltip.Configure("Открыть выбранный дрон в фотостудии.");
         button.gameObject.AddComponent<PhotoSessionEntryView>();
         return button;

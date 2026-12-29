@@ -168,6 +168,7 @@ public static class MissionHintRegressionChecks
             definition.Steps.Add(secondData);
             var messages = new List<ToastNotification>();
             notifications.ToastRequested += messages.Add;
+            bus.Subscribe<MissionToastRequest>(e => messages.Add(e.Notification));
             int audioRequests = 0;
             bus.Subscribe<PlaySFXRequest>(_ => audioRequests++);
             feedback.Initialize();
@@ -178,24 +179,26 @@ public static class MissionHintRegressionChecks
             var second = new CompletionTestStep();
             var runtime = new MissionRuntime(new List<MissionStep> { first, second },
                 new List<MissionCondition>(), definition, bus);
-            runtime.Start(new MissionContext());
+            var notificationContext = new MissionContext();
+            runtime.Start(notificationContext);
+            var firstLifetime = notificationContext.NotificationLifetime;
             runtime.Tick();
             Assert.AreEqual(0, messages.Count);
             first.Finish();
             runtime.Tick();
-            Assert.AreEqual(1, messages.Count);
-            Assert.AreEqual("First step success", messages[0].Text);
-            Assert.AreEqual(SFXId.MissionStepComplete, messages[0].Sound);
+            Assert.IsTrue(firstLifetime.IsCancelled);
+            Assert.AreNotSame(firstLifetime, notificationContext.NotificationLifetime);
+            Assert.IsFalse(notificationContext.NotificationLifetime.IsCancelled);
+            Assert.AreEqual(0, messages.Count, "Completed step feedback must not delay the next objective.");
             second.Finish();
             runtime.Tick();
             Assert.AreEqual(MissionState.Completed, runtime.State);
-            Assert.AreEqual(3, messages.Count);
-            Assert.AreEqual("Second step success", messages[1].Text);
-            Assert.AreEqual("Mission success", messages[2].Text);
-            Assert.AreEqual(SFXId.MissionCompleteSound, messages[2].Sound);
-            Assert.AreEqual(0, audioRequests, "Audio must wait until the queued toast is displayed.");
+            Assert.AreEqual(1, messages.Count);
+            Assert.AreEqual("Mission success", messages[0].Text);
+            Assert.AreEqual(SFXId.MissionCompleteSound, messages[0].Sound);
+            Assert.AreEqual(2, audioRequests, "Step sounds play immediately; the final sound waits for its toast.");
             runtime.Tick();
-            Assert.AreEqual(3, messages.Count, "Completion must be emitted once.");
+            Assert.AreEqual(1, messages.Count, "Completion must be emitted once.");
 
             messages.Clear();
             firstData.PlayCompletionSound = false;
@@ -206,9 +209,8 @@ public static class MissionHintRegressionChecks
             silent.Start(new MissionContext());
             silentStep.Finish();
             silent.Tick();
-            Assert.AreEqual(2, messages.Count);
+            Assert.AreEqual(1, messages.Count);
             Assert.IsNull(messages[0].Sound);
-            Assert.IsNull(messages[1].Sound);
             messages.Clear();
             var stopped = new MissionRuntime(new List<MissionStep> { new CompletionTestStep() },
                 new List<MissionCondition>(), definition, bus);
@@ -233,9 +235,9 @@ public static class MissionHintRegressionChecks
             Assert.AreEqual(5.25f, timed.GetObjectiveInfo().NotificationDuration);
             timedStep.Finish();
             timed.Tick();
-            Assert.AreEqual(3, messages.Count);
-            Assert.AreEqual(2f, messages[1].Duration);
-            Assert.AreEqual(8f, messages[2].Duration);
+            Assert.AreEqual(2, messages.Count);
+            Assert.IsTrue(messages[0].Lifetime.IsCancelled, "Old briefing must expire on step completion.");
+            Assert.AreEqual(8f, messages[1].Duration);
 
             messages.Clear();
             definition.BriefingNotificationDuration = 0f;
@@ -250,13 +252,15 @@ public static class MissionHintRegressionChecks
             Assert.AreEqual(3f, defaults.GetObjectiveInfo().NotificationDuration);
             defaultStep.Finish();
             defaults.Tick();
-            Assert.AreEqual(3f, messages[1].Duration);
-            Assert.AreEqual(4f, messages[2].Duration);
+            Assert.AreEqual(2, messages.Count);
+            Assert.IsTrue(messages[0].Lifetime.IsCancelled);
+            Assert.AreEqual(4f, messages[1].Duration);
             messages.Clear();
             bus.Publish(new MissionBriefingEvent(" "));
             Assert.AreEqual(0, messages.Count, "An empty briefing must not produce a blank toast.");
             RunFlightHandoffChecks(bus, definition, messages);
             RunControllerStepBindingChecks(bus, definition);
+            RunTutorialNotificationLifetimeChecks(bus);
             feedback.Dispose();
             Assert.AreEqual(0, bus.GetSubscriberCount<MissionCompletionFeedbackEvent>());
             Assert.AreEqual(0, bus.GetSubscriberCount<MissionBriefingEvent>());
@@ -354,6 +358,43 @@ public static class MissionHintRegressionChecks
         }
     }
 
+    private static void RunTutorialNotificationLifetimeChecks(Bus bus)
+    {
+        var definition = ScriptableObject.CreateInstance<MissionDefinition>();
+        var data = ScriptableObject.CreateInstance<FlightTutorialStepData>();
+        MissionRuntime runtime = null;
+        try
+        {
+            definition.Steps.Add(data);
+            definition.Steps.Add(data);
+            runtime = new MissionRuntime(new List<MissionStep> { new CompletionTestStep(), new CompletionTestStep() },
+                new List<MissionCondition>(), definition, bus);
+            var context = new MissionContext();
+            runtime.Start(context);
+            var old = context.NotificationLifetime;
+            runtime.SkipTutorialStep(definition, 0);
+            Assert.IsTrue(old.IsCancelled, "Skipping a tutorial step must expire its messages.");
+            Assert.IsFalse(context.NotificationLifetime.IsCancelled);
+            var current = context.NotificationLifetime;
+            runtime.FailFlight("Test failure");
+            Assert.IsTrue(current.IsCancelled, "Failure must expire current tutorial messages.");
+            runtime.Stop();
+            runtime = new MissionRuntime(new List<MissionStep> { new CompletionTestStep() },
+                new List<MissionCondition>(), definition, bus);
+            runtime.Start(context);
+            current = context.NotificationLifetime;
+            runtime.Stop();
+            Assert.IsTrue(current.IsCancelled, "Stopping/restarting must expire current messages.");
+            Debug.Log("PASS tutorial notification lifetimes: skip, failure and stop.");
+        }
+        finally
+        {
+            runtime?.Stop();
+            UnityEngine.Object.DestroyImmediate(data);
+            UnityEngine.Object.DestroyImmediate(definition);
+        }
+    }
+
     private static void RunToastContinuationChecks()
     {
         // Temporary objects live only in the isolated editor test scene.
@@ -409,6 +450,37 @@ public static class MissionHintRegressionChecks
             Assert.AreEqual(2, cancelled, "Both active and queued continuations must cancel on disable.");
             Assert.AreEqual(1, continued);
             Assert.AreEqual(0, queue.Count);
+            var oldLifetime = new NotificationLifetime();
+            var currentLifetime = new NotificationLifetime();
+            int expired = 0;
+            var oldMessage = new ToastNotification("Old objective", NotificationType.Info, 30f,
+                onCancelled: () => expired++, lifetime: oldLifetime);
+            var oldRoutine = (System.Collections.IEnumerator)show.Invoke(presenter, new object[] { oldMessage });
+            Assert.IsTrue(oldRoutine.MoveNext());
+            queue.Enqueue(new ToastNotification("Old queued hint", NotificationType.Info, 30f,
+                onCancelled: () => expired++, lifetime: oldLifetime));
+            queue.Enqueue(new ToastNotification("Current objective", NotificationType.Info, 3f, lifetime: currentLifetime));
+            queue.Enqueue(new ToastNotification("Unrelated warning", NotificationType.Warning, 3f));
+            oldLifetime.Cancel(); oldLifetime.Cancel();
+            Assert.AreEqual(1, expired, "Active stale message must cancel exactly once.");
+            Assert.IsFalse(viewObject.activeSelf, "Old objective must disappear immediately.");
+            var process = (System.Collections.IEnumerator)typeof(ToastNotificationPresenter)
+                .GetMethod("ProcessQueue", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(presenter, null);
+            Assert.IsTrue(process.MoveNext());
+            Assert.AreEqual(2, expired, "Expired queued hints must be skipped.");
+            var currentRoutine = (System.Collections.IEnumerator)process.Current;
+            Assert.IsTrue(currentRoutine.MoveNext());
+            Assert.AreEqual("Current objective", text.text);
+            Assert.IsFalse(currentLifetime.IsCancelled);
+            Assert.AreEqual(1, queue.Count, "Unrelated notifications must survive a step change.");
+            typeof(ToastNotificationPresenter).GetMethod("OnNotificationRequested", BindingFlags.NonPublic | BindingFlags.Instance)
+                .Invoke(presenter, new object[] { oldMessage });
+            Assert.AreEqual(3, expired, "Late requests for expired steps must be rejected.");
+            Assert.AreEqual(1, queue.Count);
+            typeof(ToastNotificationPresenter).GetMethod("OnDisable", BindingFlags.NonPublic | BindingFlags.Instance)
+                .Invoke(presenter, null);
+            currentLifetime.Cancel();
+            Debug.Log("PASS notification freshness: cancel active, skip queued, reject late, preserve current/unrelated, unsubscribe and idempotent cancellation.");
             Debug.Log("PASS toast continuation: sound on show, realtime duration before continuation, cancel active and queued on disable.");
         }
         finally

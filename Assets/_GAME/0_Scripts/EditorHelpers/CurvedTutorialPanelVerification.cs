@@ -38,6 +38,7 @@ public static class CurvedTutorialPanelVerification
         var panel=(RectTransform)binding.FindProperty("panel").objectReferenceValue;
         typeof(TutorialMissionPanel).GetMethod("OnCompleted",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(view,new object[]{catalog.Assembly.MissionName});
         panel.SetPositionAndRotation(new Vector3(0,1000,0),Quaternion.identity);panel.gameObject.SetActive(true);
+        typeof(TutorialMissionPanel).GetField("_placed",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(view,true);
         var cameraGo=new GameObject("Ray Test Camera",typeof(Camera));SceneManager.MoveGameObjectToScene(cameraGo,scene);
         var camera=cameraGo.GetComponent<Camera>();camera.transform.position=new Vector3(0,1000,-2);camera.orthographic=true;camera.orthographicSize=.8f;camera.aspect=2;
         panel.GetComponent<Canvas>().worldCamera=camera;
@@ -59,7 +60,13 @@ public static class CurvedTutorialPanelVerification
         }
         }
         camera.scene=scene;rendered=new RenderTexture(1200,600,24);camera.targetTexture=rendered;Canvas.ForceUpdateCanvases();camera.Render();camera.targetTexture=null;Physics.SyncTransforms();
-        foreach(var path in new[]{"CompletionActions/Finish","CompletionActions/Repeat","CustomizationOffer/Begin","CustomizationOffer/Skip","Reset panel position"}){
+        foreach(var path in new[]{"CompletionActions/Finish","CompletionActions/Repeat","CustomizationOffer/Begin","CustomizationOffer/Skip","CompletionActions/Next","Reset panel position"}){
+        if(path=="CompletionActions/Next") {
+            typeof(TutorialMissionPanel).GetMethod("OnObjective",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(view,
+                new object[]{new MissionObjectiveInfo(catalog.Assembly.MissionName,"","Test",0,catalog.Assembly.Steps.Count)});
+            Canvas.ForceUpdateCanvases(); Physics.SyncTransforms();
+            camera.targetTexture=rendered; camera.Render(); camera.targetTexture=null;
+        }
         var target=(RectTransform)panel.Find(path);
         var local=panel.InverseTransformPoint(target.TransformPoint(target.rect.center));local.z=curve.Depth(local.x);
         var point=panel.TransformPoint(local);
@@ -67,6 +74,7 @@ public static class CurvedTutorialPanelVerification
         var hits=new List<RaycastResult>();raycaster.Raycast(pointer,hits);
         Assert.IsTrue(hits.Any(h=>h.gameObject==target.gameObject),"Curved ray missed "+path+" hits="+string.Join(",",hits.Select(h=>h.gameObject.name)));
         }
+        VerifyMenuOcclusion(panel, camera, eventGo.GetComponent<EventSystem>(), scene, rendered);
         grab=panel.GetComponent<XRGrabInteractable>();
         foreach(var collider in grab.colliders){
         var center=collider.bounds.center;
@@ -83,8 +91,65 @@ public static class CurvedTutorialPanelVerification
         Assert.IsTrue(grab.isSelected,"XR Grip selection failed");
         manager.SelectExit((IXRSelectInteractor)hand,(IXRSelectInteractable)grab);
         Assert.IsFalse(grab.isSelected,"Grip release failed");
-        return "PASS: curved ray hits Finish/Repeat/Begin/Skip/Reset; all eight solid grips detected with Ignore-trigger casts; XR manager maps colliders and selects/releases panel.";
+        return "PASS: curved buttons and XR grips; closer parts-menu button wins over tutorial, closer tutorial wins over parts menu.";
         } finally {if(manager!=null){if(hand!=null)manager.UnregisterInteractor((IXRInteractor)hand);if(grab!=null)manager.UnregisterInteractable((IXRInteractable)grab);}if(rendered!=null)UnityEngine.Object.DestroyImmediate(rendered);EditorSceneManager.CloseScene(scene,true);if(previous.IsValid()&&previous.isLoaded)SceneManager.SetActiveScene(previous);}
+    }
+
+    private static void VerifyMenuOcclusion(RectTransform panel, Camera camera, EventSystem events,
+        Scene scene, RenderTexture rendered)
+    {
+        var target = (RectTransform)panel.Find("CompletionActions/Next");
+        var curve = panel.GetComponent<TutorialPanelCurve>();
+        var local = panel.InverseTransformPoint(target.TransformPoint(target.rect.center));
+        local.z = curve.Depth(local.x);
+        var point = panel.TransformPoint(local);
+        var menu = new GameObject("Parts menu occlusion test", typeof(RectTransform), typeof(Canvas), typeof(TrackedDeviceGraphicRaycaster));
+        SceneManager.MoveGameObjectToScene(menu, scene);
+        var tutorialRaycaster = panel.GetComponent<CurvedScreenRaycaster>();
+        var menuRaycaster = menu.GetComponent<TrackedDeviceGraphicRaycaster>();
+        // UI raycasters are not automatically registered in this Edit Mode scene.
+        typeof(TrackedDeviceGraphicRaycaster).GetMethod("Awake", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(menuRaycaster, null);
+        var registered = RaycasterManager.GetRaycasters();
+        if (!registered.Contains(tutorialRaycaster)) registered.Add(tutorialRaycaster);
+        if (!registered.Contains(menuRaycaster)) registered.Add(menuRaycaster);
+        try
+        {
+            var canvas = menu.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.WorldSpace;
+            canvas.worldCamera = camera;
+            canvas.sortingOrder = 0;
+            menu.transform.rotation = panel.rotation;
+            menu.transform.localScale = Vector3.one * .001f;
+            ((RectTransform)menu.transform).sizeDelta = new Vector2(300, 180);
+            var arrow = new GameObject("Parts next-page button", typeof(RectTransform), typeof(Image), typeof(Button));
+            arrow.transform.SetParent(menu.transform, false);
+            ((RectTransform)arrow.transform).sizeDelta = new Vector2(200, 120);
+            var pointer = new TrackedDeviceEventData(events)
+            {
+                rayPoints = new List<Vector3> { camera.transform.position, camera.transform.position + (point - camera.transform.position) * 2f },
+                layerMask = ~0
+            };
+            var hits = new List<RaycastResult>();
+            foreach (float factor in new[] { .6f, 1.3f })
+            {
+                menu.transform.position = Vector3.LerpUnclamped(camera.transform.position, point, factor);
+                Canvas.ForceUpdateCanvases(); Physics.SyncTransforms();
+                camera.targetTexture = rendered; camera.Render(); camera.targetTexture = null;
+                hits.Clear(); events.RaycastAll(pointer, hits);
+                Assert.IsTrue(hits.Any(h => h.gameObject == target.gameObject), "Tutorial hit missing in overlap test: " +
+                    string.Join(", ", hits.Select(h => h.gameObject.name)) + "; raycasters: " +
+                    string.Join(", ", RaycasterManager.GetRaycasters().Select(r => r.name + " active=" + r.IsActive())));
+                Assert.IsTrue(hits.Any(h => h.gameObject == arrow), "Parts menu hit missing in overlap test.");
+                Assert.AreEqual(factor < 1 ? arrow : target.gameObject, hits[0].gameObject,
+                    "More distant UI stole the ray; " + string.Join(", ", hits.Select(h => h.gameObject.name + " order=" + h.sortingOrder + " distance=" + h.distance)));
+            }
+        }
+        finally
+        {
+            registered.Remove(tutorialRaycaster);
+            registered.Remove(menuRaycaster);
+            UnityEngine.Object.DestroyImmediate(menu);
+        }
     }
 }
 #endif

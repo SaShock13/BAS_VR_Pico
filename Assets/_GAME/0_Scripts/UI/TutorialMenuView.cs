@@ -15,16 +15,55 @@ public sealed class TutorialMenuView : MonoBehaviour
     [SerializeField] private Button previous, next;
     [SerializeField] private UnityEvent onClose = new();
     private IEventBus _bus;
+    [SerializeField] private GameObject currentMissionEntry;
+    private ITabletService _tablet;
+    private bool _readingMission;
+    private bool _entryAllowed = true;
+    public void SetMissionEntryAllowed(bool allowed)
+    {
+        _entryAllowed = allowed;
+        if (currentMissionEntry != null) currentMissionEntry.SetActive(allowed && _tablet?.CurrentMissionInfo != null);
+    }
     private readonly List<(string Title, string Text)> _pages = new();
     private readonly int[] _bookmarks = new int[3];
     private int _section, _index;
 
-    [Inject] public void Construct(IEventBus bus) => _bus = bus;
+    [Inject] public void Construct(IEventBus bus, [InjectOptional] ITabletService tablet = null)
+    {
+        _bus = bus;
+        if (_tablet != null) _tablet.MissionChanged -= OnMissionChanged;
+        _tablet = tablet;
+        // Boot has the tutorial catalogue, but no mission tablet service.
+        if (_tablet != null) _tablet.MissionChanged += OnMissionChanged;
+        OnMissionChanged(_tablet?.CurrentMissionInfo);
+    }
+    private void OnDestroy() { if (_tablet != null) _tablet.MissionChanged -= OnMissionChanged; }
+    private void OnMissionChanged(TabletMissionState state)
+    {
+        if (currentMissionEntry != null) currentMissionEntry.SetActive(_entryAllowed && state != null);
+        if (!_readingMission || !isActiveAndEnabled) return;
+        if (state == null) ShowHome(); else ShowCurrentMission();
+    }
+    public void ShowCurrentMission()
+    {
+        var state = _tablet?.CurrentMissionInfo;
+        if (state == null) { ShowHome(); return; }
+        _readingMission = true;
+        _pages.Clear();
+        _pages.Add(("", state.CurrentStepDefinition ?? ""));
+        _index = 0;
+        Show(reader);
+        topics.gameObject.SetActive(false);
+        previous.gameObject.SetActive(false);
+        next.gameObject.SetActive(false);
+        SetReaderLayout(true);
+        Render();
+    }
     private void OnEnable() { BasLocalization.Changed += OnLanguageChanged; ShowHome(); }
     private void OnDisable() { BasLocalization.Changed -= OnLanguageChanged; if (topics != null) topics.Hide(); }
-    private void OnLanguageChanged() { if (reader.activeSelf) Read((TutorialKind)_section); }
-    public void ShowHome() => Show(home);
-    public void ShowSections() => Show(sections);
+    private void OnLanguageChanged() { if (reader.activeSelf) { if (_readingMission) ShowCurrentMission(); else Read((TutorialKind)_section); } }
+    public void ShowHome() { _readingMission = false; Show(home); }
+    public void ShowSections() { if (_readingMission) { _readingMission = false; Close(); } else Show(sections); }
     public void Close() => onClose.Invoke();
     public void StartAssembly() => StartTutorial(TutorialKind.Assembly);
     public void StartCustomization() => StartTutorial(TutorialKind.Customization);
@@ -39,6 +78,11 @@ public sealed class TutorialMenuView : MonoBehaviour
     public void ReadFlight() => Read(TutorialKind.Flight);
     private void Read(TutorialKind kind)
     {
+        _readingMission = false;
+        topics.gameObject.SetActive(true);
+        previous.gameObject.SetActive(true);
+        next.gameObject.SetActive(true);
+        SetReaderLayout(false);
         _section = (int)kind;
         _pages.Clear();
         var mission = catalog.Get(kind);
@@ -87,6 +131,17 @@ public sealed class TutorialMenuView : MonoBehaviour
     private void Render()
     {
         if (_pages.Count == 0) return;
+        if (_readingMission)
+        {
+            var state = _tablet.CurrentMissionInfo;
+            if (state == null) { ShowHome(); return; }
+            LocalizedGameText.Set(title, state.MissionName);
+            LocalizedGameText.Set(body, _pages[_index].Text);
+            LocalizedGameText.SetFormat(progress,
+                "Шаг {0} / {1}", state.CurrentStepIndex + 1, state.TotalSteps);
+            previous.interactable = _index > 0; next.interactable = _index + 1 < _pages.Count;
+            return;
+        }
         LocalizedGameText.Set(title, catalog.Get((TutorialKind)_section).MissionName);
         LocalizedGameText.Set(body, _pages[_index].Text);
         LocalizedGameText.Set(progress, (_index + 1) + " / " + _pages.Count);
@@ -98,5 +153,11 @@ public sealed class TutorialMenuView : MonoBehaviour
     {
         if (topics != null) topics.Hide();
         home.SetActive(page == home); sections.SetActive(page == sections); reader.SetActive(page == reader);
+    }
+    private void SetReaderLayout(bool mission)
+    {
+        body.rectTransform.sizeDelta = new Vector2(760, mission ? 520 : 350);
+        body.rectTransform.anchoredPosition = new Vector2(0, mission ? 35 : 20);
+        progress.rectTransform.anchoredPosition = new Vector2(0, mission ? -255 : -190);
     }
 }

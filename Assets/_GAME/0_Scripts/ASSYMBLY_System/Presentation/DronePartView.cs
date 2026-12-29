@@ -66,19 +66,27 @@ public class DronePartView : MonoBehaviour,IHighlightable, IXRHoverFilter, IXRSe
 
     internal void SetGeometryErrorPulse(bool visible)
     {
-        if (_geometryErrorTint == null && visible)
-        {
-            _geometryErrorTint = new GeometryErrorTint();
-            foreach (var renderer in _renderers)
-                if (renderer != null && renderer.GetComponentInParent<DronePartView>() == this)
-                    _geometryErrorTint.Add(renderer);
-        }
+        if (visible) EnsureGeometryErrorTint();
         _geometryErrorTint?.SetVisible(visible);
+    }
+
+    private void EnsureGeometryErrorTint()
+    {
+        if (_geometryErrorTint != null) return;
+        _geometryErrorTint = new GeometryErrorTint();
+        foreach (var renderer in _renderers)
+            if (renderer != null && renderer.GetComponentInParent<DronePartView>() == this)
+                _geometryErrorTint.Add(renderer);
     }
 
     internal void SuspendGeometryErrorTint() => _geometryErrorTint?.Suspend();
     internal void ResumeGeometryErrorTint() => _geometryErrorTint?.Resume();
-    internal void RegisterGeometryPreview(Renderer renderer) => _geometryErrorTint?.Add(renderer);
+    internal void RegisterGeometryPreview(Renderer renderer)
+    {
+        // The preview is created before the Geometry step enables the first pulse.
+        EnsureGeometryErrorTint();
+        _geometryErrorTint.Add(renderer);
+    }
 
     private Material _appearanceMaterial;
     private string _appearanceMaterialId;

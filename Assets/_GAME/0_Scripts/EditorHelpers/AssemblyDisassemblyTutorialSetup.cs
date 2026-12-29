@@ -63,11 +63,11 @@ public static class AssemblyDisassemblyTutorialSetup
         var validate = steps.OfType<AssemblyTutorialStepData>().Single(s => s.Action == AssemblyTutorialStepData.Objective.Validate);
         steps.Remove(validate);
         Add("InspectPropeller", AssemblyTutorialStepData.Objective.InspectInstalledPart,
-            "Дрон собран! Теперь научимся работать с отдельной деталью. Поставь дрон на стол и отпусти Grip. Удерживай X (Primary) на левом контроллере. Наведи правый луч на любой пропеллер и нажми правый Trigger: его свойства появятся в панели детали. Выбор через Trigger не снимает деталь.",
+            "Дрон собран! Теперь научимся работать с отдельной деталью. Отпусти Grip, если держишь дрон. Удерживай X (Primary) на левом контроллере. Наведи правый луч на любой пропеллер и нажми правый Trigger: его свойства появятся в панели детали. Выбор через Trigger не снимает деталь.",
             AssetDatabase.LoadAssetAtPath<InputActionReference>("Assets/_GAME/Art/ControllerHints/Mission_SelectBody.asset"),
             "Выбрана отдельная деталь. Теперь попробуем снять её.");
         Add("DetachPropeller", AssemblyTutorialStepData.Objective.DetachSelectedPart,
-            "Сними только что выбранный пропеллер. Продолжай удерживать X слева и захвати этот пропеллер кнопкой Grip (боковая кнопка). Он отсоединится от мотора. Держи дрон на столе: если держать сам дрон, захват отдельных деталей заблокирован.",
+            "Сними только что выбранный пропеллер. Продолжай удерживать X слева и захвати этот пропеллер кнопкой Grip (боковая кнопка). Он отсоединится от мотора. Если держать сам дрон, захват отдельных деталей заблокирован.",
             detachHint, "Пропеллер отсоединён. Вернём его на место.");
         Add("ReinstallPropeller", AssemblyTutorialStepData.Objective.ReinstallSelectedPart,
             "Отпусти X — режим отдельных деталей выключится. Удерживая снятый пропеллер кнопкой Grip, поднеси его к тому же мотору и отпусти Grip у крепления. Нужно вернуть именно снятый пропеллер на прежнее место.",

@@ -9,6 +9,7 @@ using UnityEditor.Events;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using NUnit.Framework;
@@ -53,7 +54,12 @@ public static class TutorialPresentationVerification
             var body = (TMP_Text)so.FindProperty("body").objectReferenceValue;
             var finish = panel.Find("CompletionActions/Finish").GetComponent<Button>();
             var repeat = panel.Find("CompletionActions/Repeat").gameObject;
-            finish.onClick.SetPersistentListenerState(0, UnityEventCallState.EditorAndRuntime);
+            Assert.AreEqual(0, finish.onClick.GetPersistentEventCount(), "Click must not finish training.");
+            var hold = finish.GetComponent<TutorialFinishHoldButton>();
+            var next = panel.Find("CompletionActions/Next").GetComponent<Button>();
+            next.onClick.SetPersistentListenerState(0, UnityEventCallState.EditorAndRuntime);
+            var heldTime = typeof(TutorialFinishHoldButton).GetMethod("AdvanceHold", hidden);
+            var pointer = new PointerEventData(null) { pointerId = 41, button = PointerEventData.InputButton.Left };
             var controllerGo = new GameObject("Tutorial Controller", typeof(MissionController), typeof(SceneMissionBinder));
             UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(controllerGo, scene);
             var controller = controllerGo.GetComponent<MissionController>();
@@ -79,16 +85,64 @@ public static class TutorialPresentationVerification
                     MissionEvents.ObjectiveChanged?.Invoke(new MissionObjectiveInfo(mission.MissionName, "", step.WithControllerNames(text), i, mission.Steps.Count));
                     Assert.IsTrue(actions.gameObject.activeSelf && finish.gameObject.activeInHierarchy);
                     Assert.IsFalse(repeat.activeSelf);
+                    Assert.IsTrue(next.gameObject.activeSelf);
                     Assert.IsTrue(panel.GetComponent<CanvasGroup>().blocksRaycasts);
                     Assert.IsTrue(body.preferredHeight <= body.rectTransform.rect.height + .1f);
                     Assert.IsTrue(128 + body.rectTransform.rect.height + 18 + actions.rect.height <= panel.rect.height);
                     Assert.AreEqual(new Vector2(1200, 600), panel.sizeDelta);
                     int before = stops;
                     finish.onClick.Invoke(); finish.onClick.Invoke();
+                    Assert.AreEqual(before, stops, "Short clicks finished training.");
+                    hold.OnPointerDown(pointer);
+                    heldTime.Invoke(hold, new object[] { 1.49f });
+                    Assert.AreEqual(before, stops, "Finished before 1.5 seconds.");
+                    hold.OnPointerExit(new PointerEventData(null) { pointerId = 42 });
+                    Assert.Greater(finish.GetComponentInChildren<TutorialHoldProgress>().Progress, .9f);
+                    hold.OnPointerUp(pointer);
+                    Assert.AreEqual(0f, finish.GetComponentInChildren<TutorialHoldProgress>().Progress);
+                    heldTime.Invoke(hold, new object[] { 2f });
+                    Assert.AreEqual(before, stops, "Released hold still finished training.");
+                    hold.OnPointerDown(pointer);
+                    heldTime.Invoke(hold, new object[] { .75f });
+                    hold.OnPointerExit(pointer);
+                    heldTime.Invoke(hold, new object[] { 2f });
+                    Assert.AreEqual(before, stops, "Leaving the button failed to cancel holding.");
+                    Assert.AreEqual(0f, finish.GetComponentInChildren<TutorialHoldProgress>().Progress);
+                    hold.OnPointerDown(pointer);
+                    heldTime.Invoke(hold, new object[] { 1.51f });
+                    heldTime.Invoke(hold, new object[] { 2f });
                     Assert.AreEqual(before + 1, stops);
                     Assert.AreEqual(MissionState.Inactive, controller.State);
                     Assert.IsFalse(panel.gameObject.activeSelf);
                 }
+            }
+            foreach (var kind in new[] { TutorialKind.Assembly, TutorialKind.Customization, TutorialKind.Flight })
+            {
+                var mission = catalog.Get(kind);
+                var tracked = Enumerable.Range(0, mission.Steps.Count).Select(_ => new TrackingStep()).ToList();
+                var runtime = new MissionRuntime(tracked.Cast<MissionStep>().ToList(), new List<MissionCondition>(), mission, bus);
+                if (kind == TutorialKind.Flight)
+                    typeof(FlightTutorialService).GetField("_definition", hidden).SetValue(flight, mission);
+                controller.StartMission(runtime);
+                Assert.AreEqual(1, tracked[0].Enters);
+                runtime.SkipTutorialStep(mission, 1);
+                Assert.AreEqual(0, tracked[0].Exits, "Stale step request accepted.");
+                runtime.SkipTutorialStep(catalog.Get(kind == TutorialKind.Assembly ? TutorialKind.Customization : TutorialKind.Assembly), 0);
+                Assert.AreEqual(0, tracked[0].Exits, "Another tutorial request accepted.");
+                runtime.Pause();
+                view.NextStep();
+                Assert.AreEqual(0, tracked[0].Exits, "Paused tutorial skipped.");
+                runtime.Resume();
+                for (int i = 0; i < tracked.Count; i++)
+                {
+                    next.onClick.Invoke();
+                    Assert.AreEqual(1, tracked[i].Exits, "Skip must exit the current step exactly once.");
+                    if (i + 1 < tracked.Count) Assert.AreEqual(1, tracked[i + 1].Enters);
+                }
+                Assert.AreEqual(MissionState.Completed, runtime.State);
+                Assert.IsFalse(next.gameObject.activeSelf);
+                view.NextStep();
+                Assert.AreEqual(1, tracked.Last().Exits);
             }
             var anchorGo = new GameObject("Drone Surface", typeof(MeshFilter));
             UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(anchorGo, scene);
@@ -112,7 +166,7 @@ public static class TutorialPresentationVerification
             Assert.Less(Quaternion.Angle(rotation, panel.rotation), .001f);
             movable.ResetPosition();
             Assert.Greater(Vector3.Distance(moved, panel.position), .1f);
-            return "PASS: Finish stops the actual runtime exactly once on all 36 steps; text/actions fit; only grip is grabbable; assembly panel appears left of drone panel; moved pose persists across steps; reset restores home.";
+            return "PASS: next-step routes all three tutorials and exits each step once; stale/wrong/paused requests rejected; finish requires 1.5 seconds and cancels on release; text/actions fit; panel placement and reset preserved.";
         }
         finally
         {
@@ -123,6 +177,14 @@ public static class TutorialPresentationVerification
             foreach (var asset in definitions) if (asset != null) UnityEngine.Object.DestroyImmediate(asset);
             bus.Dispose();
         }
+    }
+
+    private sealed class TrackingStep : MissionStep
+    {
+        public int Enters, Exits;
+        public override string Description => "Test step";
+        public override void Enter() => Enters++;
+        public override void Exit() => Exits++;
     }
 }
 #endif

@@ -11,6 +11,8 @@ public sealed class SFXButtonSound : MonoBehaviour
     // First persistent onClick listener, before actions that can unload the scene.
     public void Play()
     {
-        _eventBus.Publish(new PlaySFXRequest { SFXId = SFXId.UIClick });
+        // Runtime-created keyboard keys may not have been injected by the scene context.
+        // Optional click audio must not interrupt the button's remaining actions.
+        _eventBus?.Publish(new PlaySFXRequest { SFXId = SFXId.UIClick });
     }
 }

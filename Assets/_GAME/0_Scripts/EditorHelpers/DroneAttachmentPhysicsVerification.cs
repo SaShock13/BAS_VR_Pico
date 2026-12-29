@@ -23,7 +23,7 @@ public static class DroneAttachmentPhysicsVerification
         public readonly FlightWinch Winch;
         public readonly Cargo Cargo;
         public readonly Rigidbody Payload;
-        public Rigidbody Tip => ((Rigidbody[])typeof(FlightWinch).GetField("_segments", Private).GetValue(Winch))[2];
+        public Rigidbody Tip => ((Rigidbody[])typeof(FlightWinch).GetField("_segments", Private).GetValue(Winch))[0];
         public ConfigurableJoint Grip => (ConfigurableJoint)typeof(FlightWinch).GetField("_grip", Private).GetValue(Winch);
         public GameObject Cable => (GameObject)typeof(FlightWinch).GetField("_cable", Private).GetValue(Winch);
 
@@ -124,7 +124,7 @@ public static class DroneAttachmentPhysicsVerification
         float extension = Vector3.Distance(mount.transform.TransformPoint(mount.CableExit), mount.HookCableAnchor.position);
         Require(extension > .185f && extension < .215f, "Visible cable does not extend to approximately 20cm: " + extension);
         var line = rig.Cable.GetComponent<LineRenderer>();
-        Require(line.positionCount == 4 && Vector3.Distance(line.GetPosition(3), mount.HookCableAnchor.position) < .002f,
+        Require(line.positionCount == 2 && Vector3.Distance(line.GetPosition(1), mount.HookCableAnchor.position) < .002f,
             "Flexible cable endpoint is not on the upper hook eye.");
 
         rig.PlaceCargo(mount.HookCableAnchor.position + Vector3.up * .01f);
@@ -250,3 +250,4 @@ public static class DroneAttachmentPhysicsVerification
     }
 }
 #endif
+
